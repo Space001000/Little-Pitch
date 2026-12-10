@@ -44,6 +44,9 @@ function goal(s) {
     }
     if (D < 11) evid(s.m, 'poacher', 1);
     if (s.kind === 'curl') evid(s.m, 'finesse', 1);
+    if (M.lastCross && M.t - M.lastCross.t < 4 && M.lastCross.m.ti === s.ti && M.lastCross.m !== s.m)
+      evid(M.lastCross.m, 'crosser', 1.5);
+    if (s.m.cutT != null && M.t - s.m.cutT < 4) evid(s.m, 'inside', 1.5);
     const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
     M.celeSay = p.goals > 1 ? `${p.name} with his trademark ${cn}!` : `${p.name} celebrates with a ${cn}!`;
     const ct = 1 - s.ti,
@@ -377,7 +380,9 @@ function contests() {
       if (mine && b.h > 0.9 && has(m.p, 'aerial')) evid(m, 'aerial', 0.4);
       emit('receive', { m, mine });
       if (!mine && firstTimeClear(m)) return;
-      const wasCross = b.cross && mine;
+      const wasCross = (b.cross || b.cut) && mine;
+      if (b.cross && mine && M.lastCross) evid(M.lastCross.m, 'crosser', 0.3);
+      b.cut = false;
       m.cx = null;
       b.owner = m;
       b.recv = null;

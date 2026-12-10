@@ -134,6 +134,7 @@ function shoot(m) {
     ky = k.y + (gy - k.y) * reachF;
   b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D };
   emit('shot', { m, D, kind, out, wood, press });
+  if (m.cutT != null && M.t - m.cutT < 4 && out !== 'miss') evid(m, 'inside', 0.5);
   if (D > 22 && out !== 'miss') evid(m, 'rocket', 0.6);
   if (kind === 'curl' && out === 'save') evid(m, 'finesse', 0.5);
   if (m.head) evid(m, 'aerial', 0.5);

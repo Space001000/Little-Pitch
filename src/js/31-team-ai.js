@@ -118,10 +118,15 @@ function offBall(m, poss) {
       m.run <= 0 &&
       own &&
       own !== m &&
-      bfx > 66 &&
-      (wideB || bfx > 76) &&
+      (wideB ? bfx > 58 : bfx > 76) &&
       r !== 'DF' &&
-      R() < (r === 'FW' ? 0.45 : 0.18) + 0.45 * m.p.wr
+      R() <
+        (r === 'FW'
+          ? 0.75
+          : wideSlot(m) && Math.sign(m.y - PH / 2) !== Math.sign(b.y - PH / 2)
+            ? 0.5
+            : 0.18) +
+          0.35 * m.p.wr
     ) {
       const gx = oppGX(m.ti),
         side = Math.sign(b.y - PH / 2) || 1,
@@ -364,6 +369,7 @@ function think() {
       if (m.rt > 0) continue;
       m.rt = 0.25 + (1 - m.p.aw) * 0.9 + R() * 0.5;
       offBall(m, poss);
+      wingMove(m, poss);
       counterPace(m);
     }
   }

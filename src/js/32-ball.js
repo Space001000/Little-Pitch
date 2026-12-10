@@ -60,13 +60,16 @@ function kick(m, tx, ty, recv, kind, va) {
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.05 : kind === 'clear' ? 0.25 : 0) +
-    (m.fit < 45 ? 0.03 : 0);
+    (m.fit < 45 ? 0.03 : 0) -
+    (kind === 'cross' && has(m.p, 'crosser') ? 0.03 : 0);
   const D = hyp(tx - b.x, ty - b.y),
     an = Math.atan2(ty - b.y, tx - b.x) + rnd(-err, err),
     pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.2;
   tx = b.x + Math.cos(an) * D;
   ty = b.y + Math.sin(an) * D;
   b.cross = kind === 'cross';
+  b.cut = kind === 'cutback';
+  if (b.cross) M.lastCross = { m, t: M.t };
   if (kind === 'cross' || kind === 'long' || kind === 'clear') {
     const land = D * (kind === 'cross' ? 1 : 0.85),
       vh = clamp(land * 0.26, 5, 10.5),
@@ -80,7 +83,7 @@ function kick(m, tx, ty, recv, kind, va) {
       b.y,
       tx,
       ty,
-      groundV(D, va || (kind === 'driven' ? rnd(6, 8) : rnd(2.5, 4.5))) * pw,
+      groundV(D, va || (kind === 'driven' || kind === 'cutback' ? rnd(6, 8) : rnd(2.5, 4.5))) * pw,
       kind === 'driven' ? rnd(0, 1.5) : 0,
       0
     );
