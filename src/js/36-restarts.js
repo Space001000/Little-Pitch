@@ -2,6 +2,8 @@
 const inBox = (m, ti) => Math.abs(m.x - ownGX(ti)) < 16.5 && Math.abs(m.y - PH / 2) < 20.2;
 function setRestart(type, ti, x, y, taker, min) {
   const b = M.ball;
+  M.possTi = ti;
+  M.counter = null;
   Object.assign(b, {
     vx: 0,
     vy: 0,
@@ -187,7 +189,11 @@ function rsTick() {
   for (const m of M.ms) m.rt = Math.min(m.rt, R() * 0.4);
   if (rs.type === 'throw') throwBall(t);
   else if (rs.type === 'corner') cornerKick(t);
-  else decide(t);
+  else {
+    M.gkTake = rs.type === 'gk';
+    decide(t);
+    M.gkTake = false;
+  }
   b.off = null;
 }
 function throwBall(m) {

@@ -50,3 +50,15 @@ bt=C.Counter(s['0']['ballThird'] for s in sa);print("   ball in team0's def/mid/
 e=DB['engS'];print(f"   when opponent carries in our half, someone stepping out: {P(e['yes'],e['yes']+e['no'])}")
 print("\n-- RUNNING per player per match")
 for r,v in DB['players'].items():print(f"   {r}: {v['dist']/v['n']:.0f}m  sprint {v['spr']/v['n']:.0f}s  end fitness {v['fit']/v['n']:.0f}")
+
+gk=DB.get('gkc',{})
+if gk:
+  print("\n-- KEEPER DISTRIBUTION (per match)")
+  for ctx in ['goalkick','hands','feet']:
+    v={k.split(':')[1]:n for k,n in gk.items() if k.startswith(ctx+':')};t=sum(v.values())
+    if t:print(f"  {ctx:8}: {t/N:4.1f}/match  "+"  ".join(f"{k} {P(n,t)}" for k,n in sorted(v.items(),key=lambda x:-x[1])))
+br=DB.get('brk')
+if br and br['n']:
+  print(f"\n-- BREAKS: ball won with <=4 opponents behind it, outside the final 40%: {br['n']/N:.1f}/match")
+  print(f"  shot within 12s: {P(br['shot'],br['n'])}  within 6s: {P(br['fast'],br['n'])}  goals: {br['goal']/N:.2f}/match  avg time to shot {br['dt']/max(br['shot'],1):.1f}s")
+  print(f"  engine counters: {br.get('cnt',0)/N:.1f}/match  shots during a counter {br.get('cshot',0)/N:.2f}/match  goals {br.get('cgoal',0)/N:.2f}/match")

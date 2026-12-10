@@ -45,6 +45,7 @@ function anchor(m) {
   return [wx + m.ox * 0.5, clamp(clamp(ay, 0.04, 0.96) * PH + m.oy, 1.5, PH - 1.5)];
 }
 const settle = m => {
+  if (onCounter(m.ti)) return rnd(0.05, 0.18) + (1 - m.p.aw) * 0.1;
   const o = nearOpp(m),
     pr = o ? d2(o, m) : 9;
   return (pr > 6 ? rnd(0.5, 0.95) : pr > 3 ? rnd(0.28, 0.5) : rnd(0.12, 0.25)) + (1 - m.p.aw) * 0.15;
@@ -363,6 +364,7 @@ function think() {
       if (m.rt > 0) continue;
       m.rt = 0.25 + (1 - m.p.aw) * 0.9 + R() * 0.5;
       offBall(m, poss);
+      counterPace(m);
     }
   }
   if (own) {

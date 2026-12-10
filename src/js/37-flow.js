@@ -277,6 +277,7 @@ function step() {
     if (o && o.cd <= 0 && (o.gk || d2(o, M.ball) < 1.1)) decide(o);
     ballStep();
     contests();
+    counterTick();
     emit('tick');
   }
   const pt = M.ball.owner ? M.ball.owner.ti : M.ball.last ? M.ball.last.ti : -1;

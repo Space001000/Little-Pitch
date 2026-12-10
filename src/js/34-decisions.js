@@ -45,7 +45,8 @@ function decide(m) {
     D = hyp(gx - b.x, PH / 2 - b.y),
     opp = nearOpp(m),
     press = opp ? d2(opp, m) : 9,
-    ment = T.tactic.ment - 1;
+    ment = T.tactic.ment - 1,
+    cnt = onCounter(ti) ? 1 : 0;
   /* unfamiliar plan or poor passer = fuzzier judgement, but never random */
   const nz =
       (0.05 + 0.22 * (1 - f) + (1 - m.p.pas / 100) * 0.12) * (1 - 0.3 * (M.lead[ti] || 0)) +
@@ -89,17 +90,21 @@ function decide(m) {
     if (dist < 4 || dist > (m.gk ? 60 : 48)) continue;
     let lane = 9;
     for (const o of M.ms) if (o.ti !== ti) lane = Math.min(lane, segDist(o.x, o.y, b.x, b.y, tx, ty));
-    const kind = dist <= 24 ? 'pass' : lane > 3.5 ? 'driven' : 'long',
+    /* keepers punt it high once it is far; outfield players only loft it when the ground is blocked */
+    const kind = dist <= 24 ? 'pass' : lane > 3.5 && !(m.gk && dist > 32) ? 'driven' : 'long',
       lofted = kind === 'long',
       va = kind === 'driven' ? firm + 2 : firm;
     const v0 = lofted ? dist * 0.9 : groundV(dist, va);
     let succ = passOdds(m, tx, ty, v0, va, t, lofted);
     /* only aware players reliably spot a team-mate standing offside */
     if (offsidePos(t, ti, b.x)) succ *= R() < m.p.aw ? 0.05 : 0.7;
-    let v = succ * val(tx, ty, ti) - (1 - succ) * here;
+    /* a long ball that fails is lost where it comes down, not at the passer's feet */
+    const fail = lofted ? loss(tx, ty, ti) + (m.gk ? 0.03 : 0.25) * here : here;
+    let v = succ * val(tx, ty, ti) - (1 - succ) * fail;
     const prog = (tx - b.x) * dr;
     if (st === 'short') v *= dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1;
     if (st === 'direct' && prog > 12) v *= 1 + 0.45 * f;
+    if (cnt) v *= prog > 8 ? 1.35 : prog < -3 ? 0.6 : 1;
     if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v *= 1 + 0.35 * f;
     if (t.gk && press > 2) v *= 0.5;
     if (m.gk && kind !== 'long') {
@@ -131,7 +136,9 @@ function decide(m) {
         succ = passOdds(m, tx, ty, v0, va, t, lofted) * (lofted ? 0.85 : 1);
       /* a ball over the top that fails mostly just runs to the keeper: losing it high up costs little */
       const v =
-        (succ * val(tx, ty, ti) - (1 - succ) * here * 0.8) *
+        (succ * val(tx, ty, ti) -
+          (1 - succ) * (lofted ? loss(tx, ty, ti) + 0.25 * here : 0.5 * here + 0.5 * loss(tx, ty, ti))) *
+        (cnt ? 1.6 : 1) *
         (st === 'direct' ? 1 + 0.5 * f : 1) *
         (1 + ment * 0.15);
       opts.push({
@@ -191,6 +198,7 @@ function decide(m) {
           (0.9 + 0.25 * m.p.ps.ego) *
           (has(m.p, 'show') ? 1.3 : 1) *
           (st === 'short' ? 1 - 0.1 * f : 1) *
+          (cnt && Math.cos(a) * dr > 0.5 ? 1.3 : 1) *
           (1 + ment * 0.1) *
           noise(),
         px,
@@ -209,6 +217,15 @@ function decide(m) {
   if (!opts.length) {
     m.cd = 0.3;
     return;
+  }
+  /* goal kicks: long or short is the plan's call (style, and how high they press); the keeper picks the target */
+  if (M.gkTake) {
+    const hi = M.ms.filter(o => o.ti !== ti && !o.gk && Math.abs(o.x - ownGX(ti)) < 32).length,
+      base = { short: 0.12, wing: 0.4, direct: 0.7, shoot: 0.5 }[st] ?? 0.35,
+      pl = clamp(0.35 + (base - 0.35) * (0.4 + 0.6 * f) + (hi >= 4 ? 0.2 : 0), 0.05, 0.9),
+      long = R() < pl,
+      keep = opts.filter(o => (o.kind === 'long') === long);
+    if (keep.length) opts.splice(0, opts.length, ...keep);
   }
   const ch = opts.reduce((a, c) => (c.v > a.v ? c : a));
   emit('decide', { m, ch });

@@ -1,6 +1,6 @@
 /* Match lab instruments: runs inside the game's scope (appended after the game's own files by lab.mjs)
    and listens to the engine's events. It only reads match state and never draws from R. */
-const DB={dec:{},passes:[],shots:[],tk:{att:0,jockey:0,win:0,miss:0,poke:0,gk:0},ev:{heavy:0,defl:0,throw:0,gkick:0},runs:{FW:0,MF:0,DF:0},spells:[],chains:[],samples:[],cur:null,o:null,spell:null,chain:null,players:{},engS:{yes:0,no:0}};
+const DB={gkc:{},brk:{n:0,shot:0,goal:0,fast:0,dt:0,cnt:0,cshot:0,cgoal:0},dec:{},passes:[],shots:[],tk:{att:0,jockey:0,win:0,miss:0,poke:0,gk:0},ev:{heavy:0,defl:0,throw:0,gkick:0},runs:{FW:0,MF:0,DF:0},spells:[],chains:[],samples:[],cur:null,o:null,spell:null,chain:null,players:{},engS:{yes:0,no:0}};
 const RL=m=>m.gk?'GK':m.sl[2],covr=(m)=>{let o=99;for(const q of M.ms)if(q.ti!==m.ti)o=Math.min(o,d2(q,m));return o};
 function DBdec(m,ch){const r=RL(m),k=ch.kind||ch.k;(DB.dec[r]=DB.dec[r]||{})[k]=(DB.dec[r][k]||0)+1}
 function DBpass(m,tx,ty,recv,kind){const b=M.ball,dr=dir(m.ti),dx=(tx-b.x)*dr,dy=ty-b.y,D=hyp(dx,dy)||1,c=dx/D;
@@ -28,6 +28,20 @@ function DBtick(){
 }
 function DBft(){DB.ev.offside=(DB.ev.offside||0)+(M.offs||0);for(const m of M.ms){const r=RL(m),P=DB.players[r]=DB.players[r]||{n:0,dist:0,spr:0,fit:0};P.n++;P.dist+=m.dist||0;P.spr+=m.spr||0;P.fit+=m.fit;m.dist=0;m.spr=0}}
 
+/* goal kicks and keeper releases, by kind */
+let pendGK=false,brkCur=null,brkPrevTi=-1;
+const brkTick=()=>{const b=M.ball,o=b.owner;if(!o)return;const ti=o.ti;
+ if(ti!==brkPrevTi&&brkPrevTi>=0&&!M.rs&&!M.hands){const gxo=ownGX(1-ti);let behind=0;for(const q of M.ms)if(q.ti!==ti&&!q.gk&&Math.abs(q.x-gxo)<Math.abs(b.x-gxo))behind++;
+  if(behind<=4&&fx(b.x,ti)<PW*0.6){brkCur={ti,t:M.t,shot:0};DB.brk.n++}else brkCur=null}
+ brkPrevTi=ti;if(brkCur&&(M.t-brkCur.t>12||ti!==brkCur.ti))brkCur=null};
+listeners.push((t,d)=>{
+ if(t==='restart')pendGK=d.type==='gkick';
+ if(t==='decide'&&d.m.gk){const c=(pendGK?'goalkick':M.hands===d.m?'hands':'feet')+':'+(d.ch.kind||d.ch.k);DB.gkc[c]=(DB.gkc[c]||0)+1;pendGK=false}
+ if(t==='tick')brkTick();
+ if(t==='counter')DB.brk.cnt++;
+ if(t==='shot'&&M.counter&&M.counter.ti===d.m.ti){DB.brk.cshot++;if(d.out==='goal')DB.brk.cgoal++}
+ if(t==='shot'&&brkCur&&brkCur.ti===d.m.ti&&!brkCur.shot){brkCur.shot=1;DB.brk.shot++;DB.brk.dt+=M.t-brkCur.t;if(M.t-brkCur.t<6)DB.brk.fast++;if(d.out==='goal')DB.brk.goal++}
+});
 listeners.push((t,d)=>{switch(t){
  case 'pass':DBpass(d.m,d.tx,d.ty,d.recv,d.kind);break;
  case 'shot':DBshot(d.m,d.D,d.kind,d.out,d.wood,d.press);break;
