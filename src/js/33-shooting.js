@@ -1,0 +1,166 @@
+/* ---------- finishing: pick a spot, hit it as well as you can, and the keeper has to actually get there ---------- */
+const GW = 3.66,
+  BAR = 2.44;
+/* the keeper's view: can he reach a ball heading for (ty,hT)? returns how far he falls short (negative = he gets there) */
+function gkMargin(k, b, gx, ty, hT, v, kind) {
+  const D = hyp(gx - b.x, PH / 2 - b.y),
+    kd = Math.abs(k.x - gx),
+    f = clamp((D - kd) / Math.max(D, 1), 0, 1);
+  const yAt = b.y + (ty - b.y) * f,
+    T = Math.max(0.05, (D - kd) / (v * 0.93)),
+    react =
+      0.33 -
+      k.p.gk / 600 -
+      (has(k.p, 'cat') ? 0.07 : 0) +
+      (kind === 'curl' ? 0.06 : 0) +
+      (k.stun > 0 ? 0.3 : 0);
+  const ta = Math.max(0, T - react),
+    reach = Math.min(
+      0.75 + ta * (3.6 + (k.p.gk / 100) * 3.4),
+      2.85 + (k.p.gk / 100) * 1.1 + (has(k.p, 'cat') ? 0.3 : 0)
+    );
+  const hAt = hT * f + 0.15 * (1 - f),
+    dy = Math.abs(yAt - k.y),
+    hard = hAt < 0.45 ? 0.25 : hAt > 1.85 ? 0.35 : 0;
+  return dy + hard - reach;
+}
+function shoot(m) {
+  const b = M.ball,
+    ti = m.ti,
+    gx = oppGX(ti),
+    D = hyp(gx - b.x, PH / 2 - b.y),
+    k = M.gks[1 - ti],
+    press = d2(nearOpp(m), m),
+    sho = m.p.sho / 100;
+  M.shots[ti]++;
+  const spread =
+    ((1 - sho) * 2.6 +
+      D * 0.075 +
+      Math.max(0, D - 20) * 0.15 * (has(m.p, 'rocket') ? 0.35 : 1) +
+      (press < 2 ? 0.9 : 0) * (1.3 - 0.6 * m.p.ps.cmp) +
+      (m.head ? (has(m.p, 'aerial') ? 0.3 : 0.8) : 0) +
+      (m.fit < 45 ? 0.6 : 0)) *
+    (has(m.p, 'poacher') && D < 12 ? 0.65 : 1) *
+    (has(m.p, 'nervy') && D < 14 ? 1.45 : 1) *
+    (1 - 0.1 * (m.p.form || 0));
+  const kd = Math.abs(k.x - gx),
+    vOf = (kind, h) =>
+      kind === 'head'
+        ? rnd(12, 15)
+        : kind === 'placed'
+          ? 15 + sho * 8
+          : kind === 'curl'
+            ? 17 + sho * 9
+            : kind === 'chip'
+              ? 11
+              : 22 + sho * 14;
+  /* choose a spot: weigh the chance of hitting the target against the chance the keeper gets there. Poor finishers pick safer spots and misjudge it */
+  const inset = 0.35 + (1 - sho) * 1.1,
+    ks = Math.sign(k.y - b.y) || 1,
+    cands = [];
+  for (const side of [-1, 1])
+    for (const h of [0.25, 1, 1.95]) {
+      const ty = PH / 2 + side * (GW - inset),
+        far = Math.sign(ty - k.y) !== ks;
+      const kind = m.head
+        ? 'head'
+        : D < 15 && h < 1.5
+          ? 'placed'
+          : D > (has(m.p, 'finesse') ? 14 : 17) && (m.p.pas > 55 || has(m.p, 'finesse')) && far && h < 1.5
+            ? 'curl'
+            : 'blast';
+      cands.push({ ty, h, kind });
+    }
+  if (!m.head && kd > 4.5 && D < 26 && D > 7) cands.push({ ty: PH / 2 + rnd(-1, 1), h: 1.9, kind: 'chip' });
+  let best = null,
+    bv = -9;
+  for (const c of cands) {
+    const v = vOf(c.kind),
+      sp = spread * (c.kind === 'chip' ? 0.8 : c.kind === 'placed' ? 0.75 : 1),
+      inY = clamp((Math.min(PH / 2 + GW, c.ty + sp) - Math.max(PH / 2 - GW, c.ty - sp)) / (2 * sp), 0, 1),
+      inH = clamp((BAR - Math.max(0, c.h - sp * 0.3)) / (sp * 0.6), 0, 1);
+    const mg = c.kind === 'chip' ? (kd - 4.5) * 0.6 - 0.3 : gkMargin(k, b, gx, c.ty, c.h, v, c.kind),
+      beat = clamp(0.5 + mg * 0.9, 0, 1);
+    const e = inY * inH * beat * (1 + rnd(-1, 1) * (0.15 + (1 - m.p.aw) * 0.35));
+    if (e > bv) {
+      bv = e;
+      best = c;
+    }
+  }
+  /* strike it: the better the finisher, the closer it ends up to where he meant */
+  let kind = best.kind,
+    v = vOf(kind),
+    ty = best.ty + rnd(-1, 1) * spread * (kind === 'placed' ? 0.75 : kind === 'chip' ? 0.8 : 1),
+    hT = Math.max(0.1, best.h + rnd(-1, 1) * spread * 0.3);
+  if (kind === 'chip') hT = Math.max(1.2, hT);
+  const offY = Math.abs(ty - PH / 2) - GW,
+    wood = (offY > -0.16 && offY < 0.12 && hT < BAR + 0.05) || (Math.abs(hT - BAR) < 0.1 && offY < 0);
+  let out = 'miss',
+    tip = false;
+  if (!wood && offY < 0 && hT < BAR) {
+    M.ont[ti]++;
+    const mg =
+      kind === 'chip'
+        ? (kd - 4.5) * 0.6 - 0.3 + rnd(-0.5, 0.5)
+        : gkMargin(k, b, gx, ty, hT, v, kind) + rnd(-0.25, 0.25);
+    if (mg < 0) {
+      out = 'save';
+      tip = mg > -0.45;
+    } else out = 'goal';
+  }
+  if (wood && offY < 0 && hT < BAR) M.ont[ti]++;
+  if (wood && Math.abs(hT - BAR) >= 0.1) ty = PH / 2 + Math.sign(ty - PH / 2 || 1) * GW;
+  else if (wood) hT = BAR;
+  let spin = kind === 'curl' ? (b.y < PH / 2 ? 1 : -1) * dir(ti) * rnd(2, 3.5) : 0;
+  const h0 = m.head ? 1.9 : 0.15,
+    tx = gx + dir(ti) * 0.5,
+    t = Math.max(0.15, (D / v) * 1.08);
+  let vh = Math.max(m.head ? -3 : 0, (hT - h0 + 4.9 * t * t) / t);
+  if (kind === 'chip') {
+    const tk = Math.max(0.2, (D - kd) / v);
+    vh = Math.max(vh, (3.2 - h0 + 4.9 * tk * tk) / tk);
+  }
+  launch(b, b.x, b.y, tx, ty, v, vh, spin);
+  b.h = h0;
+  b.owner = null;
+  b.last = m;
+  b.lastT = M.t;
+  b.kid++;
+  b.recv = null;
+  b.cross = false;
+  /* where the keeper ends up: all the way on a save, short of it when beaten */
+  const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
+    reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),
+    ky = k.y + (gy - k.y) * reachF;
+  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D };
+  emit('shot', { m, D, kind, out, wood, press });
+  if (D > 22 && out !== 'miss') evid(m, 'rocket', 0.6);
+  if (kind === 'curl' && out === 'save') evid(m, 'finesse', 0.5);
+  if (m.head) evid(m, 'aerial', 0.5);
+  if (has(m.p, 'nervy') && D < 14 && out === 'miss' && !wood) evid(m, 'nervy', 1);
+  m.kickT = M.t;
+  if (Math.abs(ky - k.y) > 1.1 && k.stun <= 0) {
+    k.dive = 0.55;
+    k.diveDir = Math.sign(ky - k.y);
+  }
+  if (m.head) say(`${m.p.name} rises to meet it with a header!`);
+  else
+    say(
+      pick(
+        kind === 'chip'
+          ? [`${m.p.name} tries to chip the keeper!`, `Cheeky! ${m.p.name} goes for the lob...`]
+          : kind === 'curl'
+            ? [`${m.p.name} tries to bend one in...`, `${m.p.name} curls it toward the far corner!`]
+            : kind === 'placed'
+              ? [`${m.p.name} side-foots it...`, `${m.p.name} picks a spot!`]
+              : D > 22
+                ? [
+                    `${m.p.name} tries one from ${Math.round(D)} yards!`,
+                    `${m.p.name} lets fly from distance!`
+                  ]
+                : [`${m.p.name} shoots!`, `${m.p.name} pulls the trigger!`, `Chance for ${m.p.name}!`]
+      )
+    );
+  m.head = false;
+}
+/* how dangerous a spot is: roughly the chance a move from here ends in a goal */

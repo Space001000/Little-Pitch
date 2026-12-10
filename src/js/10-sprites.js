@@ -1,0 +1,350 @@
+function fitCanvas(cv) {
+  const r = cv.getBoundingClientRect(),
+    d = devicePixelRatio || 1;
+  const w = Math.round(r.width * d),
+    h = Math.round(r.height * d);
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w;
+    cv.height = h;
+  }
+  return { W: w, H: h, d };
+}
+
+/* ---------- pixel art: sprites, pitch, camera ---------- */
+const VY = 0.75,
+  MG = 9,
+  OUT = '#14201a';
+const tint = (hex, f) => {
+  const n = parseInt(hex.slice(1), 16),
+    t = f < 0 ? 0 : 255,
+    p = Math.abs(f),
+    c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round((t - v) * p + v));
+  return `rgb(${c})`;
+};
+const HS = ['short', 'long', 'mohawk', 'bald', 'afro', 'curly', 'band', 'spiky'];
+function looks(p) {
+  if (p.hs == null) {
+    p.hs = Math.floor(RV() * HS.length);
+    p.beard = RV() < 0.18;
+    p.build = p.tac > p.pac + 8 ? 2 : p.pac > p.tac + 10 ? 0 : 1;
+    if (p.tall == null) p.tall = RV() < 0.35 ? 1 : 0;
+  }
+}
+const SPR = new Map();
+function sprite(p, kit, fr) {
+  const key = p.id + kit.shirt + kit.shorts + fr;
+  let cv = SPR.get(key);
+  if (cv) return cv;
+  looks(p);
+  const W = 14,
+    H = 21,
+    g = Array.from({ length: H }, () => Array(W).fill(null));
+  const set = (x, y, c) => {
+      x += 1;
+      if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = c;
+    },
+    rect = (x, y, w, h, c) => {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c);
+    };
+  const L = 3 + p.tall,
+    y0 = 19 - (13 + L),
+    SK = p.skin,
+    SKd = tint(SK, -0.2),
+    HR = p.hair,
+    SH = kit.shirt,
+    SHd = tint(SH, -0.28),
+    SO = kit.shorts,
+    SOd = tint(SO, -0.28),
+    SOCK = kit.sock,
+    BO = '#222',
+    HAND = kit.gk ? '#f2f2f2' : SK;
+  const tx = [4, 3, 3][p.build],
+    tw = [5, 6, 7][p.build],
+    run = fr[0] === 'r' ? +fr[1] : -1,
+    cheer = fr[0] === 'c' || fr === 'd';
+  /* head */
+  rect(3, y0, 6, 5, SK);
+  rect(4, y0 + 5, 4, 1, SKd);
+  set(7, y0 + 2, '#1a1a1a');
+  set(4, y0 + 2, SKd);
+  const hs = HS[p.hs];
+  if (hs === 'short' || hs === 'band' || hs === 'long') {
+    rect(3, y0, 6, 1, HR);
+    rect(3, y0 + 1, 2, 1, HR);
+    set(3, y0 + 2, HR);
+  }
+  if (hs === 'long') {
+    rect(2, y0 + 1, 1, 4, HR);
+    set(3, y0 + 3, HR);
+  }
+  if (hs === 'band') rect(3, y0 + 1, 6, 1, '#f5f5f5');
+  if (hs === 'mohawk') rect(5, y0 - 1, 2, 2, HR);
+  if (hs === 'bald') set(5, y0, tint(SK, 0.3));
+  if (hs === 'afro') {
+    rect(2, y0 - 1, 8, 2, HR);
+    rect(2, y0 + 1, 2, 2, HR);
+  }
+  if (hs === 'curly') {
+    for (let i = 3; i < 9; i += 2) set(i, y0 - 1, HR);
+    rect(2, y0, 8, 1, HR);
+    rect(2, y0 + 1, 2, 1, HR);
+  }
+  if (hs === 'spiky') {
+    for (let i = 3; i < 9; i += 2) set(i, y0 - 1, HR);
+    rect(3, y0, 6, 1, HR);
+    set(3, y0 + 1, HR);
+  }
+  if (p.beard) {
+    rect(5, y0 + 4, 3, 1, HR);
+    rect(4, y0 + 5, 4, 1, HR);
+  }
+  /* body */
+  rect(tx, y0 + 6, tw, 5, SH);
+  rect(tx + tw - 1, y0 + 6, 1, 5, SHd);
+  rect(tx, y0 + 10, tw, 1, SHd);
+  set(6, y0 + 6, SK);
+  if (fr === 'g') {
+    rect(tx - 2, y0 + 7, 2, 1, SH);
+    set(tx - 2, y0 + 8, HAND);
+    rect(tx + tw, y0 + 7, 2, 1, SH);
+    set(tx + tw + 1, y0 + 8, HAND);
+  } else if (fr === 'h') {
+    rect(tx + tw, y0 + 7, 2, 1, SH);
+    rect(tx + tw + 1, y0 + 8, 2, 2, '#ffffff');
+    set(tx + tw + 3, y0 + 8, HAND);
+    set(tx + tw, y0 + 9, HAND);
+  } else if (cheer) {
+    const u = fr[1] === '1' ? 1 : 0;
+    rect(tx - 1, y0 + 3 + u, 1, 4, SH);
+    set(tx - 1, y0 + 2 + u, HAND);
+    rect(tx + tw, y0 + 3 + u, 1, 4, SH);
+    set(tx + tw, y0 + 2 + u, HAND);
+  } else {
+    const sw = run < 0 ? 0 : run % 2 ? 0 : run === 0 ? 1 : -1;
+    rect(tx - 1, y0 + 7, 1, 2, SHd);
+    set(tx - 1, y0 + 9 - sw, HAND);
+    rect(tx + tw, y0 + 7, 1, 2, SH);
+    set(tx + tw + (sw > 0 ? 1 : 0), y0 + 9 + sw * 0, HAND);
+  }
+  /* shorts */
+  rect(tx, y0 + 11, tw, 2, SO);
+  rect(tx + tw - 1, y0 + 11, 1, 2, SOd);
+  /* legs: back leg then front leg */
+  const bl = tx + 1,
+    fl = tx + tw - 3,
+    ly = y0 + 13;
+  const leg = (x, lift, fwd) => {
+    set(x, ly, SK);
+    set(x + 1, ly, SK);
+    rect(x, ly + 1, 2, L - 1 - lift, SOCK);
+    rect(x + (fwd ? 0 : -1), ly + L - lift, 3, 1, BO);
+  };
+  if (fr === 'k') {
+    leg(bl, 0, 1);
+    rect(fl + 1, ly, 2, 1, SK);
+    rect(fl + 3, ly, 3, 1, SOCK);
+    rect(fl + 6, ly, 2, 2, BO);
+  } else if (fr === 'g') {
+    leg(bl - 1, 0, 1);
+    leg(fl + 1, 0, 1);
+  } else if (run < 0 || cheer || fr === 'h') {
+    leg(bl, 0, 1);
+    leg(fl, 0, 1);
+  } else {
+    const o = [
+      [-2, 2, 0, 0],
+      [0, 1, 1, 0],
+      [2, -2, 0, 0],
+      [1, 0, 0, 1]
+    ][run];
+    leg(bl + o[0], o[2], 1);
+    leg(fl + o[1], o[3], 1);
+  }
+  /* outline */
+  const o2 = g.map(r => r.slice());
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (!g[y][x] && ((g[y - 1] || [])[x] || (g[y + 1] || [])[x] || g[y][x - 1] || g[y][x + 1]))
+        o2[y][x] = OUT;
+  cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d');
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (o2[y][x]) {
+        c.fillStyle = o2[y][x];
+        c.fillRect(x, y, 1, 1);
+      }
+  SPR.set(key, cv);
+  return cv;
+}
+function drawGuy(c, cv, x, y, face, mode, hop) {
+  x = Math.round(x);
+  y = Math.round(y);
+  c.fillStyle = 'rgba(10,30,15,.35)';
+  c.fillRect(x - 4, y, 8, 1);
+  c.fillRect(x - 3, y + 1, 6, 1);
+  c.save();
+  c.translate(x, y - (hop | 0));
+  if (mode === 'fall') {
+    c.rotate(face > 0 ? -Math.PI / 2 : Math.PI / 2);
+    c.translate(0, 7);
+  } else if (typeof mode === 'number') {
+    c.translate(0, -9);
+    c.rotate(mode);
+    c.translate(0, 9);
+  }
+  if (face < 0) c.scale(-1, 1);
+  c.drawImage(cv, -7, -20);
+  c.restore();
+}
+const PCACHE = new Map();
+function makePitch(ppm) {
+  const k = ppm.toFixed(2);
+  if (PCACHE.has(k)) return PCACHE.get(k);
+  const W = Math.ceil((PW + 2 * MG) * ppm),
+    H = Math.ceil((PH + 2 * MG) * ppm * VY),
+    cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d');
+  const X = x => Math.round((x + MG) * ppm),
+    Y = y => Math.round((y + MG) * ppm * VY);
+  const sw = PW / 18;
+  for (let i = -3; i < 22; i++) {
+    c.fillStyle = i % 2 ? '#46a04f' : '#3e9447';
+    c.fillRect(X(i * sw), 0, X((i + 1) * sw) - X(i * sw), H);
+  }
+  let sd = 7;
+  const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < W * H * 0.03; i++) {
+    c.fillStyle = rr() < 0.5 ? 'rgba(20,70,25,.35)' : 'rgba(170,230,150,.25)';
+    c.fillRect(Math.floor(rr() * W), Math.floor(rr() * H), 1, 1);
+  }
+  c.fillStyle = 'rgba(15,50,20,.25)';
+  c.fillRect(0, 0, W, Y(-1.5));
+  c.fillRect(0, Y(PH + 1.5), W, H);
+  c.fillRect(0, 0, X(-1.5), H);
+  c.fillRect(X(PW + 1.5), 0, W, H);
+  /* advertising boards in club colours */
+  const by = Y(-5),
+    bh = Math.max(4, Math.round(1.3 * ppm));
+  let bx = 0,
+    ci = 0;
+  while (bx < W) {
+    const T = G.teams[ci++ % G.teams.length],
+      w = Math.round(9 * ppm);
+    c.fillStyle = OUT;
+    c.fillRect(bx, by - 1, w, bh + 2);
+    c.fillStyle = T.col;
+    c.fillRect(bx + 1, by, w - 2, bh);
+    c.fillStyle = T.col2;
+    c.fillRect(bx + 3, by + Math.floor(bh / 2) - 1, w - 6, 2);
+    bx += w;
+  }
+  c.fillStyle = '#f4f8f2';
+  const hl = (x1, x2, y) => c.fillRect(X(x1), Y(y), X(x2) - X(x1) + 1, 1),
+    vl = (x, y1, y2) => c.fillRect(X(x), Y(y1), 1, Y(y2) - Y(y1) + 1);
+  const ring = (cx, cy, r, a0 = 0, a1 = 6.3, keep = () => true) => {
+    for (let a = a0; a < a1; a += 0.6 / (r * ppm)) {
+      const x = cx + Math.cos(a) * r,
+        y = cy + Math.sin(a) * r;
+      if (keep(x, y)) c.fillRect(X(x), Y(y), 1, 1);
+    }
+  };
+  hl(0, PW, 0);
+  hl(0, PW, PH);
+  vl(0, 0, PH);
+  vl(PW, 0, PH);
+  vl(PW / 2, 0, PH);
+  ring(PW / 2, PH / 2, 9.15);
+  c.fillRect(X(PW / 2) - 1, Y(PH / 2) - 1, 2, 2);
+  for (const s of [0, 1]) {
+    const gx = s ? PW : 0,
+      d = s ? -1 : 1,
+      x16 = gx + d * 16.5,
+      x5 = gx + d * 5.5;
+    hl(Math.min(gx, x16), Math.max(gx, x16), PH / 2 - 20.16);
+    hl(Math.min(gx, x16), Math.max(gx, x16), PH / 2 + 20.16);
+    vl(x16, PH / 2 - 20.16, PH / 2 + 20.16);
+    hl(Math.min(gx, x5), Math.max(gx, x5), PH / 2 - 9.16);
+    hl(Math.min(gx, x5), Math.max(gx, x5), PH / 2 + 9.16);
+    vl(x5, PH / 2 - 9.16, PH / 2 + 9.16);
+    c.fillRect(X(gx + d * 11), Y(PH / 2), 2, 1);
+    ring(gx + d * 11, PH / 2, 9.15, 0, 6.3, x => (x - x16) * d > 0);
+    ring(gx, 0, 1, 0, 6.3, (x, y) => y > 0 && (x - gx) * d > 0);
+    ring(gx, PH, 1, 0, 6.3, (x, y) => y < PH && (x - gx) * d > 0);
+  }
+  PCACHE.set(k, cv);
+  return cv;
+}
+function drawGoal(c, side, ppm, X, Y) {
+  const gx = side ? PW : 0,
+    d = side ? 1 : -1,
+    y1 = PH / 2 - 3.66,
+    y2 = PH / 2 + 3.66,
+    hp = Math.round(2.44 * ppm),
+    xa = X(gx),
+    xb = X(gx + d * 2);
+  const l = Math.min(xa, xb),
+    r = Math.max(xa, xb);
+  c.fillStyle = 'rgba(255,255,255,.18)';
+  c.fillRect(l, Y(y1) - hp, r - l, Y(y2) - Y(y1) + hp);
+  c.fillStyle = 'rgba(255,255,255,.45)';
+  for (let y = Y(y1) - hp; y < Y(y2); y += 2)
+    for (let x = l + ((y >> 1) & 1); x < r; x += 2) c.fillRect(x, y, 1, 1);
+  c.fillStyle = OUT;
+  c.fillRect(xb - (side ? 0 : 1), Y(y1) - hp, 1, Y(y2) - Y(y1) + hp);
+  c.fillStyle = '#ffffff';
+  c.fillRect(xa - 1, Y(y1) - hp, 2, Y(y2) - Y(y1) + hp + 1);
+  c.fillRect(l, Y(y1) - hp, r - l, 1);
+  c.fillRect(l, Y(y2), r - l, 1);
+}
+function pixFrame(m, M2) {
+  if (M2 && M2.replay && m.rf) return m.rf;
+  if (M2 && M2.cele && m.ti === M2.cele.ti && M2.pause > 0) return 'c' + (Math.floor(M2.pause * 4) % 2);
+  if (m.gk && M2) {
+    if (m.dive > 0) return 'd';
+    if (M2.ball.owner === m) return M2.t - (m.kickT || -9) < 0.18 ? 'k' : M2.hands === m ? 'h' : 'i';
+    if (hyp(m.vx, m.vy) <= 0.7 && Math.abs(M2.ball.x - ownGX(m.ti)) < 40)
+      return Math.floor(M2.t * 1.5 + m.ph) % 3 ? 'g' : 'i';
+  }
+  if (M2 && M2.t - (m.kickT || -9) < 0.18) return 'k';
+  const sp = hyp(m.vx, m.vy);
+  return sp > 0.7 ? 'r' + (Math.floor(m.ph * 0.6) % 4) : 'i';
+}
+const kitOf = (T, m) =>
+  m && m.gk
+    ? { shirt: m.ti ? '#e0457b' : '#6c5ce7', shorts: '#1d1d2b', sock: m.ti ? '#e0457b' : '#6c5ce7', gk: true }
+    : { shirt: T.col, shorts: T.col2, sock: T.col };
+function lowres(cv) {
+  const { W, H, d } = fitCanvas(cv);
+  const css = W / d,
+    k = Math.max(2, Math.round(css / 340)) * d;
+  const LW = Math.ceil(W / k),
+    LH = Math.ceil(H / k);
+  if (!cv._b) cv._b = document.createElement('canvas');
+  const b = cv._b;
+  if (b.width !== LW || b.height !== LH) {
+    b.width = LW;
+    b.height = LH;
+  }
+  return { W, H, d, k, LW, LH, b, c: b.getContext('2d') };
+}
+function blit(cv, L) {
+  const c = cv.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.drawImage(L.b, 0, 0, L.LW * L.k, L.LH * L.k);
+  return c;
+}
+function pxText(c, txt, x, y, size, bg, fg) {
+  c.font = `700 ${size}px "Pixelify Sans",sans-serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'bottom';
+  const w = c.measureText(txt).width + size * 0.8;
+  c.fillStyle = bg;
+  c.fillRect(Math.round(x - w / 2), Math.round(y - size * 1.25), Math.round(w), Math.round(size * 1.3));
+  c.fillStyle = fg;
+  c.fillText(txt, x, y);
+}

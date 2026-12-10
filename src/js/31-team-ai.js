@@ -1,0 +1,451 @@
+/* each player has their own brain: personal work rate (wr), awareness (aw), aggression (agg) */
+/* team shape: a back line that steps up and drops together, a block that is compact without the ball and stretched with it */
+function lineStep() {
+  const b = M.ball,
+    poss = b.owner ? b.owner.ti : b.last ? b.last.ti : -1;
+  for (const ti of [0, 1]) {
+    const ment = M.teams[ti].tactic.ment - 1,
+      bd = fx(b.x, ti);
+    const tgt = poss === ti ? clamp(bd - 26, 16, 56) + ment * 4 : clamp(bd - 17, 11, 38 + ment * 10),
+      sp = (poss === ti ? (bd > M.line[ti] + 30 ? 7 : 4.5) : 6) * DT;
+    M.line[ti] += clamp(tgt - M.line[ti], -sp, sp);
+  }
+}
+const onside = (m, x) => {
+  const lim = lastLine(m.ti) - 0.5 + (1 - m.p.aw) * 3.5,
+    px = fx(x, m.ti);
+  return px > lim ? (m.ti ? PW - lim : lim) : x;
+};
+function anchor(m) {
+  const T = M.teams[m.ti],
+    b = M.ball,
+    poss = b.owner ? b.owner.ti : b.last ? b.last.ti : -1,
+    r = m.sl[2];
+  if (m.gk) {
+    const bd = Math.abs(b.x - ownGX(m.ti)),
+      gx = ownGX(m.ti) + dir(m.ti) * (1.2 + clamp((40 - bd) / 40, 0, 1) * 2.8);
+    return [gx, PH / 2 + clamp((b.y - PH / 2) * 0.32, -3.3, 3.3)];
+  }
+  const att = poss === m.ti,
+    L = M.line[m.ti];
+  let ax = L + (m.sl[0] - 0.19) * PW * (att ? 0.78 : 0.58);
+  if (!att && r === 'FW') ax += (1 - m.p.wr) * 12;
+  if (att && r !== 'DF') ax += (m.p.wr - 0.8) * 4;
+  ax = clamp(ax, 4, PW - 4);
+  let wx = m.ti ? PW - ax : ax;
+  if (att) wx = onside(m, wx);
+  let ay = m.sl[1];
+  if (att) {
+    ay = 0.5 + (ay - 0.5) * (T.tactic.style === 'wing' && r !== 'DF' ? 1.3 + (0.2 * T.fam.wing) / 100 : 1.25);
+    ay += (b.y / PH - ay) * 0.06;
+  } else {
+    ay = 0.5 + (ay - 0.5) * 0.78;
+    ay += (b.y / PH - 0.5) * 0.32;
+  }
+  return [wx + m.ox * 0.5, clamp(clamp(ay, 0.04, 0.96) * PH + m.oy, 1.5, PH - 1.5)];
+}
+const settle = m => {
+  const o = nearOpp(m),
+    pr = o ? d2(o, m) : 9;
+  return (pr > 6 ? rnd(0.5, 0.95) : pr > 3 ? rnd(0.28, 0.5) : rnd(0.12, 0.25)) + (1 - m.p.aw) * 0.15;
+};
+function offside(m) {
+  emit('offside', { m });
+  const b = M.ball,
+    ti = 1 - m.ti;
+  say(pick([`Offside! ${m.p.name} was caught out.`, `Flag's up, ${m.p.name} went too early.`]));
+  setRestart('free', ti, clamp(m.x, 1, PW - 1), clamp(m.y, 1, PH - 1), null, rnd(1, 1.6));
+  M.offs = (M.offs || 0) + 1;
+}
+const openAt = (x, y, ti) => {
+  let o = 12;
+  for (const q of M.ms)
+    if (q.ti !== ti) {
+      const d = hyp(q.x - x, q.y - y);
+      if (d < o) o = d;
+    }
+  return o;
+};
+function lastLine(ti) {
+  let v = -1;
+  for (const q of M.ms)
+    if (q.ti !== ti && !q.gk) {
+      const p = ti ? PW - q.x : q.x;
+      if (p > v) v = p;
+    }
+  return v;
+}
+function offBall(m, poss) {
+  const T = M.teams[m.ti],
+    r = m.sl[2],
+    dr = dir(m.ti),
+    b = M.ball,
+    [ax, ay] = anchor(m);
+  m.ox = clamp(m.ox + rnd(-1.5, 1.5), -4, 4);
+  m.oy = clamp(m.oy + rnd(-1.5, 1.5), -4, 4);
+  if (m.gk) {
+    m.tx = ax;
+    m.ty = ay;
+    m.spd = 0.6;
+    return;
+  }
+  if (poss === m.ti) {
+    const bp = m.ti ? 1 - b.x / PW : b.x / PW,
+      wide = Math.abs(m.sl[1] - 0.5) > 0.3;
+    const runner =
+      r === 'FW' ||
+      (r === 'MF' && R() < 0.3) ||
+      (r === 'DF' && wide && (T.tactic.style === 'wing' || T.tactic.ment === 2) && R() < 0.4);
+    if (
+      m.run <= 0 &&
+      runner &&
+      bp > 0.3 &&
+      R() < (0.25 + 0.3 * m.p.wr) * (r === 'FW' ? 1 : 0.5) * (has(m.p, 'speed') ? 1.5 : 1)
+    ) {
+      const ll = lastLine(m.ti),
+        px = clamp(ll + rnd(6, 14), 10, PW - 4);
+      m.run = rnd(1.8, 3.2);
+      emit('run', { m });
+      m.rx = m.ti ? PW - px : px;
+      m.ry = clamp(ay * 0.6 + m.y * 0.4 + rnd(-7, 7), 3, PH - 3);
+    }
+    /* attacking the box: near post, far post, and a late arrival at the edge */
+    const bfx = fx(b.x, m.ti),
+      wideB = Math.abs(b.y - PH / 2) > 13,
+      own = b.owner;
+    if (
+      m.run <= 0 &&
+      own &&
+      own !== m &&
+      bfx > 66 &&
+      (wideB || bfx > 76) &&
+      r !== 'DF' &&
+      R() < (r === 'FW' ? 0.45 : 0.18) + 0.45 * m.p.wr
+    ) {
+      const gx = oppGX(m.ti),
+        side = Math.sign(b.y - PH / 2) || 1,
+        taken = k => M.ms.some(t => t !== m && t.ti === m.ti && t.run > 0 && t.box === k);
+      let k =
+        r === 'FW'
+          ? taken('near')
+            ? taken('far')
+              ? 'edge'
+              : 'far'
+            : 'near'
+          : taken('edge')
+            ? taken('far')
+              ? null
+              : 'far'
+            : 'edge';
+      if (k) {
+        m.box = k;
+        m.run = rnd(1.6, 2.6);
+        if (k === 'near') {
+          m.rx = gx - dr * rnd(4, 7);
+          m.ry = PH / 2 + side * rnd(2, 6);
+        } else if (k === 'far') {
+          m.rx = gx - dr * rnd(5, 9);
+          m.ry = PH / 2 - side * rnd(2, 7);
+        } else {
+          m.rx = gx - dr * rnd(14, 19);
+          m.ry = PH / 2 + rnd(-7, 7);
+        }
+      }
+    }
+    if (m.run > 0) {
+      const free = b.recv === m;
+      m.tx = free ? m.rx : onside(m, m.rx);
+      m.ty = m.ry;
+      m.spd = 1;
+      return;
+    }
+    m.box = null;
+    /* support: the two nearest team-mates come short at an angle to give the carrier an option */
+    if (m.sup && own && own !== m) {
+      let best = null,
+        bs = -99;
+      const gx = oppGX(m.ti),
+        toG = Math.atan2(PH / 2 - own.y, gx - own.x);
+      for (const a of [toG + 0.8, toG - 0.8, toG + 1.6, toG - 1.6, toG + 2.4, toG - 2.4]) {
+        const rr = rnd(7, 12),
+          x = onside(m, clamp(own.x + Math.cos(a) * rr, 2, PW - 2)),
+          y = clamp(own.y + Math.sin(a) * rr, 2, PH - 2);
+        const lane = Math.min(
+          6,
+          ...M.ms.filter(q => q.ti !== m.ti).map(q => segDist(q.x, q.y, own.x, own.y, x, y))
+        );
+        const s =
+          Math.min(openAt(x, y, m.ti), 7) * 0.5 +
+          lane * 0.5 +
+          (x - own.x) * dr * 0.04 -
+          hyp(x - m.x, y - m.y) * 0.06 +
+          R() * 0.8;
+        if (s > bs) {
+          bs = s;
+          best = [x, y];
+        }
+      }
+      m.tx = best[0];
+      m.ty = best[1];
+      const d = hyp(m.tx - m.x, m.ty - m.y);
+      m.spd = d > 6 ? 0.95 : 0.65;
+      m.rt = Math.min(m.rt, 0.35 + (1 - m.p.aw) * 0.4);
+      return;
+    }
+    let best = null,
+      bs = -99;
+    for (let i = 0; i < 6; i++) {
+      const a = R() * 6.3,
+        rr = i ? rnd(2, 9) : 0,
+        x = onside(m, clamp(ax + Math.cos(a) * rr, 2, PW - 2)),
+        y = clamp(ay + Math.sin(a) * rr, 2, PH - 2);
+      const lane = b.owner
+        ? Math.min(8, ...M.ms.filter(q => q.ti !== m.ti).map(q => segDist(q.x, q.y, b.x, b.y, x, y)))
+        : 4;
+      const s =
+        Math.min(openAt(x, y, m.ti), 9) * 0.5 +
+        lane * 0.3 -
+        hyp(x - ax, y - ay) * 0.12 +
+        (x - m.x) * dr * 0.05 +
+        R() * 1.2;
+      if (s > bs) {
+        bs = s;
+        best = [x, y];
+      }
+    }
+    m.tx = best[0];
+    m.ty = best[1];
+    const d = hyp(m.tx - m.x, m.ty - m.y);
+    m.spd = d > 10 ? 0.9 : d > 4 ? 0.7 : 0.45;
+    return;
+  }
+  if (poss === 1 - m.ti) {
+    if (r === 'FW' && m.p.wr < 0.75) {
+      m.tx = ax;
+      m.ty = ay;
+      m.spd = 0.4;
+      return;
+    }
+    if (
+      m.mark &&
+      (hyp(m.mark.x - ax, m.mark.y - ay) > 15 ||
+        M.ms.some(t => t !== m && t.ti === m.ti && t.mark === m.mark && d2(t, m.mark) < d2(m, m.mark)))
+    )
+      m.mark = null;
+    if (!m.mark) {
+      let bd = 12;
+      for (const q of M.ms)
+        if (q.ti !== m.ti && !q.gk && q !== b.owner && !M.ms.some(t => t.ti === m.ti && t.mark === q)) {
+          const d = hyp(q.x - ax, q.y - ay);
+          if (d < bd) {
+            bd = d;
+            m.mark = q;
+          }
+        }
+    }
+    const gx = ownGX(m.ti),
+      gy = PH / 2,
+      beaten = (m.x - b.x) * dr > 2 && Math.abs(b.x - gx) < 50;
+    if (m.mark) {
+      const q = m.mark,
+        d = hyp(gx - q.x, gy - q.y) || 1,
+        tight = 1.5 + (1 - m.p.aw) * 2.5 + (has(m.p, 'watch') ? 2.5 : 0);
+      m.tx = (q.x + ((gx - q.x) / d) * tight + (b.x - q.x) * 0.12) * 0.8 + ax * 0.2;
+      m.ty = (q.y + ((gy - q.y) / d) * tight + (b.y - q.y) * 0.12) * 0.8 + ay * 0.2;
+      if (r === 'DF' && !beaten) {
+        const lo = M.line[m.ti] - 1 - (1 - m.p.aw) * 4;
+        if (fx(m.tx, m.ti) < lo) m.tx = m.ti ? PW - lo : lo;
+      }
+      m.spd = beaten || (q.x - m.x) * dr < -2 ? 1 : 0.7;
+      return;
+    }
+    if (Math.abs(b.x - gx) < 40) {
+      const t = clamp(0.35 + (1 - m.p.aw) * 0.2, 0.3, 0.6),
+        lx = b.x + (gx - b.x) * t,
+        ly = b.y + (gy - b.y) * t;
+      m.tx = lx * 0.6 + ax * 0.4;
+      m.ty = ly * 0.6 + ay * 0.4;
+      m.spd = beaten ? 1 : 0.75;
+      return;
+    }
+    m.tx = ax;
+    m.ty = ay;
+    const d = hyp(ax - m.x, ay - m.y);
+    m.spd = beaten || d > 9 ? 0.95 : 0.6;
+    return;
+  }
+  m.tx = ax;
+  m.ty = ay;
+  m.spd = 0.6;
+}
+function think() {
+  lineStep();
+  const b = M.ball,
+    own = b.owner,
+    poss = own ? own.ti : b.last ? b.last.ti : -1;
+  for (const m of M.ms) m.sup = false;
+  if (own && !M.rs && !M.hands) {
+    const sp = M.ms
+      .filter(m => m.ti === own.ti && m !== own && !m.gk && m.run <= 0 && d2(m, own) < 26)
+      .sort((a, c) => d2(a, own) - d2(c, own));
+    for (const m of sp.slice(0, fx(own.x, own.ti) > 35 ? 2 : 1)) m.sup = true;
+  }
+  for (const ti of [0, 1]) {
+    const team = M.ms.filter(m => m.ti === ti),
+      ch = new Set(),
+      free = team.filter(m => m.stun <= 0);
+    for (const m of team) m.eng = false;
+    if (own && own.ti !== ti && M.hands !== own) {
+      const gxo = ownGX(ti),
+        gs = m => Math.abs(m.x - gxo) < Math.abs(own.x - gxo) - 0.5,
+        srt = free.filter(m => !m.gk).sort((a, c) => d2(a, own) - d2(c, own));
+      if (srt[0]) ch.add(srt[0]);
+      const eng = srt.find(m => gs(m) && d2(m, own) < 22);
+      if (eng) {
+        ch.add(eng);
+        eng.eng = true;
+      }
+      const s2 = srt.find(m => !ch.has(m)),
+        high = fx(own.x, ti) > PW * 0.62;
+      if (s2 && d2(s2, own) < ((M.teams[ti].tactic.ment === 2 ? 16 : 9) + (high ? 6 : 0)) * s2.p.agg + 2)
+        ch.add(s2);
+      const gk = M.gks[ti];
+      if (gk && gk.stun <= 0 && (d2(gk, own) < 7 || (!eng && Math.abs(own.x - gxo) < 20))) ch.add(gk);
+    } else if (!own && !b.shot && !M.rs && !M.dead) {
+      const px = b.x + b.vx * 0.45,
+        py = b.y + b.vy * 0.45;
+      const pq = m =>
+        hyp(m.x - px, m.y - py) * (has(m.p, 'poacher') && Math.abs(px - oppGX(m.ti)) < 18 ? 0.55 : 1);
+      const srt = free.filter(m => !m.gk || hyp(m.x - px, m.y - py) < 14).sort((a, c) => pq(a) - pq(c));
+      if (srt[0]) ch.add(srt[0]);
+      if (b.recv && b.recv.ti === ti && b.recv.stun <= 0) ch.add(b.recv);
+    }
+    for (const m of team) {
+      if (m === own) continue;
+      if (m.stun > 0) {
+        m.tx = m.x;
+        m.ty = m.y;
+        m.spd = 0;
+        continue;
+      }
+      if (m.gk && b.shot && b.shot.k === m) {
+        m.tx = m.x;
+        m.ty = b.shot.ky;
+        m.spd = 2;
+        m.rt = 0;
+        continue;
+      }
+      if (ch.has(m)) {
+        m.rt = Math.min(m.rt, 0.2);
+        if (own) {
+          const d = d2(m, own);
+          if (m.eng || m.gk) {
+            const gxo = ownGX(ti),
+              gd = hyp(gxo - b.x, PH / 2 - b.y) || 1,
+              hold = m.gk ? 0.5 : m.tcd > 0 ? 1 : 1.8;
+            m.tx = b.x + ((gxo - b.x) / gd) * hold;
+            m.ty = b.y + ((PH / 2 - b.y) / gd) * hold;
+            m.spd = d > 6 ? 1 : 0.8;
+          } else {
+            const hold = m.tcd > 0 ? 1 : 1.6;
+            m.tx = b.x + dir(own.ti) * hold;
+            m.ty = b.y + (m.y - b.y) * 0.2;
+            m.spd = d > 5 ? 1 : 0.75;
+          }
+        } else {
+          m.tx = b.x + b.vx * 0.45;
+          m.ty = b.y + b.vy * 0.45;
+          m.spd = 1;
+        }
+        continue;
+      }
+      m.rt -= DT;
+      if (m.rt > 0) continue;
+      m.rt = 0.25 + (1 - m.p.aw) * 0.9 + R() * 0.5;
+      offBall(m, poss);
+    }
+  }
+  if (own) {
+    const ti = own.ti,
+      gx = oppGX(ti),
+      dx = Math.abs(gx - own.x);
+    let tx = own.x + dir(ti) * 8,
+      ty = own.y + (PH / 2 - own.y) * (dx < 28 ? 0.5 : 0.15);
+    if (own.cx != null) {
+      tx = own.cx;
+      ty = own.cy;
+    }
+    if (M.teams[ti].tactic.style === 'wing' && Math.abs(own.y - PH / 2) > 16 && dx > 18) ty = own.y;
+    const opp = M.ms.filter(m => m.ti !== ti).sort((a, c) => d2(a, own) - d2(c, own))[0];
+    if (opp && d2(opp, own) < 5 && (opp.x - own.x) * dir(ti) > -1) ty += (own.y >= opp.y ? 1 : -1) * 3.5;
+    if (opp && d2(opp, own) < 2.2 && own.cd > 0.25) own.cd = 0.25;
+    if (dx < 3) tx = own.x;
+    own.dtx = clamp(tx, 1, PW - 1);
+    own.dty = clamp(ty, 2, PH - 2);
+    const bd = d2(own, b);
+    if (bd > 0.6 && !own.gk) {
+      own.tx = b.x + b.vx * 0.25;
+      own.ty = b.y + b.vy * 0.25;
+      own.spd = 1;
+    } else {
+      own.tx = own.dtx;
+      own.ty = own.dty;
+      own.spd = own.gk ? 0.5 : 0.9;
+    }
+  }
+}
+function move(m) {
+  const own = M.ball.owner === m;
+  m.cd -= DT;
+  m.tcd -= DT;
+  m.run -= DT;
+  if (m.stun > 0) {
+    m.stun -= DT;
+    m.vx *= 0.9;
+    m.vy *= 0.9;
+    m.x += m.vx * DT;
+    m.y += m.vy * DT;
+    return;
+  }
+  let sMax =
+    (4 + (m.p.pac / 100) * 4.8) *
+    (has(m.p, 'speed') ? 1.07 : 1) *
+    (0.72 + (0.28 * m.fit) / 100) *
+    (own ? 0.78 : 1);
+  if (m.spd === 2) sMax = m.gk ? 9 : 11;
+  if (m.dive > 0) m.dive -= DT;
+  else if (m.dive < 0) {
+  }
+  const dx = m.tx - m.x,
+    dy = m.ty - m.y,
+    d = hyp(dx, dy),
+    want = d < 0.3 ? 0 : Math.min(sMax * Math.min(1, m.spd), d * 2.2);
+  let wx = d ? (dx / d) * want : 0,
+    wy = d ? (dy / d) * want : 0;
+  if (!own)
+    for (const q of M.ms) {
+      if (q === m || q.ti !== m.ti) continue;
+      const e = hyp(m.x - q.x, m.y - q.y);
+      if (e < 2.5 && e > 0) {
+        wx += ((m.x - q.x) / e) * (2.5 - e) * 1.2;
+        wy += ((m.y - q.y) / e) * (2.5 - e) * 1.2;
+      }
+    }
+  const k = Math.min(1, DT * (m.spd === 2 ? 12 : 2.5 + 3 * m.p.aw + (3 * m.p.pac) / 100));
+  m.vx += (wx - m.vx) * k;
+  m.vy += (wy - m.vy) * k;
+  m.x = clamp(m.x + m.vx * DT, -2, PW + 2);
+  m.y = clamp(m.y + m.vy * DT, -1, PH + 1);
+  const sp = hyp(m.vx, m.vy);
+  m.ph += sp * DT * 2.4;
+  m.fit = Math.max(
+    15,
+    m.fit -
+      ((DT * MPS) / 0.5) *
+        (has(m.p, 'engine') ? 0.5 : 1) *
+        (0.045 + (sp / sMax) * 0.1) *
+        (1.45 - m.p.sta / 100)
+  );
+  if (Math.abs(m.vx) > 0.4) m.face = Math.sign(m.vx);
+}
+/* ball physics: grass friction, air drag, bounces, spin */

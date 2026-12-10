@@ -1,0 +1,104 @@
+const GF = 4.2,
+  KG = 0.005,
+  KA = 0.012;
+function phys(b) {
+  if (b.h > 0 || b.vh > 0) {
+    b.vh -= 9.8 * DT;
+    b.h += b.vh * DT;
+    if (b.h <= 0) {
+      b.h = 0;
+      if (b.vh < -1.5) {
+        b.vh = -b.vh * 0.5;
+        b.vx *= 0.85;
+        b.vy *= 0.85;
+      } else b.vh = 0;
+    }
+  }
+  const sp = hyp(b.vx, b.vy);
+  if (sp <= 0) return;
+  if (b.spin && sp > 3) {
+    b.vx += (-b.vy / sp) * b.spin * DT;
+    b.vy += (b.vx / sp) * b.spin * DT;
+    b.spin *= 0.985;
+  }
+  const air = b.h > 0.05,
+    ns = Math.max(0, sp - ((air ? 0 : GF) + sp * sp * (air ? KA : KG)) * DT);
+  b.vx *= ns / sp;
+  b.vy *= ns / sp;
+  b.x += b.vx * DT;
+  b.y += b.vy * DT;
+  b.rot += ns * DT * 1.6;
+}
+const groundV = (D, va) => {
+  let v = Math.sqrt(va * va + 2 * GF * D);
+  v = Math.sqrt(va * va + 2 * (GF + KG * v * v * 0.5) * D);
+  return v;
+};
+function launch(b, ox, oy, tx, ty, v, vh, spin) {
+  /* aim off so spin curls the ball back onto the target */
+  const dx = tx - ox,
+    dy = ty - oy,
+    D = hyp(dx, dy) || 1,
+    t = D / Math.max(v, 1),
+    off = spin ? 0.4 * spin * t * t : 0;
+  const ax = tx + (dy / D) * off,
+    ay = ty - (dx / D) * off,
+    an = Math.atan2(ay - oy, ax - ox);
+  b.vx = Math.cos(an) * v;
+  b.vy = Math.sin(an) * v;
+  b.vh = vh;
+  b.h = vh > 0 ? 0.15 : 0;
+  b.spin = spin || 0;
+}
+function kick(m, tx, ty, recv, kind, va) {
+  emit('pass', { m, tx, ty, recv, kind });
+  const b = M.ball,
+    opp = nearOpp(m),
+    press = opp ? d2(opp, m) : 9;
+  const err =
+    (1 - m.p.pas / 100) * 0.14 +
+    (press < 2 ? 0.03 + (1 - m.p.ps.cmp) * 0.05 : 0) -
+    (m.p.form || 0) * 0.015 +
+    (kind === 'long' || kind === 'cross' ? 0.03 : 0) +
+    (m.fit < 45 ? 0.03 : 0);
+  const D = hyp(tx - b.x, ty - b.y),
+    an = Math.atan2(ty - b.y, tx - b.x) + rnd(-err, err),
+    pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.2;
+  tx = b.x + Math.cos(an) * D;
+  ty = b.y + Math.sin(an) * D;
+  b.cross = kind === 'cross';
+  if (kind === 'cross' || kind === 'long') {
+    const land = D * (kind === 'cross' ? 1 : 0.85),
+      vh = clamp(land * 0.26, 5, 10.5),
+      T = (2 * vh) / 9.8;
+    const sgn = kind === 'cross' ? Math.sign(PH / 2 - b.y) * -dir(m.ti) || 1 : 0;
+    launch(b, b.x, b.y, tx, ty, (land / T) * 1.07 * pw, vh, kind === 'cross' ? sgn * rnd(1, 2.2) : 0);
+  } else
+    launch(
+      b,
+      b.x,
+      b.y,
+      tx,
+      ty,
+      groundV(D, va || (kind === 'driven' ? rnd(6, 8) : rnd(2.5, 4.5))) * pw,
+      kind === 'driven' ? rnd(0, 1.5) : 0,
+      0
+    );
+  b.owner = null;
+  b.last = m;
+  b.lastT = M.t;
+  b.recv = recv;
+  b.kid++;
+  if (M.hands === m) M.hands = null;
+  b.off = M.ms.filter(t => t.ti === m.ti && t !== m && offsidePos(t, m.ti, b.x));
+  b.offKid = b.kid;
+  if (!m.gk && m.sl[2] !== 'DF' && kind !== 'cross' && fx(m.x, m.ti) > 48 && R() < m.p.wr * 0.55) {
+    const ll = lastLine(m.ti),
+      px = clamp(Math.max(fx(m.x, m.ti) + 10, ll + rnd(2, 8)), 10, PW - 5);
+    m.run = rnd(1.6, 2.6);
+    m.rx = m.ti ? PW - px : px;
+    m.ry = clamp(m.y + (PH / 2 - m.y) * 0.4 + rnd(-4, 4), 3, PH - 3);
+    m.box = null;
+  }
+}
+const nearOpp = m => M.ms.filter(o => o.ti !== m.ti).sort((a, c) => d2(a, m) - d2(c, m))[0];

@@ -1,24 +1,19 @@
 # Match lab
 
-Tools for checking how the match engine behaves over many matches, instead of judging it from one game.
+Checks how the match engine behaves over many matches, instead of judging it from one game.
 
-- `lab.py` builds `dbg.html`: a copy of `../../index.html` with recording hooks (`dbhooks.js`) for every pass, shot, duel, possession and decision. The real game is not touched.
-- `run-matches.js` plays batches of 12 matches headless in Playwright and writes `db_<formation>.json`.
-- `crunch.py` turns that file into a summary: goals, shots by distance and kind, pass completion by direction and cover, tackles, possession length, team shape and running.
-- `smoke.js` plays a few matches of the real game through the UI and reports goals per match and any page errors.
+`lab.mjs` plays whole seasons of seeded matches headless in Node, using the game's own source from `src/js` (through `../sim/headless.mjs`). `hooks.js` is added to the game's scope and listens to the engine's events (`emit('pass', …)`, `'shot'`, `'tackle'`, `'tick'` and so on) to record every pass, shot, duel, possession and decision. `crunch.py` then prints a summary: goals, shots by distance and kind, pass completion by direction and cover, tackles, possession length, team shape and running.
 
 ```bash
-./run.sh 3
+node tools/match-lab/lab.mjs 3
 ```
 
 ```bash
-./run.sh 2 3-5-2
+node tools/match-lab/lab.mjs 3 3-5-2
 ```
 
-```bash
-node smoke.js 4
-```
+Arguments: number of seasons (12 matches each, default 3), our formation (or `-` to keep the default), first seed (default 1). The same arguments always play the same matches, so you can compare before and after an engine change; use a few different first seeds to see how much is luck.
 
-Needs Python 3, Node and Playwright with Chromium.
+Needs Node and Python 3. 36 matches take about 20 seconds.
 
-`lab.py` inserts its hooks by finding exact pieces of the game's code. When the engine changes, an insertion point may no longer match: `lab.py` then stops with an `AssertionError` that shows the missing text, and that line in `lab.py` needs updating.
+The listeners must only read the match. Calling `R()` from a hook would change the matches it is measuring.

@@ -1,0 +1,138 @@
+/* ---------- player card ---------- */
+function openCard(p) {
+  persona(p);
+  const T = US(),
+    hl = p.hl || {};
+  const bar = (l, v) =>
+    `<div class="cstat"><span>${l}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b></div>`;
+  const st =
+    p.pos === 'GK'
+      ? [
+          ['Goalkeeping', p.gk],
+          ['Pace', p.pac],
+          ['Passing', p.pas],
+          ['Stamina', p.sta]
+        ]
+      : [
+          ['Pace', p.pac],
+          ['Shooting', p.sho],
+          ['Passing', p.pas],
+          ['Tackling', p.tac],
+          ['Stamina', p.sta]
+        ];
+  const found = (p.tr || []).filter(t => t.found),
+    form = p.form || 0,
+    fm =
+      form > 0.35
+        ? ['In great form', '▲▲']
+        : form > 0.1
+          ? ['In good form', '▲']
+          : form < -0.35
+            ? ['Out of sorts', '▼▼']
+            : form < -0.1
+              ? ['Struggling a bit', '▼']
+              : ['Steady form', '–'];
+  const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
+  openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
+  <div class="rowl"><span>#${p.num} · ${p.pos}</span><span>Ovr ${ovr(p, p.pos)}</span></div>
+  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>
+  <div class="tags">${descr(p)
+    .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
+    .join('')}</div>
+  <div class="note" style="margin:6px 0 0">${fm[1]} ${fm[0]}</div></div></div>
+  ${st.map(([l, v]) => bar(l, v)).join('')}
+  <h3>Traits</h3>${
+    found.length
+      ? found
+          .map(t => {
+            const d = TRAITS[t.id];
+            return `<div class="res ${d.flaw ? 'flaw' : ''}"><b>${d.flaw ? '⚠ ' : '★ '}${d.n}</b> · ${d.d}<br><small>Discovered week ${t.found.wk}${t.found.s > 1 ? `, season ${t.found.s}` : ''} vs ${esc(t.found.vs)}, after ${d.how}.</small></div>`;
+          })
+          .join('')
+      : ''
+  }
+  <p class="note">${found.length ? 'There may be more to him. ' : 'Nothing discovered yet. '}Watch him play to find out what makes him tick.</p>
+  <h3>Off the pitch</h3><p class="note" style="margin-top:0">${p.goals ? `Celebrates with a ${cn}. ` : "Hasn't scored for us yet, so nobody knows how he celebrates. "}${p.sup ? `He ${p.sup}.` : ''}</p>
+  <h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div>`}</div>
+  <button class="go" id="cardX" style="margin-top:14px">Close</button>`);
+  const cv = $('#cardSpr'),
+    c = cv.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.drawImage(sprite(p, kitOf(T, null), 'i'), 0, 0, 84, 126);
+}
+const closeModal = () => $('#modal').classList.remove('on');
+$('#mcard').addEventListener('click', e => {
+  if (e.target.closest('#cardX')) {
+    closeModal();
+    return;
+  }
+  if (e.target.closest('#htGo')) {
+    closeModal();
+    M.state = 'play';
+    M.teams[0].tactic = { ...US().tactic };
+    $('#mStyle').textContent = styleChip();
+    kickoff(1);
+    lastTs = performance.now();
+    return;
+  }
+  if (e.target.closest('#ftGo')) {
+    closeModal();
+    M = null;
+    $('#match').style.display = 'none';
+    $('#hub').style.display = 'block';
+    if (G.week >= WEEKS) seasonEnd();
+    renderHub();
+    return;
+  }
+  if (e.target.closest('#nsGo')) {
+    closeModal();
+    newSeason();
+    return;
+  }
+  if (e.target.closest('#rsYes')) {
+    closeModal();
+    localStorage.removeItem(KEY);
+    G = newGame();
+    save();
+    tab = 'squad';
+    renderHub();
+    return;
+  }
+  if (e.target.closest('#rsNo')) {
+    closeModal();
+    return;
+  }
+  if ($('#htT') && tacticClick(e)) {
+    save();
+    $('#htT').innerHTML = tacticsHTML(true);
+  }
+});
+function seasonEnd() {
+  const pos = table().findIndex(x => x.i === 0) + 1,
+    r = US().row;
+  if (!G.history.find(h => h.s === G.season)) G.history.push({ s: G.season, pos, pts: r.pts });
+  save();
+  openModal(`<div class="big">${pos === 1 ? '🏆' : pos + (['th', 'st', 'nd', 'rd'][pos] || 'th')}</div><h2 style="text-align:center">${pos === 1 ? 'Champions!' : pos <= 3 ? 'A fine season' : 'Season over'}</h2>
+ <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p><button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
+}
+function newSeason() {
+  G.season++;
+  G.week = 0;
+  G.last = null;
+  G.trained = null;
+  G.fix = roundRobin(8);
+  G.teams.forEach((t, i) => {
+    t.row = blankRow();
+    t.squad.forEach(p => {
+      p.goals = 0;
+      p.fit = 100;
+      if (i)
+        for (const k of ['pac', 'sho', 'pas', 'tac', 'sta', 'gk'])
+          if (R() < 0.5) p[k] = Math.min(95, p[k] + ri(0, 3));
+    });
+  });
+  save();
+  renderHub();
+}
+const styleChip = () =>
+  `${M.teams[0].tactic.form} · ${STYLES[M.teams[0].tactic.style].name} · ${MENT[M.teams[0].tactic.ment]}`;

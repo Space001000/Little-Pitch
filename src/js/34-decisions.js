@@ -1,0 +1,245 @@
+const threat = (x, y, ti) => {
+  const D = hyp(oppGX(ti) - x, PH / 2 - y);
+  return 0.55 * Math.pow(clamp(1 - D / 80, 0, 1), 2.6) * (1 - 0.45 * Math.min(1, Math.abs(y - PH / 2) / 30));
+};
+const fx = (x, ti) => (ti ? PW - x : x);
+/* value of having the ball at a spot, and the cost of losing it there */
+const val = (x, y, ti) => 0.03 + 0.14 * clamp(fx(x, ti) / PW, 0, 1) + threat(x, y, ti);
+const loss = (x, y, ti) => 0.02 + threat(x, y, 1 - ti);
+const runSpd = p => 4 + (p.pac / 100) * 4.8;
+const offsidePos = (t, ti, bx) => {
+  const px = fx(t.x, ti);
+  return px > PW / 2 && px > lastLine(ti) + 0.3 && px > fx(bx, ti);
+};
+/* a passer's estimate of whether a ball gets through. Poor passers and low awareness are optimistic. */
+function passOdds(m, tx, ty, v0, va, recv, lofted) {
+  const b = M.ball,
+    D = hyp(tx - b.x, ty - b.y),
+    T = D / Math.max(1, (v0 + va) / 2),
+    opt = (has(m.p, 'play') ? 0.4 : 1) * (1 - m.p.aw) * 0.3 + (1 - m.p.pas / 100) * 0.35;
+  const tr = recv ? hyp(recv.x - tx, recv.y - ty) / runSpd(recv.p) + 0.15 : 0;
+  let ok = 1;
+  for (const o of M.ms) {
+    if (o.ti === m.ti) continue;
+    const os = runSpd(o.p) * 0.92;
+    let mg = 9;
+    for (const f of lofted ? [1] : [0.15, 0.3, 0.5, 0.7, 1]) {
+      const px = b.x + (tx - b.x) * f,
+        py = b.y + (ty - b.y) * f,
+        to = 0.3 + Math.max(0, hyp(o.x - px, o.y - py) - 1) / os,
+        tb = f < 1 ? T * f : Math.max(T, tr);
+      mg = Math.min(mg, to - tb);
+    }
+    ok *= 1 - clamp(0.5 - (mg + opt) * 1.15, 0, 0.9);
+  }
+  return ok * (lofted ? 0.58 + m.p.pas / 400 : 0.93 + m.p.pas / 1500);
+}
+function decide(m) {
+  const T = M.teams[m.ti],
+    st = T.tactic.style,
+    f = T.fam[st] / 100,
+    ti = m.ti,
+    dr = dir(ti),
+    gx = oppGX(ti),
+    b = M.ball,
+    D = hyp(gx - b.x, PH / 2 - b.y),
+    opp = nearOpp(m),
+    press = opp ? d2(opp, m) : 9,
+    ment = T.tactic.ment - 1;
+  /* unfamiliar plan or poor passer = fuzzier judgement, but never random */
+  const nz =
+      (0.05 + 0.22 * (1 - f) + (1 - m.p.pas / 100) * 0.12) * (1 - 0.3 * (M.lead[ti] || 0)) +
+      (M.wob && M.wob[ti] > M.t ? 0.08 : 0) +
+      (1 - m.p.ps.cmp) * (press < 2 ? 0.08 : 0),
+    noise = () => 1 + rnd(-1, 1) * nz,
+    here = loss(b.x, b.y, ti);
+  if (m.head && D < 16) {
+    shoot(m);
+    return;
+  }
+  m.head = false;
+  const opts = [];
+  if (!m.gk && D < 38) {
+    const ang = Math.abs(PH / 2 - b.y) / Math.max(D, 1);
+    const pg =
+      Math.min(0.8, 0.95 * Math.exp(-D / 12)) *
+      (0.55 + m.p.sho / 200) *
+      (1 - Math.min(0.7, ang * 0.6)) *
+      (press < 2 ? 0.75 : 1);
+    opts.push({
+      k: 'shoot',
+      v:
+        pg *
+        3 *
+        (D < 17 ? 1.2 : D > 24 ? (has(m.p, 'rocket') ? 1.5 : 0.72) : 1) *
+        (has(m.p, 'rocket') && D > 20 ? 1.4 : 1) *
+        (0.8 + 0.45 * m.p.ps.ego) *
+        (st === 'shoot' ? 1 + 0.7 * f : 1) *
+        (1 + ment * 0.1) *
+        noise()
+    });
+  }
+  const firm = 4 + (m.p.pas / 100) * 5;
+  for (const t of M.ms) {
+    if (t.ti !== ti || t === m || t.stun > 0) continue;
+    const lead = (st === 'direct' ? 0.4 * f : 0) + 0.25,
+      tx = clamp(t.x + t.vx * lead, 1, PW - 1),
+      ty = clamp(t.y + t.vy * lead, 1, PH - 1),
+      dist = hyp(tx - b.x, ty - b.y);
+    if (dist < 4 || dist > (m.gk ? 60 : 48)) continue;
+    let lane = 9;
+    for (const o of M.ms) if (o.ti !== ti) lane = Math.min(lane, segDist(o.x, o.y, b.x, b.y, tx, ty));
+    const kind = dist <= 24 ? 'pass' : lane > 3.5 ? 'driven' : 'long',
+      lofted = kind === 'long',
+      va = kind === 'driven' ? firm + 2 : firm;
+    const v0 = lofted ? dist * 0.9 : groundV(dist, va);
+    let succ = passOdds(m, tx, ty, v0, va, t, lofted);
+    /* only aware players reliably spot a team-mate standing offside */
+    if (offsidePos(t, ti, b.x)) succ *= R() < m.p.aw ? 0.05 : 0.7;
+    let v = succ * val(tx, ty, ti) - (1 - succ) * here;
+    const prog = (tx - b.x) * dr;
+    if (st === 'short') v *= dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1;
+    if (st === 'direct' && prog > 12) v *= 1 + 0.45 * f;
+    if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v *= 1 + 0.35 * f;
+    if (t.gk && press > 2) v *= 0.5;
+    if (m.gk && kind !== 'long') {
+      let near = 9;
+      for (const o of M.ms)
+        if (o.ti !== ti)
+          near = Math.min(near, hyp(o.x - tx, o.y - ty), segDist(o.x, o.y, b.x, b.y, tx, ty) + 1.5);
+      if (near < 7) v *= 0.15 + near / 10;
+    }
+    if (M.hands === m && kind === 'long')
+      v *= st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : 1.1;
+    opts.push({ k: 'pass', v: v * noise() * (1.12 - 0.25 * m.p.ps.ego), t, tx, ty, kind, va });
+  }
+  /* through ball: play it into the space a running team-mate is heading for, beyond the last defender */
+  if (!m.gk)
+    for (const t of M.ms) {
+      if (t.ti !== ti || t === m || t.run <= 0 || t.stun > 0 || offsidePos(t, ti, b.x)) continue;
+      const ll = lastLine(ti),
+        px = clamp(Math.max(fx(t.x, ti), ll) + rnd(5, 11), 0, PW - 6),
+        tx = ti ? PW - px : px,
+        ty = clamp(t.ry + (t.ry - t.y) * 0.3, 3, PH - 3),
+        dist = hyp(tx - b.x, ty - b.y);
+      if (dist < 8 || dist > 45 || (tx - b.x) * dr < 4) continue;
+      let lane = 9;
+      for (const o of M.ms) if (o.ti !== ti) lane = Math.min(lane, segDist(o.x, o.y, b.x, b.y, tx, ty));
+      const lofted = lane < 2.5 && dist > 18,
+        va = firm + 1,
+        v0 = lofted ? dist * 0.9 : groundV(dist, va),
+        succ = passOdds(m, tx, ty, v0, va, t, lofted) * (lofted ? 0.85 : 1);
+      /* a ball over the top that fails mostly just runs to the keeper: losing it high up costs little */
+      const v =
+        (succ * val(tx, ty, ti) - (1 - succ) * here * 0.8) *
+        (st === 'direct' ? 1 + 0.5 * f : 1) *
+        (1 + ment * 0.15);
+      opts.push({
+        k: 'pass',
+        kind: lofted ? 'long' : 'through',
+        v: v * noise() * (has(m.p, 'play') ? 1.6 : 1),
+        t,
+        tx,
+        ty,
+        va
+      });
+    }
+  if (!m.gk && Math.abs(gx - b.x) < 36 && Math.abs(b.y - PH / 2) > 13) {
+    const cx = gx - dr * rnd(5, 11),
+      cy = PH / 2 + rnd(-5, 5);
+    const tg = M.ms
+      .filter(t => t.ti === ti && t !== m && !t.gk)
+      .sort((a, c) => hyp(a.x - cx, a.y - cy) - hyp(c.x - cx, c.y - cy))[0];
+    if (tg && hyp(tg.x - cx, tg.y - cy) < 10)
+      opts.push({
+        k: 'pass',
+        kind: 'cross',
+        t: tg,
+        tx: cx,
+        ty: cy,
+        v: (threat(cx, cy, ti) * 0.45 - 0.4 * here * 0.5) * (st === 'wing' ? 1 + 0.7 * f : 1) * noise()
+      });
+  }
+  if (!m.gk) {
+    const ga = Math.atan2(PH / 2 - b.y, gx - b.x),
+      away = opp ? Math.atan2(b.y - opp.y, b.x - opp.x) : ga,
+      sk = (m.p.pac + m.p.pas) / 200;
+    for (const a of [ga, ga + 0.6, ga - 0.6, ga + 1.2, ga - 1.2, dr > 0 ? 0 : Math.PI, away]) {
+      const L = 6,
+        px = clamp(b.x + Math.cos(a) * L, 1, PW - 1),
+        py = clamp(b.y + Math.sin(a) * L, 2, PH - 2),
+        tc = L / (runSpd(m.p) * 0.78);
+      let mg = 9;
+      for (const o of M.ms)
+        if (o.ti !== ti)
+          for (const q of [0.5, 1]) {
+            const to =
+              0.2 +
+              Math.max(0, hyp(o.x - (b.x + (px - b.x) * q), o.y - (b.y + (py - b.y) * q)) - 1.2) /
+                (runSpd(o.p) * 0.95);
+            mg = Math.min(mg, to - tc * q);
+          }
+      const succ = clamp(
+        0.45 + mg * 0.7 + (sk - 0.5) * 0.5 + (1 - m.p.aw) * 0.1 + (has(m.p, 'show') ? 0.1 : 0),
+        0.06,
+        0.95
+      );
+      opts.push({
+        k: 'drib',
+        v:
+          (succ * val(px, py, ti) - (1 - succ) * here) *
+          (0.9 + 0.25 * m.p.ps.ego) *
+          (has(m.p, 'show') ? 1.3 : 1) *
+          (st === 'short' ? 1 - 0.1 * f : 1) *
+          (1 + ment * 0.1) *
+          noise(),
+        px,
+        py
+      });
+    }
+  }
+  /* keep it: shield, turn, wait for support. Only worth it with a bit of space, and patience runs out */
+  if (false && !m.gk && press > 2.2) {
+    m.holdT = m.holdT || 0;
+    opts.push({
+      k: 'hold',
+      v: val(b.x, b.y, ti) * (0.9 - Math.min(0.5, m.holdT * 0.18)) * (1 - ment * 0.06) * noise()
+    });
+  }
+  if (!opts.length) {
+    m.cd = 0.3;
+    return;
+  }
+  const ch = opts.reduce((a, c) => (c.v > a.v ? c : a));
+  emit('decide', { m, ch });
+  if (ch.k === 'shoot') {
+    shoot(m);
+    return;
+  }
+  if (ch.k === 'hold') {
+    const d = rnd(0.35, 0.6);
+    m.holdT += d;
+    const o2 = opp || m,
+      a = Math.atan2(b.y - o2.y, b.x - o2.x);
+    m.cx = clamp(b.x + Math.cos(a) * 1.5, 1, PW - 1);
+    m.cy = clamp(b.y + Math.sin(a) * 1.5, 2, PH - 2);
+    m.cd = d;
+    return;
+  }
+  m.holdT = 0;
+  if (ch.k === 'drib') {
+    m.cx = ch.px;
+    m.cy = ch.py;
+    m.cd = rnd(0.3, 0.55);
+    return;
+  }
+  kick(m, ch.tx, ch.ty, ch.t, ch.kind, ch.va);
+  m.kickT = M.t;
+  if (chat()) {
+    if (ch.kind === 'cross') say(`${m.p.name} whips in a cross${R() < 0.5 ? ` toward ${ch.t.p.name}` : ''}`);
+    else if (ch.kind === 'through' || (ch.kind === 'long' && ch.t.run > 0))
+      say(`${m.p.name} slides ${ch.t.p.name} through!`);
+    else if (ch.kind === 'long' && R() < 0.3) say(`${m.p.name} sends ${ch.t.p.name} through!`);
+    else if (R() < 0.12) say(`${m.p.name} finds ${ch.t.p.name}`);
+  }
+}

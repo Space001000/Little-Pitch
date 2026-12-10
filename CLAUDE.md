@@ -1,0 +1,41 @@
+# Little Pitch FC: how we work
+
+An original football-manager-lite game (inspired by the feel of handheld pocket football games, but its own name, art and screens). Built in a back-and-forth with the owner.
+
+## Way of working
+- **Talk first.** When the owner describes a problem or an idea, discuss it and propose options. Only build once they say go ("do it", "go", "lets do X").
+- **Small steps.** One topic per round. Ask about real design choices; pick sensible defaults for the rest and say so.
+- After a change: build, run the checks below, publish the artifact, commit and push to `main`.
+- Report honestly: what was measured, what was only seen in screenshots, what wasn't checked.
+
+## Layout
+- `src/js/*.js`: the game, as plain scripts that share one scope. `build.mjs` joins them **in file-name order**, so a file can use what earlier files define. Prefix numbers group them: `0x` data and players, `1x` sprites, `2x` hub UI, `3x` match engine, `4x` card and season, `5x` match rendering, `60-main.js` start-up.
+- `src/style.css`, `src/index.template.html`: page and styles.
+- `index.html`: **built output**, committed so the game is one file to open or publish. Never edit it by hand: edit `src/`, then `npm run build`.
+- `tools/sim/`: headless runner (`headless.mjs` runs the real source in Node with a stand-in DOM), `check.mjs` and `baseline.txt`, `browser-check.cjs`.
+- `tools/match-lab/`: match statistics over many seeded matches.
+
+## Commands
+```bash
+npm install          # once: prettier
+npm run build        # src/ -> index.html
+npm run format       # prettier on src/
+npm run check        # build, then replay 30 seeded matches and compare with tools/sim/baseline.txt
+npm run lab          # 3 seasons (36 matches) with statistics; args: seasons, formation or -, first seed
+npm run browser-check  # same seeded matches in Chromium; must equal the Node baseline
+```
+
+## Determinism rules (the checks depend on them)
+- The match engine draws randomness **only** from `R()` (and `rnd`, `ri`, `pick`, `shuffle`, which use it). `startMatch` seeds it, so a seed replays a match exactly, in Node and in the browser.
+- Anything visual or cosmetic that must not change a match (looks, animation) uses `RV()`.
+- Never sort with a random comparator (`sort(() => R() - .5)` or `R()` inside a comparator): sort order then differs between JS engines. Use `shuffle`, or draw scores first and then pick.
+- Skipping must follow the same simulation path as watching. `M.skip` may only switch off things that don't touch the simulation (recording for the replay).
+- Engine events (`emit(type, data)`) are for tools; a listener must never call `R()`.
+
+## After changing the engine
+- Refactor or cleanup: `npm run check` must say **same**. If not, something changed behaviour.
+- Intended change: `npm run check` shows which seeds changed. Run `npm run lab` before and after to see what moved (goals, shots, pass completion and so on), then accept with `node tools/sim/check.mjs --update` and commit the new baseline with the change.
+- Occasionally run `npm run browser-check` to confirm the browser still matches Node.
+
+## Publishing
+The game is published as a claude.ai artifact from the built `index.html` (same link every time).

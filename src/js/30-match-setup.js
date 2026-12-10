@@ -1,0 +1,191 @@
+/* ---------- match engine ---------- */
+const PW = 105,
+  PH = 68,
+  DT = 1 / 30,
+  MPS = 0.3;
+let ZOOM = 'wide';
+try {
+  ZOOM = localStorage.getItem('littlepitch.zoom') || 'wide';
+} catch (e) {}
+let M = null,
+  speed = 1,
+  lastTs = 0,
+  acc = 0,
+  raf = 0;
+const dir = ti => (ti ? -1 : 1),
+  oppGX = ti => (ti ? 0 : PW),
+  ownGX = ti => (ti ? PW : 0);
+const d2 = (a, b) => hyp(a.x - b.x, a.y - b.y);
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax,
+    dy = by - ay,
+    l = dx * dx + dy * dy || 1;
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1);
+  return hyp(px - ax - t * dx, py - ay - t * dy);
+}
+let nextSeed = null;
+function startMatch() {
+  const seed = nextSeed ?? newSeed();
+  nextSeed = null;
+  seedRng(seed);
+  const [h, a] = myFixture(),
+    oi = h === 0 ? a : h,
+    opp = G.teams[oi];
+  autoPick(opp);
+  const mk = (T, ti) => ({ name: T.name, col: T.col, col2: T.col2, tactic: { ...T.tactic }, fam: T.fam, ti });
+  M = {
+    t: 0,
+    half: 1,
+    score: [0, 0],
+    teams: [mk(US(), 0), mk(opp, 1)],
+    home: h === 0 ? 0 : 1,
+    oi,
+    ms: [],
+    stop: ri(1, 4),
+    ball: {
+      x: PW / 2,
+      y: PH / 2,
+      vx: 0,
+      vy: 0,
+      h: 0,
+      vh: 0,
+      owner: null,
+      last: null,
+      lastT: -9,
+      kid: 0,
+      recv: null,
+      shot: null,
+      cross: false,
+      spin: 0,
+      rot: 0
+    },
+    seed,
+    state: 'play',
+    pause: 0,
+    line: [25, 25],
+    log: [],
+    shots: [0, 0],
+    ont: [0, 0],
+    poss: [0.01, 0.01],
+    scorers: [],
+    lastMsgT: -9,
+    skip: false
+  };
+  [US(), opp].forEach((T, ti) => {
+    const sl = FORM[T.tactic.form];
+    T.squad.slice(0, 11).forEach((p, i) => {
+      persona(p);
+      M.ms.push({
+        p,
+        ti,
+        sl: sl[i],
+        gk: sl[i][2] === 'GK',
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        tx: 0,
+        ty: 0,
+        spd: 0.6,
+        rt: 0,
+        touch: 0,
+        dive: 0,
+        diveDir: 1,
+        eng: false,
+        dtx: 0,
+        dty: 0,
+        stun: 0,
+        run: 0,
+        mark: null,
+        ox: rnd(-2, 2),
+        oy: rnd(-2, 2),
+        fit: p.fit,
+        cd: 0,
+        tcd: 0,
+        ph: R() * 6,
+        kid: -1,
+        face: dir(ti),
+        head: false
+      });
+    });
+  });
+  M.gks = [M.ms.find(m => m.ti === 0 && m.gk) || M.ms[0], M.ms.find(m => m.ti === 1 && m.gk) || M.ms[11]];
+  M.lead = [0, 1].map(ti =>
+    clamp((Math.max(...M.ms.filter(m => m.ti === ti).map(m => m.p.ps.ldr)) - 0.62) / 0.38, 0, 1)
+  );
+  M.wob = [0, 0];
+  kickoff(0);
+  say(`Kick-off! ${US().name} get us under way.`);
+  {
+    const q = M.ms.filter(m => m.p.sup);
+    if (q.length && R() < 0.7) {
+      const m = pick(q);
+      say(`${m.p.name} ${m.p.sup}.`);
+    }
+  }
+  $('#hub').style.display = 'none';
+  $('#match').style.display = 'block';
+  $('#skip').disabled = false;
+  $('#mHome').innerHTML = badgeH(US()) + `<span>${esc(US().name)}${M.home === 0 ? '' : ' (A)'}</span>`;
+  $('#mAway').innerHTML = `<span>${esc(opp.name)}${M.home === 1 ? '' : ' (A)'}</span>` + badgeH(opp);
+  window.scrollTo({ top: 0 });
+  lastTs = performance.now();
+  acc = 0;
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(frame);
+}
+const badgeH = T =>
+  `<svg class="badge" viewBox="0 0 30 34"><path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="${T.col2}"/><path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="${T.col}"/></svg>`;
+function kickoff(ti) {
+  M.cele = null;
+  M.rs = null;
+  M.hands = null;
+  M.dead = null;
+  M.net = false;
+  M.walk = false;
+  const b = M.ball;
+  Object.assign(b, {
+    x: PW / 2,
+    y: PH / 2,
+    vx: 0,
+    vy: 0,
+    h: 0,
+    vh: 0,
+    owner: null,
+    shot: null,
+    recv: null,
+    cross: false
+  });
+  b.kid++;
+  for (const m of M.ms) {
+    const nx = m.gk ? 0.03 : Math.min(m.sl[0] * 0.85, 0.44);
+    m.x = m.ti ? PW - nx * PW : nx * PW;
+    m.y = m.sl[1] * PH;
+    m.vx = m.vy = 0;
+    m.cd = 0;
+    m.head = false;
+    m.cx = null;
+    m.rt = R() * 0.5;
+    m.stun = 0;
+    m.run = 0;
+    m.mark = null;
+  }
+  const k = M.ms.filter(m => m.ti === ti && !m.gk).sort((a, c) => d2(a, b) - d2(c, b))[0];
+  k.x = PW / 2 - dir(ti) * 0.8;
+  k.y = PH / 2;
+  b.owner = k;
+  k.cd = 0.6;
+  M.pause = 0.9;
+}
+function clock() {
+  const m = Math.floor(M.t * MPS);
+  return M.half === 1 ? (m > 45 ? `45+${m - 45}'` : `${m}'`) : m > 90 ? `90+${m - 90}'` : `${m}'`;
+}
+function say(t, big) {
+  if (!M) return;
+  M.log.unshift({ c: clock(), t, big });
+  M.log.length = Math.min(M.log.length, 7);
+  M.lastMsgT = M.t;
+  M.dirty = true;
+}
+const chat = () => M.t - M.lastMsgT > 3.5;
