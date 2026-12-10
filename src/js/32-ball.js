@@ -60,13 +60,16 @@ function kick(m, tx, ty, recv, kind, va) {
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.05 : kind === 'clear' ? 0.25 : 0) +
-    (m.fit < 45 ? 0.03 : 0);
+    (m.fit < 45 ? 0.03 : 0) -
+    (kind === 'cross' && has(m.p, 'crosser') ? 0.03 : 0);
   const D = hyp(tx - b.x, ty - b.y),
     an = Math.atan2(ty - b.y, tx - b.x) + rnd(-err, err),
     pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.2;
   tx = b.x + Math.cos(an) * D;
   ty = b.y + Math.sin(an) * D;
   b.cross = kind === 'cross';
+  b.cut = kind === 'cutback';
+  if (b.cross) M.lastCross = { m, t: M.t };
   if (kind === 'cross' || kind === 'long' || kind === 'clear') {
     const land = D * (kind === 'cross' ? 1 : 0.85),
       vh = clamp(land * 0.26, 5, 10.5),
@@ -80,7 +83,7 @@ function kick(m, tx, ty, recv, kind, va) {
       b.y,
       tx,
       ty,
-      groundV(D, va || (kind === 'driven' ? rnd(6, 8) : rnd(2.5, 4.5))) * pw,
+      groundV(D, va || (kind === 'driven' || kind === 'cutback' ? rnd(6, 8) : rnd(2.5, 4.5))) * pw,
       kind === 'driven' ? rnd(0, 1.5) : 0,
       0
     );
@@ -90,6 +93,26 @@ function kick(m, tx, ty, recv, kind, va) {
   b.recv = recv;
   b.kid++;
   if (M.hands === m) M.hands = null;
+  /* a cross hit with a full-back right in front of him is often blocked, and off the defender behind it goes */
+  if (
+    b.cross &&
+    fx(b.x, m.ti) > PW - 22 &&
+    opp &&
+    !opp.gk &&
+    press < 2.2 &&
+    fx(opp.x, m.ti) > fx(m.x, m.ti) - 0.5 &&
+    R() < 0.3 + (1 - m.p.pas / 100) * 0.2
+  ) {
+    b.vx = dir(m.ti) * rnd(10, 15);
+    b.vy = (b.y < PH / 2 ? -1 : 1) * rnd(0, 4);
+    b.vh = rnd(1, 4);
+    b.cross = false;
+    b.recv = null;
+    b.last = opp;
+    emit('deflect', { m: opp });
+    if (chat() || R() < 0.4)
+      say(pick([`Blocked by ${opp.p.name}!`, `${opp.p.name} gets in the way of the cross.`]));
+  }
   b.off = M.ms.filter(t => t.ti === m.ti && t !== m && offsidePos(t, m.ti, b.x));
   b.offKid = b.kid;
   if (!m.gk && m.sl[2] !== 'DF' && kind !== 'cross' && fx(m.x, m.ti) > 48 && R() < m.p.wr * 0.55) {

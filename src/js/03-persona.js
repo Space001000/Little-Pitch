@@ -118,6 +118,22 @@ const TRAITS = {
     need: 2,
     how: 'still flying at the end of games'
   },
+  crosser: {
+    n: 'Crosser',
+    d: 'Stays wide, goes down the line and whips in dangerous crosses.',
+    ok: p => p.pos !== 'GK' && p.pas >= 50,
+    w: 1.5,
+    need: 3,
+    how: 'a cross that led to a goal'
+  },
+  inside: {
+    n: 'Cuts inside',
+    d: 'From the wing he likes to come inside onto a shooting angle.',
+    ok: p => (p.pos === 'MF' || p.pos === 'FW') && p.sho >= 45,
+    w: 1.5,
+    need: 3,
+    how: 'cutting in from the flank to shoot'
+  },
   cat: {
     n: 'Cat',
     d: 'Lightning reactions. More fingertip saves.',
@@ -175,7 +191,17 @@ const SUPER = [
   'refuses to step on the halfway line'
 ];
 function persona(p) {
-  if (p.ps) return p;
+  if (p.ps) {
+    /* players from before the winger traits existed: a few pick one up */
+    if (p.wv == null) {
+      p.wv = 1;
+      const ok = ['crosser', 'inside'].filter(id => TRAITS[id].ok(p) && !p.tr.some(t => t.id === id));
+      if (ok.length && p.tr.filter(t => !TRAITS[t.id].flaw).length < 2 && R() < 0.15)
+        p.tr.push({ id: pick(ok), ev: 0 });
+    }
+    return p;
+  }
+  p.wv = 1;
   if (p.tall == null) p.tall = R() < 0.35 ? 1 : 0;
   const two = () => +((R() + R()) / 2).toFixed(2);
   p.ps = {

@@ -4,7 +4,7 @@ const threat = (x, y, ti) => {
 };
 const fx = (x, ti) => (ti ? PW - x : x);
 /* value of having the ball at a spot, and the cost of losing it there */
-const val = (x, y, ti) => 0.03 + 0.14 * clamp(fx(x, ti) / PW, 0, 1) + threat(x, y, ti);
+const val = (x, y, ti) => 0.03 + 0.14 * clamp(fx(x, ti) / PW, 0, 1) + threat(x, y, ti) + wingV(x, y, ti);
 const loss = (x, y, ti) => 0.02 + threat(x, y, 1 - ti);
 const runSpd = p => 4 + (p.pac / 100) * 4.8;
 const offsidePos = (t, ti, bx) => {
@@ -46,14 +46,34 @@ function firstTimeClear(m) {
     opp = nearOpp(m),
     pr = opp ? d2(opp, m) : 9;
   if (m.gk || fx(m.x, m.ti) > 28 || (b.h < 0.6 && pr > 4)) return false;
+  /* a high cross is headed away, not brought down */
+  const hiCross = b.cross && b.h > 0.9;
   if (
+    !hiCross &&
     R() >
-    0.25 +
-      0.45 * (1 - m.p.ps.cmp) +
-      (b.h > 0.9 ? 0.25 : 0) -
-      (M.teams[m.ti].tactic.style === 'short' ? 0.15 : 0)
+      0.25 +
+        0.45 * (1 - m.p.ps.cmp) +
+        (b.h > 0.9 ? 0.25 : 0) -
+        (M.teams[m.ti].tactic.style === 'short' ? 0.15 : 0)
   )
     return false;
+  /* a contested header under a cross often just glances off behind: corner */
+  if (b.h > 0.6 && R() < (pr < 3.5 ? 0.45 : b.cross ? 0.15 : 0)) {
+    emit('decide', { m, ch: { k: 'pass', kind: 'clear' } });
+    const gy = b.y < PH / 2 ? -1 : 1;
+    b.owner = null;
+    b.last = m;
+    b.lastT = M.t;
+    b.kid++;
+    b.recv = null;
+    b.cross = false;
+    b.vx = -dir(m.ti) * rnd(9, 14);
+    b.vy = gy * rnd(2, 6);
+    b.vh = rnd(2, 4);
+    if (chat() || R() < 0.4)
+      say(pick([`${m.p.name} heads it behind.`, `Glanced away for a corner by ${m.p.name}.`]));
+    return true;
+  }
   const [tx, ty] = clearTarget(m);
   emit('decide', { m, ch: { k: 'pass', kind: 'clear' } });
   b.owner = m;
@@ -97,9 +117,44 @@ function habit(m, o, D, press) {
       (D < 14 ? 0.01 : 0) +
       (st === 'shoot' ? 0.008 : 0)
     );
-  if (o.k === 'drib') return (has(p, 'show') ? 0.012 : 0) + (ps.ego - 0.5) * 0.01;
+  if (o.k === 'drib') {
+    let h = (has(p, 'show') ? 0.012 : 0) + (ps.ego - 0.5) * 0.01;
+    /* a wide man with grass ahead runs down the line (a crosser more so); an inside forward cuts in */
+    const b = M.ball;
+    if (wideSlot(m) && Math.abs(b.y - PH / 2) > 16 && fx(b.x, m.ti) < PW - 12) {
+      if (!o.cut && fx(o.px, m.ti) > fx(b.x, m.ti) + 1)
+        h +=
+          0.012 +
+          (has(p, 'crosser') ? 0.01 : 0) +
+          (st === 'wing' ? 0.008 : 0) -
+          (has(p, 'inside') ? 0.01 : 0);
+      if (o.cut && has(p, 'inside')) h += 0.015;
+    }
+    return h;
+  }
   if (o.kind === 'clear') return press < 2 ? (1 - ps.cmp) * 0.02 : 0;
-  if (o.kind === 'cross') return 0.012 + (st === 'wing' ? 0.01 : 0);
+  if (o.kind === 'cross') {
+    /* a wide man near the byline crosses out of habit; crossers even more, inside forwards less */
+    const b = M.ball,
+      deep = clamp((fx(b.x, m.ti) - PW * 0.72) / (PW * 0.22), 0, 1);
+    return (
+      0.008 +
+      deep * 0.02 +
+      (st === 'wing' ? 0.01 : 0) +
+      (has(p, 'crosser') ? 0.012 : 0) -
+      (has(p, 'inside') ? 0.008 : 0)
+    );
+  }
+  if (o.kind === 'cutback') return 0.008;
+  /* looking for the man out wide in the opponent's half: some teams always do, wing teams most */
+  if (
+    (o.kind === 'pass' || o.kind === 'driven') &&
+    o.t &&
+    wideSlot(o.t) &&
+    Math.abs(o.ty - PH / 2) > 18 &&
+    fx(o.tx, m.ti) > PW * 0.45
+  )
+    return st === 'wing' ? 0.014 : 0.006;
   if (o.kind === 'through' || (o.kind === 'long' && o.t && o.t.run > 0)) return has(p, 'play') ? 0.012 : 0;
   return 0;
 }
@@ -192,6 +247,8 @@ function decide(m) {
     if (st === 'short') v *= dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1;
     if (st === 'direct' && prog > 12) v *= 1 + 0.45 * f;
     if (cnt) v *= prog > 8 ? 1.35 : prog < -3 ? 0.6 : 1;
+    const cut = kind !== 'long' && isCutback(b, ti, tx, ty);
+    if (cut) v *= 1.25;
     if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v *= 1 + 0.35 * f;
     if (t.gk && press > 2) v *= 0.5;
     if (m.gk && kind !== 'long') {
@@ -203,7 +260,15 @@ function decide(m) {
     }
     if (M.hands === m && kind === 'long')
       v *= st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : 1.1;
-    opts.push({ k: 'pass', v: v * noise() * (1.12 - 0.25 * m.p.ps.ego), t, tx, ty, kind, va });
+    opts.push({
+      k: 'pass',
+      v: v * noise() * (1.12 - 0.25 * m.p.ps.ego),
+      t,
+      tx,
+      ty,
+      kind: cut ? 'cutback' : kind,
+      va
+    });
   }
   /* through ball: play it into the space a running team-mate is heading for, beyond the last defender */
   if (!m.gk)
@@ -238,22 +303,7 @@ function decide(m) {
         va
       });
     }
-  if (!m.gk && Math.abs(gx - b.x) < 36 && Math.abs(b.y - PH / 2) > 13) {
-    const cx = gx - dr * rnd(5, 11),
-      cy = PH / 2 + rnd(-5, 5);
-    const tg = M.ms
-      .filter(t => t.ti === ti && t !== m && !t.gk)
-      .sort((a, c) => hyp(a.x - cx, a.y - cy) - hyp(c.x - cx, c.y - cy))[0];
-    if (tg && hyp(tg.x - cx, tg.y - cy) < 10)
-      opts.push({
-        k: 'pass',
-        kind: 'cross',
-        t: tg,
-        tx: cx,
-        ty: cy,
-        v: (threat(cx, cy, ti) * 0.45 - 0.4 * here * 0.5) * (st === 'wing' ? 1 + 0.7 * f : 1) * noise()
-      });
-  }
+  crossOptions(m, opts, here, noise);
   if (!m.gk) {
     const ga = Math.atan2(PH / 2 - b.y, gx - b.x),
       away = opp ? Math.atan2(b.y - opp.y, b.x - opp.x) : ga,
@@ -278,10 +328,24 @@ function decide(m) {
         0.06,
         0.95
       );
+      /* on the flank: crossers go down the line, inside forwards cut in */
+      const wide = Math.abs(b.y - PH / 2) > 14 && fx(b.x, ti) > PW * 0.45,
+        inward = Math.abs(py - PH / 2) < Math.abs(b.y - PH / 2) - 2;
+      const wf = !wide
+        ? 1
+        : inward
+          ? has(m.p, 'inside')
+            ? 1.35
+            : has(m.p, 'crosser')
+              ? 0.8
+              : 1
+          : (has(m.p, 'crosser') ? 1.3 : 1) * (st === 'wing' ? 1 + 0.3 * f : 1);
       opts.push({
         k: 'drib',
+        cut: wide && inward,
         v:
-          (succ * val(px, py, ti) - (1 - succ) * here) *
+          wf *
+          (succ * (val(px, py, ti) - (wide ? wingV(px, py, ti) : 0)) - (1 - succ) * here) *
           (0.9 + 0.25 * m.p.ps.ego) *
           (has(m.p, 'show') ? 1.3 : 1) *
           (st === 'short' ? 1 - 0.1 * f : 1) *
@@ -338,7 +402,7 @@ function decide(m) {
       if (!seen.has(t)) seen.set(t, sees(m, t));
       return seen.get(t);
     };
-    const vis = opts.filter(o => !o.t || look(o.t));
+    const vis = opts.filter(o => !o.t || o.area || look(o.t));
     if (vis.length) opts.splice(0, opts.length, ...vis);
   }
   /* dribbling is one idea, not seven: only his two best directions stay in the running */
@@ -365,6 +429,7 @@ function decide(m) {
   }
   m.holdT = 0;
   if (ch.k === 'drib') {
+    if (ch.cut) m.cutT = M.t;
     m.cx = ch.px;
     m.cy = ch.py;
     m.cd = rnd(0.3, 0.55);
@@ -384,7 +449,13 @@ function decide(m) {
     return;
   }
   if (chat()) {
-    if (ch.kind === 'cross') say(`${m.p.name} whips in a cross${R() < 0.5 ? ` toward ${ch.t.p.name}` : ''}`);
+    if (ch.kind === 'cutback') say(`${m.p.name} pulls it back for ${ch.t.p.name}!`);
+    else if (ch.kind === 'cross')
+      say(
+        ch.area && R() < 0.5
+          ? `${m.p.name} swings it into the box!`
+          : `${m.p.name} whips in a cross${R() < 0.5 ? ` toward ${ch.t.p.name}` : ''}`
+      );
     else if (ch.kind === 'through' || (ch.kind === 'long' && ch.t.run > 0))
       say(`${m.p.name} slides ${ch.t.p.name} through!`);
     else if (ch.kind === 'long' && R() < 0.3) say(`${m.p.name} sends ${ch.t.p.name} through!`);

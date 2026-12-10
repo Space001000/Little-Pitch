@@ -62,3 +62,6 @@ if br and br['n']:
   print(f"\n-- BREAKS: ball won with <=4 opponents behind it, outside the final 40%: {br['n']/N:.1f}/match")
   print(f"  shot within 12s: {P(br['shot'],br['n'])}  within 6s: {P(br['fast'],br['n'])}  goals: {br['goal']/N:.2f}/match  avg time to shot {br['dt']/max(br['shot'],1):.1f}s")
   print(f"  engine counters: {br.get('cnt',0)/N:.1f}/match  shots during a counter {br.get('cshot',0)/N:.2f}/match  goals {br.get('cgoal',0)/N:.2f}/match")
+sd=DB.get('side')
+if sd:
+  t=sum(sd);print("\n-- WIDTH: ball distance to the nearest touchline  "+"  ".join(f"{i*5}-{i*5+5}m {P(v,t)}" for i,v in enumerate(sd)))
