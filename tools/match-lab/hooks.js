@@ -46,7 +46,7 @@ listeners.push((t,d)=>{switch(t){
  case 'pass':DBpass(d.m,d.tx,d.ty,d.recv,d.kind);break;
  case 'shot':DBshot(d.m,d.D,d.kind,d.out,d.wood,d.press);break;
  case 'block':DB.shots[DB.shots.length-1].blocked=1;break;
- case 'decide':DBdec(d.m,d.ch);break;
+ case 'decide':DBdec(d.m,d.ch);DB.ev.dec=(DB.ev.dec||0)+1;if(d.top===false)DB.ev.notTop=(DB.ev.notTop||0)+1;break;
  case 'run':DB.runs[d.m.sl[2]]++;break;
  case 'receive':DBrecv(d.m,d.mine);break;
  case 'heavy':DB.ev.heavy++;break;

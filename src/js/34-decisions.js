@@ -69,6 +69,58 @@ function firstTimeClear(m) {
     );
   return true;
 }
+/* ---------- players as people: what they notice, what they tend to do, and choosing among what looks sensible ---------- */
+/* a team-mate he can see: in front of him almost always, behind him only if he has had a look around */
+function sees(m, t) {
+  const dx = t.x - m.x,
+    dy = t.y - m.y,
+    d = hyp(dx, dy);
+  if (d < 9) return true;
+  const hd = hyp(m.vx, m.vy) > 1.2 ? Math.atan2(m.vy, m.vx) : dir(m.ti) > 0 ? 0 : Math.PI;
+  let da = Math.abs(Math.atan2(dy, dx) - hd);
+  if (da > Math.PI) da = 2 * Math.PI - da;
+  return R() < (da < 1.6 ? 0.97 - (d > 35 ? 0.35 * (1 - m.p.aw) : 0) : 0.15 + 0.6 * m.p.aw);
+}
+/* habits: what this player tends to do in this spot, from his role, traits, personality and the plan */
+function habit(m, o, D, press) {
+  const p = m.p,
+    ps = p.ps,
+    st = M.teams[m.ti].tactic.style,
+    /* form: a player in form tries the ambitious thing, one out of form plays it safe */
+    fm = (p.form || 0) * (1.2 - ps.cnf);
+  if (o.k === 'shoot' || o.k === 'drib' || o.kind === 'through' || o.kind === 'cross') o.v += fm * 0.012;
+  else if (o.kind === 'pass') o.v -= fm * 0.006;
+  if (o.k === 'shoot')
+    return (
+      (ps.ego - 0.5) * 0.03 +
+      (has(p, 'rocket') && D > 20 ? 0.015 : 0) +
+      (D < 14 ? 0.01 : 0) +
+      (st === 'shoot' ? 0.008 : 0)
+    );
+  if (o.k === 'drib') return (has(p, 'show') ? 0.012 : 0) + (ps.ego - 0.5) * 0.01;
+  if (o.kind === 'clear') return press < 2 ? (1 - ps.cmp) * 0.02 : 0;
+  if (o.kind === 'cross') return 0.012 + (st === 'wing' ? 0.01 : 0);
+  if (o.kind === 'through' || (o.kind === 'long' && o.t && o.t.run > 0)) return has(p, 'play') ? 0.012 : 0;
+  return 0;
+}
+/* pick among the options as he sees them: usually a good one, not always the best.
+   Aware players who know the plan well pick more sharply; pressure and nerves blur it */
+function choose(m, opts, f, press) {
+  const temp =
+    0.008 +
+    0.03 * (1 - m.p.aw) +
+    0.015 * (1 - f) +
+    (press < 2 ? 0.012 * (1 - m.p.ps.cmp) : 0) +
+    (M.wob && M.wob[m.ti] > M.t ? 0.01 : 0) +
+    Math.max(0, -(m.p.form || 0)) * 0.012;
+  let top = opts[0];
+  for (const o of opts) if (o.v > top.v) top = o;
+  let tot = 0;
+  for (const o of opts) tot += o.w = Math.exp((o.v - top.v) / temp);
+  let r = R() * tot;
+  for (const o of opts) if ((r -= o.w) <= 0) return [o, o === top];
+  return [top, true];
+}
 function decide(m) {
   const T = M.teams[m.ti],
     st = T.tactic.style,
@@ -87,7 +139,7 @@ function decide(m) {
       (0.05 + 0.22 * (1 - f) + (1 - m.p.pas / 100) * 0.12) * (1 - 0.3 * (M.lead[ti] || 0)) +
       (M.wob && M.wob[ti] > M.t ? 0.08 : 0) +
       (1 - m.p.ps.cmp) * (press < 2 ? 0.08 : 0),
-    noise = () => 1 + rnd(-1, 1) * nz,
+    noise = () => 1 + rnd(-1, 1) * nz * 0.5,
     here = loss(b.x, b.y, ti);
   if (m.head && D < 16) {
     shoot(m);
@@ -279,8 +331,24 @@ function decide(m) {
       keep = opts.filter(o => (o.kind === 'long') === long);
     if (keep.length) opts.splice(0, opts.length, ...keep);
   }
-  const ch = opts.reduce((a, c) => (c.v > a.v ? c : a));
-  emit('decide', { m, ch });
+  /* he only considers team-mates he has noticed */
+  if (!m.gk && !M.gkTake) {
+    const seen = new Map();
+    const look = t => {
+      if (!seen.has(t)) seen.set(t, sees(m, t));
+      return seen.get(t);
+    };
+    const vis = opts.filter(o => !o.t || look(o.t));
+    if (vis.length) opts.splice(0, opts.length, ...vis);
+  }
+  /* dribbling is one idea, not seven: only his two best directions stay in the running */
+  {
+    const dr = opts.filter(o => o.k === 'drib').sort((a, c) => c.v - a.v);
+    for (const o of dr.slice(2)) opts.splice(opts.indexOf(o), 1);
+  }
+  for (const o of opts) o.v += habit(m, o, D, press);
+  const [ch, top] = choose(m, opts, f, press);
+  emit('decide', { m, ch, top });
   if (ch.k === 'shoot') {
     shoot(m);
     return;
