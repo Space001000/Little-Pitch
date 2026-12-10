@@ -56,10 +56,10 @@ function kick(m, tx, ty, recv, kind, va) {
     opp = nearOpp(m),
     press = opp ? d2(opp, m) : 9;
   const err =
-    (1 - m.p.pas / 100) * 0.14 +
-    (press < 2 ? 0.03 + (1 - m.p.ps.cmp) * 0.05 : 0) -
+    (1 - m.p.pas / 100) * 0.2 +
+    (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
-    (kind === 'long' || kind === 'cross' ? 0.03 : 0) +
+    (kind === 'long' || kind === 'cross' ? 0.05 : kind === 'clear' ? 0.25 : 0) +
     (m.fit < 45 ? 0.03 : 0);
   const D = hyp(tx - b.x, ty - b.y),
     an = Math.atan2(ty - b.y, tx - b.x) + rnd(-err, err),
@@ -67,7 +67,7 @@ function kick(m, tx, ty, recv, kind, va) {
   tx = b.x + Math.cos(an) * D;
   ty = b.y + Math.sin(an) * D;
   b.cross = kind === 'cross';
-  if (kind === 'cross' || kind === 'long') {
+  if (kind === 'cross' || kind === 'long' || kind === 'clear') {
     const land = D * (kind === 'cross' ? 1 : 0.85),
       vh = clamp(land * 0.26, 5, 10.5),
       T = (2 * vh) / 9.8;

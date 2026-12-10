@@ -34,6 +34,41 @@ function passOdds(m, tx, ty, v0, va, recv, lofted) {
   }
   return ok * (lofted ? 0.58 + m.p.pas / 400 : 0.93 + m.p.pas / 1500);
 }
+/* where a clearance goes: upfield and out towards the touchline */
+function clearTarget(m) {
+  const b = M.ball,
+    side = b.y < PH / 2 ? -1 : 1;
+  return [clamp(b.x + dir(m.ti) * rnd(25, 45), 2, PW - 2), clamp(PH / 2 + side * rnd(14, 40), -6, PH + 6)];
+}
+/* a loose ball, cross or interception near our own goal is often hit first time, not controlled */
+function firstTimeClear(m) {
+  const b = M.ball,
+    opp = nearOpp(m),
+    pr = opp ? d2(opp, m) : 9;
+  if (m.gk || fx(m.x, m.ti) > 28 || (b.h < 0.6 && pr > 4)) return false;
+  if (
+    R() >
+    0.25 +
+      0.45 * (1 - m.p.ps.cmp) +
+      (b.h > 0.9 ? 0.25 : 0) -
+      (M.teams[m.ti].tactic.style === 'short' ? 0.15 : 0)
+  )
+    return false;
+  const [tx, ty] = clearTarget(m);
+  emit('decide', { m, ch: { k: 'pass', kind: 'clear' } });
+  b.owner = m;
+  kick(m, tx, ty, null, 'clear');
+  if (b.h > 0.9) b.vh = Math.max(b.vh, 6);
+  if (chat() || R() < 0.3)
+    say(
+      pick(
+        b.h > 0.6
+          ? [`${m.p.name} heads it clear.`, `Cleared by ${m.p.name}!`]
+          : [`${m.p.name} hoofs it away first time.`, `${m.p.name} clears his lines.`]
+      )
+    );
+  return true;
+}
 function decide(m) {
   const T = M.teams[m.ti],
     st = T.tactic.style,
@@ -206,6 +241,23 @@ function decide(m) {
       });
     }
   }
+  /* clearance: under pressure near our own goal, just get rid of it, upfield and towards the touchline.
+     Composed players and good passers would rather play out; tiki-taka sides try to as well */
+  if (!m.gk && fx(b.x, ti) < 32 && press < 3.5) {
+    const [tx, ty] = clearTarget(m);
+    opts.push({
+      k: 'pass',
+      kind: 'clear',
+      t: null,
+      tx,
+      ty,
+      v:
+        (0.2 * val(tx, ty, ti) - 0.6 * loss(tx, ty, ti) - here * 0.12) * noise() -
+        0.035 * (m.p.ps.cmp + m.p.pas / 100 - 0.9) -
+        (st === 'short' ? 0.02 * f : 0) -
+        (press > 2 ? 0.02 : 0)
+    });
+  }
   /* keep it: shield, turn, wait for support. Only worth it with a bit of space, and patience runs out */
   if (false && !m.gk && press > 2.2) {
     m.holdT = m.holdT || 0;
@@ -252,6 +304,17 @@ function decide(m) {
   }
   kick(m, ch.tx, ch.ty, ch.t, ch.kind, ch.va);
   m.kickT = M.t;
+  if (ch.kind === 'clear') {
+    if (chat() || R() < 0.3)
+      say(
+        pick([
+          `${m.p.name} hacks it clear.`,
+          `${m.p.name} just boots it away.`,
+          `Big clearance from ${m.p.name}.`
+        ])
+      );
+    return;
+  }
   if (chat()) {
     if (ch.kind === 'cross') say(`${m.p.name} whips in a cross${R() < 0.5 ? ` toward ${ch.t.p.name}` : ''}`);
     else if (ch.kind === 'through' || (ch.kind === 'long' && ch.t.run > 0))

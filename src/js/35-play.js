@@ -113,8 +113,11 @@ function ballStep() {
           b.shot = null;
           emit('block', { m });
           if (s.out !== 'miss') M.ont[s.ti]--;
-          const a = Math.atan2(b.vy, b.vx) + Math.PI + rnd(-1.2, 1.2),
-            v = hyp(b.vx, b.vy) * rnd(0.2, 0.4);
+          /* most blocks bounce back, some spin off wide and carry on */
+          const on = R() < 0.4,
+            a =
+              Math.atan2(b.vy, b.vx) + (on ? (R() < 0.5 ? -1 : 1) * rnd(0.5, 1.1) : Math.PI + rnd(-1.2, 1.2)),
+            v = hyp(b.vx, b.vy) * (on ? rnd(0.35, 0.6) : rnd(0.2, 0.4));
           b.vx = Math.cos(a) * v;
           b.vy = Math.sin(a) * v;
           b.vh = rnd(1, 4);
@@ -137,11 +140,22 @@ function ballStep() {
         k.p.hl.tip++;
         evid(k, 'cat', 1);
       }
-      if (s.tip || R() < 0.12) {
-        b.vx = -b.vx * 0.3 + rnd(-2, 2);
-        b.vy = (R() < 0.5 ? -1 : 1) * rnd(5, 9);
-        b.h = 0.6;
-        b.vh = 2.5;
+      const pace = hyp(b.vx, b.vy),
+        out = s.tip && R() < 0.6;
+      if (out || s.tip || R() < 0.15 + clamp((pace - 16) / 40, 0, 0.3) + (k.p.gk < 50 ? 0.08 : 0)) {
+        if (out) {
+          /* round the post or over the bar: it carries on over the line */
+          const sg = Math.sign(b.y - PH / 2) || (R() < 0.5 ? -1 : 1);
+          b.vx *= rnd(0.35, 0.55);
+          b.vy = sg * rnd(3, 6);
+          b.h = 1;
+          b.vh = rnd(2, 4);
+        } else {
+          b.vx = -b.vx * 0.3 + rnd(-2, 2);
+          b.vy = (R() < 0.5 ? -1 : 1) * rnd(5, 9);
+          b.h = 0.6;
+          b.vh = 2.5;
+        }
         if (k.dive > 0) {
           k.dive = 0;
           k.stun = 0.6;
@@ -218,8 +232,7 @@ function ballStep() {
   else if (b.x < 0 || b.x > PW) {
     const d = b.x < 0 ? 0 : 1,
       y = b.y;
-    if ((b.last && b.last.ti === d && !b.last.gk) || (b.last && b.last.gk && b.last.ti === d && R() < 0.6))
-      deadBall(() => corner(1 - d, y), 1.1);
+    if (b.last && b.last.ti === d) deadBall(() => corner(1 - d, y), 1.1);
     else deadBall(() => goalKick(d), 1.2);
   }
 }
@@ -363,6 +376,7 @@ function contests() {
       }
       if (mine && b.h > 0.9 && has(m.p, 'aerial')) evid(m, 'aerial', 0.4);
       emit('receive', { m, mine });
+      if (!mine && firstTimeClear(m)) return;
       const wasCross = b.cross && mine;
       m.cx = null;
       b.owner = m;

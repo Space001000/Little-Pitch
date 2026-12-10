@@ -2705,10 +2705,10 @@ function kick(m, tx, ty, recv, kind, va) {
     opp = nearOpp(m),
     press = opp ? d2(opp, m) : 9;
   const err =
-    (1 - m.p.pas / 100) * 0.14 +
-    (press < 2 ? 0.03 + (1 - m.p.ps.cmp) * 0.05 : 0) -
+    (1 - m.p.pas / 100) * 0.2 +
+    (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
-    (kind === 'long' || kind === 'cross' ? 0.03 : 0) +
+    (kind === 'long' || kind === 'cross' ? 0.05 : kind === 'clear' ? 0.25 : 0) +
     (m.fit < 45 ? 0.03 : 0);
   const D = hyp(tx - b.x, ty - b.y),
     an = Math.atan2(ty - b.y, tx - b.x) + rnd(-err, err),
@@ -2716,7 +2716,7 @@ function kick(m, tx, ty, recv, kind, va) {
   tx = b.x + Math.cos(an) * D;
   ty = b.y + Math.sin(an) * D;
   b.cross = kind === 'cross';
-  if (kind === 'cross' || kind === 'long') {
+  if (kind === 'cross' || kind === 'long' || kind === 'clear') {
     const land = D * (kind === 'cross' ? 1 : 0.85),
       vh = clamp(land * 0.26, 5, 10.5),
       T = (2 * vh) / 9.8;
@@ -2957,6 +2957,41 @@ function passOdds(m, tx, ty, v0, va, recv, lofted) {
   }
   return ok * (lofted ? 0.58 + m.p.pas / 400 : 0.93 + m.p.pas / 1500);
 }
+/* where a clearance goes: upfield and out towards the touchline */
+function clearTarget(m) {
+  const b = M.ball,
+    side = b.y < PH / 2 ? -1 : 1;
+  return [clamp(b.x + dir(m.ti) * rnd(25, 45), 2, PW - 2), clamp(PH / 2 + side * rnd(14, 40), -6, PH + 6)];
+}
+/* a loose ball, cross or interception near our own goal is often hit first time, not controlled */
+function firstTimeClear(m) {
+  const b = M.ball,
+    opp = nearOpp(m),
+    pr = opp ? d2(opp, m) : 9;
+  if (m.gk || fx(m.x, m.ti) > 28 || (b.h < 0.6 && pr > 4)) return false;
+  if (
+    R() >
+    0.25 +
+      0.45 * (1 - m.p.ps.cmp) +
+      (b.h > 0.9 ? 0.25 : 0) -
+      (M.teams[m.ti].tactic.style === 'short' ? 0.15 : 0)
+  )
+    return false;
+  const [tx, ty] = clearTarget(m);
+  emit('decide', { m, ch: { k: 'pass', kind: 'clear' } });
+  b.owner = m;
+  kick(m, tx, ty, null, 'clear');
+  if (b.h > 0.9) b.vh = Math.max(b.vh, 6);
+  if (chat() || R() < 0.3)
+    say(
+      pick(
+        b.h > 0.6
+          ? [`${m.p.name} heads it clear.`, `Cleared by ${m.p.name}!`]
+          : [`${m.p.name} hoofs it away first time.`, `${m.p.name} clears his lines.`]
+      )
+    );
+  return true;
+}
 function decide(m) {
   const T = M.teams[m.ti],
     st = T.tactic.style,
@@ -3129,6 +3164,23 @@ function decide(m) {
       });
     }
   }
+  /* clearance: under pressure near our own goal, just get rid of it, upfield and towards the touchline.
+     Composed players and good passers would rather play out; tiki-taka sides try to as well */
+  if (!m.gk && fx(b.x, ti) < 32 && press < 3.5) {
+    const [tx, ty] = clearTarget(m);
+    opts.push({
+      k: 'pass',
+      kind: 'clear',
+      t: null,
+      tx,
+      ty,
+      v:
+        (0.2 * val(tx, ty, ti) - 0.6 * loss(tx, ty, ti) - here * 0.12) * noise() -
+        0.035 * (m.p.ps.cmp + m.p.pas / 100 - 0.9) -
+        (st === 'short' ? 0.02 * f : 0) -
+        (press > 2 ? 0.02 : 0)
+    });
+  }
   /* keep it: shield, turn, wait for support. Only worth it with a bit of space, and patience runs out */
   if (false && !m.gk && press > 2.2) {
     m.holdT = m.holdT || 0;
@@ -3175,6 +3227,17 @@ function decide(m) {
   }
   kick(m, ch.tx, ch.ty, ch.t, ch.kind, ch.va);
   m.kickT = M.t;
+  if (ch.kind === 'clear') {
+    if (chat() || R() < 0.3)
+      say(
+        pick([
+          `${m.p.name} hacks it clear.`,
+          `${m.p.name} just boots it away.`,
+          `Big clearance from ${m.p.name}.`
+        ])
+      );
+    return;
+  }
   if (chat()) {
     if (ch.kind === 'cross') say(`${m.p.name} whips in a cross${R() < 0.5 ? ` toward ${ch.t.p.name}` : ''}`);
     else if (ch.kind === 'through' || (ch.kind === 'long' && ch.t.run > 0))
@@ -3300,8 +3363,11 @@ function ballStep() {
           b.shot = null;
           emit('block', { m });
           if (s.out !== 'miss') M.ont[s.ti]--;
-          const a = Math.atan2(b.vy, b.vx) + Math.PI + rnd(-1.2, 1.2),
-            v = hyp(b.vx, b.vy) * rnd(0.2, 0.4);
+          /* most blocks bounce back, some spin off wide and carry on */
+          const on = R() < 0.4,
+            a =
+              Math.atan2(b.vy, b.vx) + (on ? (R() < 0.5 ? -1 : 1) * rnd(0.5, 1.1) : Math.PI + rnd(-1.2, 1.2)),
+            v = hyp(b.vx, b.vy) * (on ? rnd(0.35, 0.6) : rnd(0.2, 0.4));
           b.vx = Math.cos(a) * v;
           b.vy = Math.sin(a) * v;
           b.vh = rnd(1, 4);
@@ -3324,11 +3390,22 @@ function ballStep() {
         k.p.hl.tip++;
         evid(k, 'cat', 1);
       }
-      if (s.tip || R() < 0.12) {
-        b.vx = -b.vx * 0.3 + rnd(-2, 2);
-        b.vy = (R() < 0.5 ? -1 : 1) * rnd(5, 9);
-        b.h = 0.6;
-        b.vh = 2.5;
+      const pace = hyp(b.vx, b.vy),
+        out = s.tip && R() < 0.6;
+      if (out || s.tip || R() < 0.15 + clamp((pace - 16) / 40, 0, 0.3) + (k.p.gk < 50 ? 0.08 : 0)) {
+        if (out) {
+          /* round the post or over the bar: it carries on over the line */
+          const sg = Math.sign(b.y - PH / 2) || (R() < 0.5 ? -1 : 1);
+          b.vx *= rnd(0.35, 0.55);
+          b.vy = sg * rnd(3, 6);
+          b.h = 1;
+          b.vh = rnd(2, 4);
+        } else {
+          b.vx = -b.vx * 0.3 + rnd(-2, 2);
+          b.vy = (R() < 0.5 ? -1 : 1) * rnd(5, 9);
+          b.h = 0.6;
+          b.vh = 2.5;
+        }
         if (k.dive > 0) {
           k.dive = 0;
           k.stun = 0.6;
@@ -3405,8 +3482,7 @@ function ballStep() {
   else if (b.x < 0 || b.x > PW) {
     const d = b.x < 0 ? 0 : 1,
       y = b.y;
-    if ((b.last && b.last.ti === d && !b.last.gk) || (b.last && b.last.gk && b.last.ti === d && R() < 0.6))
-      deadBall(() => corner(1 - d, y), 1.1);
+    if (b.last && b.last.ti === d) deadBall(() => corner(1 - d, y), 1.1);
     else deadBall(() => goalKick(d), 1.2);
   }
 }
@@ -3550,6 +3626,7 @@ function contests() {
       }
       if (mine && b.h > 0.9 && has(m.p, 'aerial')) evid(m, 'aerial', 0.4);
       emit('receive', { m, mine });
+      if (!mine && firstTimeClear(m)) return;
       const wasCross = b.cross && mine;
       m.cx = null;
       b.owner = m;

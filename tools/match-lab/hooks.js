@@ -1,6 +1,6 @@
 /* Match lab instruments: runs inside the game's scope (appended after the game's own files by lab.mjs)
    and listens to the engine's events. It only reads match state and never draws from R. */
-const DB={gkc:{},brk:{n:0,shot:0,goal:0,fast:0,dt:0,cnt:0,cshot:0,cgoal:0},dec:{},passes:[],shots:[],tk:{att:0,jockey:0,win:0,miss:0,poke:0,gk:0},ev:{heavy:0,defl:0,throw:0,gkick:0},runs:{FW:0,MF:0,DF:0},spells:[],chains:[],samples:[],cur:null,o:null,spell:null,chain:null,players:{},engS:{yes:0,no:0}};
+const DB={gkc:{},brk:{n:0,shot:0,goal:0,fast:0,dt:0,cnt:0,cshot:0,cgoal:0},dec:{},passes:[],shots:[],tk:{att:0,jockey:0,win:0,miss:0,poke:0,gk:0},ev:{heavy:0,defl:0,throw:0,gkick:0,corner:0},runs:{FW:0,MF:0,DF:0},spells:[],chains:[],samples:[],cur:null,o:null,spell:null,chain:null,players:{},engS:{yes:0,no:0}};
 const RL=m=>m.gk?'GK':m.sl[2],covr=(m)=>{let o=99;for(const q of M.ms)if(q.ti!==m.ti)o=Math.min(o,d2(q,m));return o};
 function DBdec(m,ch){const r=RL(m),k=ch.kind||ch.k;(DB.dec[r]=DB.dec[r]||{})[k]=(DB.dec[r][k]||0)+1}
 function DBpass(m,tx,ty,recv,kind){const b=M.ball,dr=dir(m.ti),dx=(tx-b.x)*dr,dy=ty-b.y,D=hyp(dx,dy)||1,c=dx/D;
