@@ -137,6 +137,9 @@ function habit(m, o, D, press) {
     );
   if (o.k === 'drib') {
     let h = (has(p, 'show') ? 0.012 : 0) + (ps.ego - 0.5) * 0.01;
+    /* time and space: with nobody near him and grass ahead, a player runs at them rather than releasing it straight away */
+    if (press > 6 && o.Lf >= 7 && Math.cos(o.a) * dir(m.ti) > 0.3)
+      h += 0.014 + (0.012 * p.drb) / 100 + 0.008 * ps.cnf + (m.sl[2] === 'DF' ? -0.006 : 0);
     /* stepping forward with the ball in his own half when there is grass ahead: composed, ambitious players do */
     if (m.sl[2] !== 'FW' && fx(M.ball.x, m.ti) < PW * 0.55 && fx(o.px, m.ti) > fx(M.ball.x, m.ti) + 2) {
       let ahead = 99;
@@ -174,6 +177,8 @@ function habit(m, o, D, press) {
     );
   }
   if (o.kind === 'cutback') return 0.008;
+  /* he was set up for this: lay it off first time to the man the passer had in mind */
+  if (o.t && m.lay && m.lay.t > M.t && o.t === m.lay.to) return 0.05 + 0.03 * p.aw;
   if (o.line) return 0.012 + (st === 'wing' ? 0.014 : 0) + (has(p, 'play') ? 0.004 : 0);
   /* switching play: the ball side is crowded and a team-mate on the far side is free */
   if (
@@ -284,6 +289,12 @@ function decide(m) {
     /* a long ball that fails is lost where it comes down, not at the passer's feet */
     const fail = lofted ? loss(tx, ty, ti) + (m.gk ? 0.03 : 0.4) * here + (m.gk ? 0 : 0.008) : here;
     let v = succ * val(tx, ty, ti) - (1 - succ) * fail;
+    let lay = null;
+    if (!m.gk && kind !== 'long') {
+      const [g, who] = passVision(m, t, tx, ty);
+      v += succ * g;
+      lay = who;
+    }
     if (!lofted && !m.gk && fx(tx, ti) < PW * 0.45)
       v -= afterRisk(m, tx, ty, dist / Math.max(1, (v0 + va) / 2)) * succ * (0.6 * loss(tx, ty, ti) + 0.01);
     const prog = (tx - b.x) * dr;
@@ -311,7 +322,8 @@ function decide(m) {
       ty,
       kind: cut ? 'cutback' : kind,
       va,
-      succ
+      succ,
+      lay
     });
   }
   /* through ball: play it into the space a running team-mate is heading for, beyond the last defender */
@@ -342,6 +354,7 @@ function decide(m) {
         k: 'pass',
         kind: lofted ? 'long' : 'through',
         v: v * noise() * (has(m.p, 'play') ? 1.6 : 1),
+        succ,
         t,
         tx,
         ty,
@@ -374,59 +387,7 @@ function decide(m) {
       opts.push({ k: 'pass', kind: lofted ? 'long' : 'through', line: true, t, tx, ty, va, v });
     }
   crossOptions(m, opts, here, noise);
-  if (!m.gk) {
-    const ga = Math.atan2(PH / 2 - b.y, gx - b.x),
-      away = opp ? Math.atan2(b.y - opp.y, b.x - opp.x) : ga,
-      sk = (0.65 * m.p.drb + 0.35 * m.p.pac) / 100;
-    for (const a of [ga, ga + 0.6, ga - 0.6, ga + 1.2, ga - 1.2, dr > 0 ? 0 : Math.PI, away]) {
-      const L = 6,
-        px = clamp(b.x + Math.cos(a) * L, 1, PW - 1),
-        py = clamp(b.y + Math.sin(a) * L, 2, PH - 2),
-        tc = L / (runSpd(m.p) * 0.78);
-      let mg = 9;
-      for (const o of M.ms)
-        if (o.ti !== ti)
-          for (const q of [0.5, 1]) {
-            const to =
-              0.2 +
-              Math.max(0, hyp(o.x - (b.x + (px - b.x) * q), o.y - (b.y + (py - b.y) * q)) - 1.2) /
-                (runSpd(o.p) * 0.95);
-            mg = Math.min(mg, to - tc * q);
-          }
-      const succ = clamp(
-        0.45 + mg * 0.7 + (sk - 0.5) * 0.5 + (1 - m.p.aw) * 0.1 + (has(m.p, 'show') ? 0.1 : 0),
-        0.06,
-        0.95
-      );
-      /* on the flank: crossers go down the line, inside forwards cut in */
-      const wide = Math.abs(b.y - PH / 2) > 14 && fx(b.x, ti) > PW * 0.45,
-        inward = Math.abs(py - PH / 2) < Math.abs(b.y - PH / 2) - 2;
-      const wf = !wide
-        ? 1
-        : inward
-          ? has(m.p, 'inside')
-            ? 1.35
-            : has(m.p, 'crosser')
-              ? 0.8
-              : 1
-          : (has(m.p, 'crosser') ? 1.3 : 1) * (st === 'wing' ? 1 + 0.3 * f : 1);
-      opts.push({
-        k: 'drib',
-        cut: wide && inward,
-        v:
-          wf *
-          (succ * (val(px, py, ti) - (wide ? wingV(px, py, ti) : 0)) - (1 - succ) * here) *
-          (0.9 + 0.25 * m.p.ps.ego) *
-          (has(m.p, 'show') ? 1.3 : 1) *
-          (st === 'short' ? 1 - 0.1 * f : 1) *
-          (cnt && Math.cos(a) * dr > 0.5 ? 1.3 : 1) *
-          (1 + ment * 0.1) *
-          noise(),
-        px,
-        py
-      });
-    }
-  }
+  if (!m.gk) carryOptions(m, opts, here, noise, opp, f, st, cnt, ment);
   /* clearance: under pressure near our own goal, just get rid of it, upfield and towards the touchline.
      Composed players and good passers would rather play out; tiki-taka sides try to as well */
   if (!m.gk && fx(b.x, ti) < 32 && press < 3.5) {
@@ -472,7 +433,9 @@ function decide(m) {
       if (!seen.has(t)) seen.set(t, sees(m, t));
       return seen.get(t);
     };
-    const vis = opts.filter(o => !o.t || o.area || sparkOn(m, 'pass') || look(o.t));
+    const vis = opts.filter(
+      o => !o.t || o.area || sparkOn(m, 'pass') || (m.lay && m.lay.t > M.t && o.t === m.lay.to) || look(o.t)
+    );
     if (vis.length) opts.splice(0, opts.length, ...vis);
   }
   /* dribbling is one idea, not seven: only his two best directions stay in the running */
@@ -495,7 +458,18 @@ function decide(m) {
       if (k === 'burst' && o.k === 'pass' && o.kind === 'pass' && (o.tx - b.x) * dr < 3) o.v -= 0.03;
     }
   }
-  const [ch, top] = choose(m, opts, m.spark && m.spark.t > M.t && m.spark.kind === 'pass' ? 1 : f, press);
+  /* first time: the move was planned, and if the ball is on he plays it without a second thought */
+  let first = null;
+  if (m.lay && m.lay.t > M.t && M.t - (m.rcvT || -9) < 0.45) {
+    for (const o of opts)
+      if (o.t === m.lay.to && o.k === 'pass' && (o.succ ?? 0.6) > 0.45 && (!first || o.v > first.v))
+        first = o;
+    if (first && R() > 0.4 + 0.5 * m.p.aw) first = null;
+  }
+  const [ch, top] = first
+    ? [first, false]
+    : choose(m, opts, m.spark && m.spark.t > M.t && m.spark.kind === 'pass' ? 1 : f, press);
+  if (first && chat()) say(pick([`${m.p.name} lays it off first time.`, `Neat one-touch from ${m.p.name}.`]));
   if (m.spark && m.spark.kind !== 'burst' && m.spark.t > M.t && (ch.k === 'shoot' || ch.k === 'pass')) {
     if (m.spark.kind === 'pass' && ch.k === 'pass') m.sparkKick = true;
     if (m.spark.kind === 'shot' && ch.k === 'shoot') m.sparkKick = true;
@@ -521,11 +495,27 @@ function decide(m) {
   m.holdT = 0;
   if (ch.k === 'drib') {
     if (ch.cut) m.cutT = M.t;
-    m.cx = ch.px;
-    m.cy = ch.py;
-    m.cd = rnd(0.3, 0.55);
+    startCarry(m, ch);
+    if (ch.across && chat()) say(`${m.p.name} shifts it across his man...`);
     return;
   }
+  m.carry = null;
+  /* the move he had in mind: the receiver knows where the next ball goes, the passer goes for the return */
+  if (ch.lay && ch.t) {
+    ch.t.lay = { to: ch.lay, t: M.t + 3 };
+    if (ch.lay === m) {
+      m.run = 2.4;
+      m.rx = clamp(m.x + dir(ti) * 10, 2, PW - 2);
+      m.ry = clamp(m.y + (m.y - ch.ty) * 0.2, 3, PH - 3);
+    } else if (!(ch.lay.run > 0) && !offsidePos(ch.lay, ti, b.x)) {
+      /* the third man goes as the ball is played, so he is free when the lay-off comes */
+      const L2 = ch.lay;
+      L2.run = 2.2;
+      L2.rx = clamp(L2.x + dir(ti) * 9, 2, PW - 2);
+      L2.ry = clamp(L2.y + (PH / 2 - L2.y) * 0.15, 3, PH - 3);
+    }
+  }
+  m.lay = null;
   kick(m, ch.tx, ch.ty, ch.t, ch.kind, ch.va);
   m.kickT = M.t;
   if (ch.kind === 'clear') {

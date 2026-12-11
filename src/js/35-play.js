@@ -389,6 +389,9 @@ function contests() {
         b.vy *= keep;
         b.vh = 0;
         b.h = Math.min(b.h, 0.3);
+        m.carry = null;
+        if (m.lay && m.lay.t > M.t) m.cd = Math.min(m.cd, 0.15);
+        else if (!wasCross) touchForward(m);
       }
       if (!mine && b.last && chat() && R() < 0.35) say(`${m.p.name} reads it and intercepts.`);
       b.last = m;

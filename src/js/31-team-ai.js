@@ -497,9 +497,12 @@ function think() {
       tx = own.cx;
       ty = own.cy;
     }
+    const carrying = own.carry && own.carry.t > M.t;
+    if (carrying) [tx, ty] = steerCarry(own, tx, ty);
     if (M.teams[ti].tactic.style === 'wing' && Math.abs(own.y - PH / 2) > 16 && dx > 18) ty = own.y;
     const opp = M.ms.filter(m => m.ti !== ti).sort((a, c) => d2(a, own) - d2(c, own))[0];
-    if (opp && d2(opp, own) < 5 && (opp.x - own.x) * dir(ti) > -1) ty += (own.y >= opp.y ? 1 : -1) * 3.5;
+    if (!carrying && opp && d2(opp, own) < 5 && (opp.x - own.x) * dir(ti) > -1)
+      ty += (own.y >= opp.y ? 1 : -1) * 3.5;
     if (opp && d2(opp, own) < 2.2 && own.cd > 0.25) own.cd = 0.25;
     if (dx < 3) tx = own.x;
     own.dtx = clamp(tx, 1, PW - 1);
