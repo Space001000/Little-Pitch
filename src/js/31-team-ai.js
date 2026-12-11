@@ -442,8 +442,10 @@ function move(m) {
   const k = Math.min(1, DT * (m.spd === 2 ? 12 : 2.5 + 3 * m.p.aw + (3 * m.p.pac) / 100));
   m.vx += (wx - m.vx) * k;
   m.vy += (wy - m.vy) * k;
-  m.x = clamp(m.x + m.vx * DT, -2, PW + 2);
-  m.y = clamp(m.y + m.vy * DT, -1, PH + 1);
+  /* players stay on the pitch, except the one walking out to fetch the ball for a throw-in or corner */
+  const out = M.rs && M.rs.taker === m && !M.rs.carry ? 8 : 0;
+  m.x = clamp(m.x + m.vx * DT, -2 - out, PW + 2 + out);
+  m.y = clamp(m.y + m.vy * DT, -1 - out, PH + 1 + out);
   const sp = hyp(m.vx, m.vy);
   m.ph += sp * DT * 2.4;
   m.fit = Math.max(
