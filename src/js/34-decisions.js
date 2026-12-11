@@ -119,6 +119,15 @@ function habit(m, o, D, press) {
     );
   if (o.k === 'drib') {
     let h = (has(p, 'show') ? 0.012 : 0) + (ps.ego - 0.5) * 0.01;
+    /* stepping forward with the ball in his own half when there is grass ahead: composed, ambitious players do */
+    if (m.sl[2] !== 'FW' && fx(M.ball.x, m.ti) < PW * 0.55 && fx(o.px, m.ti) > fx(M.ball.x, m.ti) + 2) {
+      let ahead = 99;
+      for (const q of M.ms)
+        if (q.ti !== m.ti && fx(q.x, m.ti) > fx(M.ball.x, m.ti))
+          ahead = Math.min(ahead, hyp(q.x - M.ball.x, q.y - M.ball.y));
+      if (ahead > 7) h += 0.006 + 0.012 * ps.cmp + 0.006 * ps.ego;
+      else if (press < 2.5) h -= (1 - ps.cmp) * 0.01;
+    }
     /* a wide man with grass ahead runs down the line (a crosser more so); an inside forward cuts in */
     const b = M.ball;
     if (wideSlot(m) && Math.abs(b.y - PH / 2) > 16 && fx(b.x, m.ti) < PW - 12) {
@@ -146,6 +155,17 @@ function habit(m, o, D, press) {
     );
   }
   if (o.kind === 'cutback') return 0.008;
+  if (o.line) return 0.012 + (st === 'wing' ? 0.014 : 0) + (has(p, 'play') ? 0.004 : 0);
+  /* switching play: the ball side is crowded and a team-mate on the far side is free */
+  if (
+    o.t &&
+    (o.kind === 'long' || o.kind === 'driven' || o.kind === 'pass') &&
+    Math.abs(o.ty - M.ball.y) > 24
+  ) {
+    let crowd = 0;
+    for (const q of M.ms) if (q.ti !== m.ti && hyp(q.x - M.ball.x, q.y - M.ball.y) < 13) crowd++;
+    if (crowd >= 3 && openAt(o.t.x, o.t.y, m.ti) > 6) return 0.008 + 0.012 * p.aw + (p.pas - 50) / 4000;
+  }
   /* looking for the man out wide in the opponent's half: some teams always do, wing teams most */
   if (
     (o.kind === 'pass' || o.kind === 'driven') &&
@@ -302,6 +322,31 @@ function decide(m) {
         ty,
         va
       });
+    }
+  /* down the line: play it into the space ahead of a wide team-mate on this flank, for him to run onto */
+  if (!m.gk && Math.abs(b.y - PH / 2) > 14)
+    for (const t of M.ms) {
+      if (t.ti !== ti || t === m || t.gk || t.stun > 0 || !wideSlot(t) || t.sl[2] === 'DF') continue;
+      if (Math.sign(t.y - PH / 2) !== Math.sign(b.y - PH / 2) || Math.abs(t.y - PH / 2) < 16) continue;
+      if (fx(t.x, ti) < fx(b.x, ti) - 8) continue;
+      const px = clamp(Math.max(fx(t.x, ti), fx(b.x, ti)) + rnd(6, 14), 0, PW - 8),
+        tx = ti ? PW - px : px,
+        ty = clamp(t.y + Math.sign(t.y - PH / 2) * rnd(0, 3), 2.5, PH - 2.5),
+        dist = hyp(tx - b.x, ty - b.y);
+      if (dist < 9 || dist > 40 || offsidePos(t, ti, b.x)) continue;
+      /* he gets there first only if no defender is closer to the spot, counting his pace */
+      const tT = hyp(tx - t.x, ty - t.y) / runSpd(t.p);
+      let oT = 9;
+      for (const o of M.ms) if (o.ti !== ti) oT = Math.min(oT, hyp(tx - o.x, ty - o.y) / runSpd(o.p));
+      if (oT < tT - 0.7) continue;
+      let lane = 9;
+      for (const o of M.ms) if (o.ti !== ti) lane = Math.min(lane, segDist(o.x, o.y, b.x, b.y, tx, ty));
+      const lofted = lane < 2 && dist > 16,
+        va = firm + 1,
+        v0 = lofted ? dist * 0.9 : groundV(dist, va),
+        succ = passOdds(m, tx, ty, v0, va, t, lofted) * clamp(0.55 + (oT - tT) * 0.3, 0.3, 1);
+      const v = (succ * val(tx, ty, ti) - (1 - succ) * (0.5 * here + 0.5 * loss(tx, ty, ti))) * noise();
+      opts.push({ k: 'pass', kind: lofted ? 'long' : 'through', line: true, t, tx, ty, va, v });
     }
   crossOptions(m, opts, here, noise);
   if (!m.gk) {
