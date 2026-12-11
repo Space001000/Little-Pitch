@@ -1,6 +1,6 @@
 function goal(s) {
   M.score[s.ti]++;
-  s.m.p.goals++;
+  if (!s.og) s.m.p.goals++;
   {
     const k = s.k;
     if (k.dive > 0) {
@@ -8,7 +8,7 @@ function goal(s) {
       k.stun = 1.2;
     }
   }
-  M.scorers.push({ ti: s.ti, name: s.m.p.name, c: clock() });
+  M.scorers.push({ ti: s.ti, name: s.og ? `${s.og.p.name} (og)` : s.m.p.name, c: clock() });
   M.ball.shot = null;
   {
     const b = M.ball;
@@ -19,11 +19,18 @@ function goal(s) {
   M.recTail = 0.9;
   M.koTeam = 1 - s.ti;
   say(
-    pick([
-      `GOAL! ${s.m.p.name} finds the corner!`,
-      `GOAL! ${s.m.p.name} buries it!`,
-      `GOAL! What a finish from ${s.m.p.name}!`
-    ]),
+    s.og
+      ? `GOAL! Own goal, ${s.og.p.name} turns it into his own net!`
+      : s.kind === 'tap'
+        ? pick([
+            `GOAL! ${s.m.p.name} bundles it over the line!`,
+            `GOAL! ${s.m.p.name} is there to finish it!`
+          ])
+        : pick([
+            `GOAL! ${s.m.p.name} finds the corner!`,
+            `GOAL! ${s.m.p.name} buries it!`,
+            `GOAL! What a finish from ${s.m.p.name}!`
+          ]),
     true
   );
   M.banner = { t: 3.2, col: M.teams[s.ti].col, txt: 'GOAL!' };
@@ -192,13 +199,22 @@ function ballStep() {
       }
       return;
     }
-    if (b.x <= 0 || b.x >= PW || hyp(b.vx, b.vy) < 1) {
-      if (s.out === 'goal') {
-        b.x = clamp(b.x, -1.2, PW + 1.2);
-        b.y = clamp(b.y, PH / 2 - 3.3, PH / 2 + 3.3);
-        b.h = Math.min(b.h, 2);
+    /* a shot that dies before the line is just a loose ball */
+    if (b.x > 0 && b.x < PW && hyp(b.vx, b.vy) < 1) {
+      if (s.out !== 'miss') M.ont[s.ti]--;
+      b.shot = null;
+      return;
+    }
+    if (b.x <= 0 || b.x >= PW) {
+      /* what happens is decided where the ball actually crosses the line, not where it was meant to go */
+      const offY = Math.abs(b.y - PH / 2) - GW,
+        inGoal = offY < 0 && b.h < BAR,
+        wood = (offY > -0.18 && offY < 0.12 && b.h < BAR + 0.05) || (offY < 0 && Math.abs(b.h - BAR) < 0.12);
+      if (s.out === 'miss' && inGoal) M.ont[s.ti]++;
+      if (s.out !== 'miss' && !inGoal) M.ont[s.ti]--;
+      if (inGoal && !wood) {
         goal(s);
-      } else if (s.wood) {
+      } else if (wood) {
         b.shot = null;
         b.x = clamp(b.x, 0.3, PW - 0.3);
         b.vx = -b.vx * 0.45;
@@ -232,7 +248,22 @@ function ballStep() {
     return;
   }
   if (b.y < 0 || b.y > PH) deadBall(throwIn, 0.9);
-  else if (b.x < 0 || b.x > PW) {
+  else if ((b.x < 0 || b.x > PW) && Math.abs(b.y - PH / 2) < GW && b.h < BAR && !M.dead) {
+    const ti = b.x > PW ? 0 : 1,
+      lm = b.last,
+      m =
+        lm && lm.ti === ti
+          ? lm
+          : M.ms.filter(q => q.ti === ti && !q.gk).sort((a, c) => d2(a, b) - d2(c, b))[0];
+    goal({
+      m,
+      ti,
+      k: M.gks[1 - ti],
+      kind: 'tap',
+      D: lm && lm.ti !== ti ? 15 : hyp(m.x - b.x, m.y - b.y),
+      og: lm && lm.ti !== ti ? lm : null
+    });
+  } else if (b.x < 0 || b.x > PW) {
     const d = b.x < 0 ? 0 : 1,
       y = b.y;
     if (b.last && b.last.ti === d) deadBall(() => corner(1 - d, y), 1.1);
