@@ -194,7 +194,9 @@ const SUPER = [
 function addStats(p) {
   if (p.drb == null)
     p.drb = clamp(
-      Math.round(0.55 * p.pac + 0.3 * p.pas + 0.15 * p.sho + (p.pos === 'GK' ? -20 : p.pos === 'DF' ? -5 : 3)),
+      Math.round(
+        0.55 * p.pac + 0.3 * p.pas + 0.15 * p.sho + (p.pos === 'GK' ? -20 : p.pos === 'DF' ? -5 : 3)
+      ),
       8,
       95
     );

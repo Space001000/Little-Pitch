@@ -55,8 +55,10 @@ function kick(m, tx, ty, recv, kind, va) {
   const b = M.ball,
     opp = nearOpp(m),
     press = opp ? d2(opp, m) : 9;
+  const sk = m.sparkKick ? 0.8 - (0.4 * m.p.pas) / 100 : 1;
+  m.sparkKick = false;
   const err =
-    (1 - m.p.pas / 100) * 0.2 +
+    sk * (1 - m.p.pas / 100) * 0.2 +
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.05 : kind === 'clear' ? 0.25 : 0) +

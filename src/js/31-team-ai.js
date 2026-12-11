@@ -509,7 +509,9 @@ function move(m) {
     (4 + (m.p.pac / 100) * 4.8) *
     (has(m.p, 'speed') ? 1.07 : 1) *
     (0.72 + (0.28 * m.fit) / 100) *
-    (own ? 0.78 : 1);
+    (own ? (sparkOn(m, 'burst') ? 0.97 : 0.78) : 1) *
+    (sparkOn(m, 'burst') && !own ? 1.04 : 1) *
+    (m.skill && !m.skill.done ? 0.15 : 1);
   if (m.spd === 2) sMax = m.gk ? 9 : 11;
   if (m.dive > 0) m.dive -= DT;
   else if (m.dive < 0) {

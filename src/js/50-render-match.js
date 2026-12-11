@@ -142,7 +142,30 @@ function draw() {
         hop = P[1];
       }
     }
-    drawGuy(c, sprite(m.p, kitOf(T, m), pixFrame(m, M)), X(ix(m)), Y(my), m.face, mode, hop);
+    const gx2 = X(ix(m)),
+      gy2 = Y(my);
+    /* a burst kicks up a little dust behind him */
+    if (!M.replay && sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3) {
+      const back = m.vx >= 0 ? -1 : 1,
+        f = Math.floor(M.t * 12) % 3;
+      c.fillStyle = 'rgba(214,196,150,.85)';
+      c.fillRect(gx2 + back * (5 + f), gy2 - 1, 2, 2);
+      c.fillStyle = 'rgba(214,196,150,.55)';
+      c.fillRect(gx2 + back * (8 + f * 2), gy2 - 2 + (f & 1), 2, 1);
+      c.fillRect(gx2 + back * (10 + f), gy2 + (f & 1), 1, 1);
+    }
+    drawGuy(c, sprite(m.p, kitOf(T, m), pixFrame(m, M)), gx2, gy2, m.face, mode, hop);
+    /* the spark: a little glint above his head as inspiration strikes */
+    if (!M.replay && m.spark && M.t - m.spark.t0 < 0.7) {
+      const tw = Math.floor((M.t - m.spark.t0) * 10) % 2,
+        sx = gx2 + 4,
+        sy = gy2 - 27;
+      c.fillStyle = '#fff6a8';
+      c.fillRect(sx, sy - 2 - tw, 1, 5 + tw * 2);
+      c.fillRect(sx - 2 - tw, sy, 5 + tw * 2, 1);
+      c.fillStyle = '#fff';
+      c.fillRect(sx, sy, 1, 1);
+    }
   }
   if (!drawn) drawBall();
   drawGoal(c, 1, ppm, X, Y);

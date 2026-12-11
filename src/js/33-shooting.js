@@ -43,7 +43,10 @@ function shoot(m) {
     (has(m.p, 'poacher') && D < 12 ? 0.65 : 1) *
     (has(m.p, 'nervy') && D < 14 ? 1.45 : 1) *
     (1 - 0.1 * (m.p.form || 0)) *
-    (m.fk ? (has(m.p, 'finesse') || has(m.p, 'rocket') ? 1.25 : 1.6) : 1);
+    (m.fk ? (has(m.p, 'finesse') || has(m.p, 'rocket') ? 1.25 : 1.6) : 1) *
+    (m.sparkKick ? 0.85 - (0.3 * m.p.sho) / 100 : 1);
+  const spk = m.sparkKick;
+  m.sparkKick = false;
   m.fk = false;
   const kd = Math.abs(k.x - gx),
     vOf = (kind, h) =>
@@ -165,7 +168,7 @@ function shoot(m) {
   const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
     reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),
     ky = penKy ?? k.y + (gy - k.y) * reachF;
-  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D };
+  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D, spark: spk };
   emit('shot', { m, D, kind, out, wood, press });
   if (m.cutT != null && M.t - m.cutT < 4 && out !== 'miss') evid(m, 'inside', 0.5);
   if (D > 22 && out !== 'miss') evid(m, 'rocket', 0.6);

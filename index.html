@@ -1167,7 +1167,9 @@ const SUPER = [
 function addStats(p) {
   if (p.drb == null)
     p.drb = clamp(
-      Math.round(0.55 * p.pac + 0.3 * p.pas + 0.15 * p.sho + (p.pos === 'GK' ? -20 : p.pos === 'DF' ? -5 : 3)),
+      Math.round(
+        0.55 * p.pac + 0.3 * p.pas + 0.15 * p.sho + (p.pos === 'GK' ? -20 : p.pos === 'DF' ? -5 : 3)
+      ),
       8,
       95
     );
@@ -1539,7 +1541,7 @@ function sprite(p, kit, fr) {
   rect(tx + tw - 1, y0 + 6, 1, 5, SHd);
   rect(tx, y0 + 10, tw, 1, SHd);
   set(6, y0 + 6, SK);
-  if (fr === 'g') {
+  if (fr === 'g' || fr[0] === 's') {
     rect(tx - 2, y0 + 7, 2, 1, SH);
     set(tx - 2, y0 + 8, HAND);
     rect(tx + tw, y0 + 7, 2, 1, SH);
@@ -1593,6 +1595,13 @@ function sprite(p, kit, fr) {
   } else if (fr === 'g') {
     leg(bl - 1, 0, 1);
     leg(fl + 1, 0, 1);
+  } else if (fr === 's0') {
+    /* step-over: the front foot swings out over the ball */
+    leg(bl, 0, 1);
+    leg(fl + 2, 2, 1);
+  } else if (fr === 's1') {
+    leg(bl + 2, 2, 1);
+    leg(fl - 1, 0, 1);
   } else if (run < 0 || cheer || fr === 'h') {
     leg(bl, 0, 1);
     leg(fl, 0, 1);
@@ -1756,6 +1765,8 @@ function pixFrame(m, M2) {
     if (hyp(m.vx, m.vy) <= 0.7 && Math.abs(M2.ball.x - ownGX(m.ti)) < 40)
       return Math.floor(M2.t * 1.5 + m.ph) % 3 ? 'g' : 'i';
   }
+  const sf = M2 && !M2.replay && skillFrame(m);
+  if (sf) return sf;
   if (M2 && M2.t - (m.kickT || -9) < 0.18) return 'k';
   const sp = hyp(m.vx, m.vy);
   return sp > 0.7 ? 'r' + (Math.floor(m.ph * 0.6) % 4) : 'i';
@@ -2803,7 +2814,9 @@ function move(m) {
     (4 + (m.p.pac / 100) * 4.8) *
     (has(m.p, 'speed') ? 1.07 : 1) *
     (0.72 + (0.28 * m.fit) / 100) *
-    (own ? 0.78 : 1);
+    (own ? (sparkOn(m, 'burst') ? 0.97 : 0.78) : 1) *
+    (sparkOn(m, 'burst') && !own ? 1.04 : 1) *
+    (m.skill && !m.skill.done ? 0.15 : 1);
   if (m.spd === 2) sMax = m.gk ? 9 : 11;
   if (m.dive > 0) m.dive -= DT;
   else if (m.dive < 0) {
@@ -2902,8 +2915,10 @@ function kick(m, tx, ty, recv, kind, va) {
   const b = M.ball,
     opp = nearOpp(m),
     press = opp ? d2(opp, m) : 9;
+  const sk = m.sparkKick ? 0.8 - (0.4 * m.p.pas) / 100 : 1;
+  m.sparkKick = false;
   const err =
-    (1 - m.p.pas / 100) * 0.2 +
+    sk * (1 - m.p.pas / 100) * 0.2 +
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.05 : kind === 'clear' ? 0.25 : 0) +
@@ -3019,7 +3034,10 @@ function shoot(m) {
     (has(m.p, 'poacher') && D < 12 ? 0.65 : 1) *
     (has(m.p, 'nervy') && D < 14 ? 1.45 : 1) *
     (1 - 0.1 * (m.p.form || 0)) *
-    (m.fk ? (has(m.p, 'finesse') || has(m.p, 'rocket') ? 1.25 : 1.6) : 1);
+    (m.fk ? (has(m.p, 'finesse') || has(m.p, 'rocket') ? 1.25 : 1.6) : 1) *
+    (m.sparkKick ? 0.85 - (0.3 * m.p.sho) / 100 : 1);
+  const spk = m.sparkKick;
+  m.sparkKick = false;
   m.fk = false;
   const kd = Math.abs(k.x - gx),
     vOf = (kind, h) =>
@@ -3141,7 +3159,7 @@ function shoot(m) {
   const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
     reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),
     ky = penKy ?? k.y + (gy - k.y) * reachF;
-  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D };
+  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D, spark: spk };
   emit('shot', { m, D, kind, out, wood, press });
   if (m.cutT != null && M.t - m.cutT < 4 && out !== 'miss') evid(m, 'inside', 0.5);
   if (D > 22 && out !== 'miss') evid(m, 'rocket', 0.6);
@@ -3399,6 +3417,8 @@ function decide(m) {
     return;
   }
   m.head = false;
+  sparkCheck(m, D, press);
+  if (m.skill && !m.skill.done) return;
   const opts = [];
   if (!m.gk && D < 38) {
     const ang = Math.abs(PH / 2 - b.y) / Math.max(D, 1);
@@ -3625,7 +3645,7 @@ function decide(m) {
       if (!seen.has(t)) seen.set(t, sees(m, t));
       return seen.get(t);
     };
-    const vis = opts.filter(o => !o.t || o.area || look(o.t));
+    const vis = opts.filter(o => !o.t || o.area || sparkOn(m, 'pass') || look(o.t));
     if (vis.length) opts.splice(0, opts.length, ...vis);
   }
   /* dribbling is one idea, not seven: only his two best directions stay in the running */
@@ -3634,7 +3654,28 @@ function decide(m) {
     for (const o of dr.slice(2)) opts.splice(opts.indexOf(o), 1);
   }
   for (const o of opts) o.v += habit(m, o, D, press);
-  const [ch, top] = choose(m, opts, f, press);
+  /* inspired: the burst wants to run, the passer sees the killer ball, the shooter wants a go */
+  if (m.spark && m.spark.t > M.t) {
+    const k = m.spark.kind;
+    for (const o of opts) {
+      if (k === 'burst' && o.k === 'drib' && Math.cos(Math.atan2(o.py - b.y, o.px - b.x)) * dr > 0.4)
+        o.v += 0.06;
+      if (k === 'pass' && (o.kind === 'through' || o.line || (o.kind === 'long' && o.t && o.t.run > 0)))
+        o.v += 0.035;
+      if (k === 'shot' && o.k === 'shoot') o.v += 0.08;
+      /* in full flight, or just past his man: go for goal, don't recycle it */
+      if (k === 'burst' && o.k === 'shoot' && D < 24) o.v += 0.05;
+      if (k === 'burst' && o.k === 'pass' && o.kind === 'pass' && (o.tx - b.x) * dr < 3) o.v -= 0.03;
+    }
+  }
+  const [ch, top] = choose(m, opts, m.spark && m.spark.t > M.t && m.spark.kind === 'pass' ? 1 : f, press);
+  if (m.spark && m.spark.kind !== 'burst' && m.spark.t > M.t && (ch.k === 'shoot' || ch.k === 'pass')) {
+    if (m.spark.kind === 'pass' && ch.k === 'pass') m.sparkKick = true;
+    if (m.spark.kind === 'shot' && ch.k === 'shoot') m.sparkKick = true;
+    m.spark.t = M.t;
+    if (m.sparkKick && chat())
+      say(ch.k === 'shoot' ? `${m.p.name} fancies this...` : `What vision from ${m.p.name}!`);
+  }
   emit('decide', { m, ch, top });
   if (ch.k === 'shoot') {
     shoot(m);
@@ -3686,6 +3727,179 @@ function decide(m) {
   }
 }
 
+/* ===== 34a-spark.js ===== */
+/* ---------- moments of brilliance: now and then a player is inspired for a few seconds.
+   What he does with it depends on who he is: a burst of pace, a piece of skill, a pass
+   nobody else saw, or a shot from nowhere. It gives him a chance at the moment, not the moment. ---------- */
+const sparkOn = (m, kind) => m.spark && m.spark.kind === kind && m.spark.t > M.t;
+/* is there an opponent in front of him, between him and goal, close enough to take on? */
+function manAhead(m, r) {
+  let best = null,
+    bd = r;
+  for (const o of M.ms) {
+    if (o.ti === m.ti || o.gk || o.stun > 0) continue;
+    const d = d2(o, m);
+    if (d < bd && (o.x - m.x) * dir(m.ti) > 0.3) {
+      bd = d;
+      best = o;
+    }
+  }
+  return best;
+}
+/* called when a player on the ball is about to decide: does inspiration strike? */
+function sparkCheck(m, D, press) {
+  if (m.gk || m.sl[2] === 'DF' || M.gkTake || M.hands === m || M.rs) return;
+  if ((m.sparkCD || 0) > M.t || m.fit < 35) return;
+  const ti = m.ti,
+    b = M.ball,
+    p = m.p,
+    ps = p.ps;
+  if (fx(b.x, ti) < PW * 0.52 && !onCounter(ti)) return;
+  const mn = M.t * MPS,
+    behind = M.score[1 - ti] - M.score[ti],
+    need = behind > 0 && mn > 60 ? 1.6 : behind > 0 ? 1.2 : 1;
+  const chance =
+    0.11 *
+    (m.sl[2] === 'FW' ? 1 : 0.6) *
+    (0.55 + 0.6 * ps.cnf + 0.35 * ps.ego) *
+    (1 + 0.35 * (p.form || 0)) *
+    (1 - 0.4 * (1 - ps.cmp) * (press < 2 ? 1 : 0)) *
+    need;
+  if (R() >= chance) return;
+  /* which kind of brilliance fits him, and this moment */
+  const man = manAhead(m, 6),
+    free = !manAhead(m, 9),
+    runner = M.ms.some(t => t.ti === ti && t !== m && t.run > 0 && (t.x - b.x) * dir(ti) > 3);
+  const w = {
+    burst: free ? p.pac / 100 + (has(p, 'speed') ? 0.35 : 0) : 0,
+    /* a trick is for one man to beat, in the final third, with no second defender right behind him */
+    flair:
+      man && fx(b.x, ti) > PW * 0.6 && !M.ms.some(o => o.ti !== ti && o !== man && !o.gk && d2(o, man) < 4.5)
+        ? p.drb / 100 + (has(p, 'show') ? 0.35 : 0)
+        : 0,
+    pass: runner ? 0.85 * (p.pas / 100 + 0.2 * p.aw) + (has(p, 'play') ? 0.35 : 0) : 0,
+    shot: D < 30 ? 1.1 * (p.sho / 100) + (has(p, 'rocket') || has(p, 'finesse') ? 0.4 : 0) : 0
+  };
+  let tot = 0;
+  for (const k in w) tot += w[k] = Math.pow(w[k], 4);
+  if (tot <= 0) return;
+  let r = R() * tot,
+    kind = 'burst';
+  for (const k in w)
+    if ((r -= w[k]) <= 0) {
+      kind = k;
+      break;
+    }
+  m.spark = { kind, t: M.t + (kind === 'burst' ? rnd(1.8, 2.6) : 1.6), t0: M.t };
+  m.sparkCD = M.t + rnd(8, 14) / MPS;
+  m.fit = Math.max(15, m.fit - (kind === 'burst' ? 4 : 2));
+  emit('spark', { m, kind });
+  if (kind === 'burst') {
+    evid(m, 'speed', 0.5);
+    if (chat() || R() < 0.35)
+      say(pick([`${p.name} just takes off!`, `${p.name} puts his foot down!`, `Look at ${p.name} go!`]));
+  }
+  if (kind === 'flair' && man) startSkill(m, man);
+}
+/* a piece of skill against the man in front: step-over, nutmeg, spin or drag-back */
+const SKILLS = ['step', 'nutmeg', 'spin', 'drag'];
+function startSkill(m, opp) {
+  const mv = SKILLS[Math.floor(R() * SKILLS.length)];
+  m.skill = { mv, opp, t0: M.t, res: M.t + (mv === 'nutmeg' ? 0.3 : 0.45) };
+  m.cd = 9;
+  m.cx = null;
+}
+/* resolves the skill move once it has played out */
+function sparkTick() {
+  const b = M.ball;
+  for (const m of M.ms) {
+    const s = m.skill;
+    if (!s || s.done) continue;
+    if (b.owner !== m || m.stun > 0) {
+      m.skill = null;
+      m.cd = Math.min(m.cd, 0.2);
+      continue;
+    }
+    if (M.t < s.res) continue;
+    const o = s.opp,
+      p = m.p,
+      ok =
+        R() <
+        clamp(
+          0.55 +
+            (p.drb - o.p.tac) / 110 +
+            (has(p, 'show') ? 0.1 : 0) +
+            0.06 * (p.form || 0) +
+            (o.stun > 0 ? 0.3 : 0),
+          0.15,
+          0.88
+        );
+    s.done = true;
+    s.end = M.t + 0.5;
+    emit('skill', { m, opp: o, mv: s.mv, ok });
+    if (ok) {
+      /* past him: the defender is left for dead, the carrier goes round the side away from him */
+      const side = m.y >= o.y ? 1 : -1;
+      knock(o, rnd(0.6, 1), s.mv === 'spin' && R() < 0.35);
+      o.tcd = 1;
+      m.cx = clamp(o.x + dir(m.ti) * 4.5, 1, PW - 1);
+      m.cy = clamp(o.y + side * 2.5, 2, PH - 2);
+      m.cd = rnd(0.35, 0.6);
+      /* and he's away: a short burst to make the most of it */
+      m.spark = { kind: 'burst', t: M.t + 1.3, t0: M.t };
+      if (s.mv === 'nutmeg') {
+        /* through his legs: the ball rolls between his feet and the carrier runs round to collect */
+        b.vx = dir(m.ti) * 6;
+        b.vy = (o.y - b.y) * 0.5;
+        b.x = m.x;
+        b.y = m.y;
+      }
+      evid(m, 'show', 1);
+      p.hl = p.hl || { bang: 0, head: 0, tip: 0, big: 0 };
+      p.hl.magic = (p.hl.magic || 0) + 1;
+      say(
+        {
+          step: `Step-over from ${p.name}, and ${o.p.name} is gone!`,
+          nutmeg: `Nutmeg! ${p.name} puts it through ${o.p.name}'s legs!`,
+          spin: `${p.name} spins away from ${o.p.name}. Lovely!`,
+          drag: `${p.name} drags it back and leaves ${o.p.name} standing.`
+        }[s.mv]
+      );
+    } else {
+      /* it goes wrong. A clumsy player trips over his own trick; otherwise the defender reads it */
+      if (R() < 0.15 + 0.5 * (1 - p.drb / 100)) {
+        knock(m, rnd(0.7, 1.1), true);
+        looseBall(m, 1.5, 3.5);
+        say(
+          pick([`${p.name} tries the flick... and stumbles over it!`, `${p.name} gets his feet in a twist!`])
+        );
+      } else {
+        knock(m, rnd(0.3, 0.5), false);
+        takeBall(o);
+        o.tcd = 0.5;
+        if (chat() || R() < 0.5)
+          say(
+            pick([
+              `${p.name} tries to be clever... ${o.p.name} isn't having it.`,
+              `Too much from ${p.name}, ${o.p.name} takes it off him.`
+            ])
+          );
+      }
+    }
+  }
+}
+/* the skill-move pose for this moment, or null */
+function skillFrame(m) {
+  const s = m.skill;
+  if (!s) return null;
+  const tt = M.t - s.t0;
+  if (s.done) return null;
+  if (s.mv === 'step') return 's' + (Math.floor(tt * 9) % 2);
+  if (s.mv === 'nutmeg') return tt < 0.18 ? 's0' : 'k';
+  if (s.mv === 'drag') return tt < 0.25 ? 's1' : 'k';
+  return Math.floor(tt * 10) % 2 ? 's0' : 'i';
+}
+
 /* ===== 35-play.js ===== */
 function goal(s) {
   refCall('goal', PW / 2, PH / 2);
@@ -3735,6 +3949,7 @@ function goal(s) {
       p.hl.bang++;
       evid(s.m, 'rocket', 2);
     }
+    if (s.spark) p.hl.magic = (p.hl.magic || 0) + 1;
     if (s.kind === 'head') {
       p.hl.head++;
       evid(s.m, 'aerial', 1.5);
@@ -3788,13 +4003,19 @@ function ballStep() {
         uy = o.dty - b.y,
         n = hyp(ux, uy) || 1,
         close = 1.3 - o.p.pas / 200 - o.p.pac / 300;
-      const tv = osp + rnd(1.5, 3.5) * close * (has(o.p, 'show') ? 0.7 : 1);
+      const tv = osp + rnd(1.5, 3.5) * close * (has(o.p, 'show') ? 0.7 : 1) * (sparkOn(o, 'burst') ? 1.5 : 1);
       b.vx = (ux / n) * tv;
       b.vy = (uy / n) * tv;
       b.h = 0;
       b.vh = 0;
       b.spin = 0;
       o.touch = 0.28;
+      /* at full tilt the ball can run away from a player who can't keep it close */
+      if (sparkOn(o, 'burst') && R() < 0.12 * (1.25 - o.p.drb / 100)) {
+        b.vx *= 1.9;
+        b.vy *= 1.9;
+        if (chat() || R() < 0.4) say(`${o.p.name} knocks it too far ahead!`);
+      }
     } else if (dd > 4) {
       b.owner = null;
       b.lastT = M.t - 1;
@@ -3967,6 +4188,7 @@ function contests() {
     if (!own.gk && d2(own, b) > 0.8)
       for (const m of M.ms) {
         if (m.ti === own.ti || m.stun > 0 || m.tcd > 0 || d2(m, b) > 1) continue;
+        if (own.skill && !own.skill.done && m !== own.skill.opp) continue;
         m.tcd = 0.5;
         if (R() < 0.3 + m.p.tac / 250) {
           emit('tackle', { m, own, result: 'poke' });
@@ -3986,6 +4208,7 @@ function contests() {
     if (M.hands !== own)
       for (const m of M.ms) {
         if (m.ti === own.ti || m.tcd > 0 || m.stun > 0 || d2(m, own) > 1.9) continue;
+        if (own.skill && !own.skill.done && m !== own.skill.opp) continue;
         if (duel(m, own)) break;
       }
     return;
@@ -4918,6 +5141,7 @@ function step() {
     if (o && o.cd <= 0 && (o.gk || d2(o, M.ball) < 1.1)) decide(o);
     ballStep();
     contests();
+    sparkTick();
     counterTick();
     emit('tick');
   }
@@ -5429,7 +5653,7 @@ function openCard(p) {
   }
   <p class="note">${found.length ? 'There may be more to him. ' : 'Nothing discovered yet. '}Watch him play to find out what makes him tick.</p>
   <h3>Off the pitch</h3><p class="note" style="margin-top:0">${p.goals ? `Celebrates with a ${cn}. ` : "Hasn't scored for us yet, so nobody knows how he celebrates. "}${p.sup ? `He ${p.sup}.` : ''}</p>
-  <h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div>`}</div>
+  <h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div><div><b>${hl.magic || 0}</b><span>Moments of magic</span></div>`}</div>
   <button class="go" id="cardX" style="margin-top:14px">Close</button>`);
   const cv = $('#cardSpr'),
     c = cv.getContext('2d');
@@ -5658,7 +5882,30 @@ function draw() {
         hop = P[1];
       }
     }
-    drawGuy(c, sprite(m.p, kitOf(T, m), pixFrame(m, M)), X(ix(m)), Y(my), m.face, mode, hop);
+    const gx2 = X(ix(m)),
+      gy2 = Y(my);
+    /* a burst kicks up a little dust behind him */
+    if (!M.replay && sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3) {
+      const back = m.vx >= 0 ? -1 : 1,
+        f = Math.floor(M.t * 12) % 3;
+      c.fillStyle = 'rgba(214,196,150,.85)';
+      c.fillRect(gx2 + back * (5 + f), gy2 - 1, 2, 2);
+      c.fillStyle = 'rgba(214,196,150,.55)';
+      c.fillRect(gx2 + back * (8 + f * 2), gy2 - 2 + (f & 1), 2, 1);
+      c.fillRect(gx2 + back * (10 + f), gy2 + (f & 1), 1, 1);
+    }
+    drawGuy(c, sprite(m.p, kitOf(T, m), pixFrame(m, M)), gx2, gy2, m.face, mode, hop);
+    /* the spark: a little glint above his head as inspiration strikes */
+    if (!M.replay && m.spark && M.t - m.spark.t0 < 0.7) {
+      const tw = Math.floor((M.t - m.spark.t0) * 10) % 2,
+        sx = gx2 + 4,
+        sy = gy2 - 27;
+      c.fillStyle = '#fff6a8';
+      c.fillRect(sx, sy - 2 - tw, 1, 5 + tw * 2);
+      c.fillRect(sx - 2 - tw, sy, 5 + tw * 2, 1);
+      c.fillStyle = '#fff';
+      c.fillRect(sx, sy, 1, 1);
+    }
   }
   if (!drawn) drawBall();
   drawGoal(c, 1, ppm, X, Y);

@@ -46,6 +46,7 @@ function goal(s) {
       p.hl.bang++;
       evid(s.m, 'rocket', 2);
     }
+    if (s.spark) p.hl.magic = (p.hl.magic || 0) + 1;
     if (s.kind === 'head') {
       p.hl.head++;
       evid(s.m, 'aerial', 1.5);
@@ -99,13 +100,19 @@ function ballStep() {
         uy = o.dty - b.y,
         n = hyp(ux, uy) || 1,
         close = 1.3 - o.p.pas / 200 - o.p.pac / 300;
-      const tv = osp + rnd(1.5, 3.5) * close * (has(o.p, 'show') ? 0.7 : 1);
+      const tv = osp + rnd(1.5, 3.5) * close * (has(o.p, 'show') ? 0.7 : 1) * (sparkOn(o, 'burst') ? 1.5 : 1);
       b.vx = (ux / n) * tv;
       b.vy = (uy / n) * tv;
       b.h = 0;
       b.vh = 0;
       b.spin = 0;
       o.touch = 0.28;
+      /* at full tilt the ball can run away from a player who can't keep it close */
+      if (sparkOn(o, 'burst') && R() < 0.12 * (1.25 - o.p.drb / 100)) {
+        b.vx *= 1.9;
+        b.vy *= 1.9;
+        if (chat() || R() < 0.4) say(`${o.p.name} knocks it too far ahead!`);
+      }
     } else if (dd > 4) {
       b.owner = null;
       b.lastT = M.t - 1;
@@ -278,6 +285,7 @@ function contests() {
     if (!own.gk && d2(own, b) > 0.8)
       for (const m of M.ms) {
         if (m.ti === own.ti || m.stun > 0 || m.tcd > 0 || d2(m, b) > 1) continue;
+        if (own.skill && !own.skill.done && m !== own.skill.opp) continue;
         m.tcd = 0.5;
         if (R() < 0.3 + m.p.tac / 250) {
           emit('tackle', { m, own, result: 'poke' });
@@ -297,6 +305,7 @@ function contests() {
     if (M.hands !== own)
       for (const m of M.ms) {
         if (m.ti === own.ti || m.tcd > 0 || m.stun > 0 || d2(m, own) > 1.9) continue;
+        if (own.skill && !own.skill.done && m !== own.skill.opp) continue;
         if (duel(m, own)) break;
       }
     return;

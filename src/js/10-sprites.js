@@ -103,7 +103,7 @@ function sprite(p, kit, fr) {
   rect(tx + tw - 1, y0 + 6, 1, 5, SHd);
   rect(tx, y0 + 10, tw, 1, SHd);
   set(6, y0 + 6, SK);
-  if (fr === 'g') {
+  if (fr === 'g' || fr[0] === 's') {
     rect(tx - 2, y0 + 7, 2, 1, SH);
     set(tx - 2, y0 + 8, HAND);
     rect(tx + tw, y0 + 7, 2, 1, SH);
@@ -157,6 +157,13 @@ function sprite(p, kit, fr) {
   } else if (fr === 'g') {
     leg(bl - 1, 0, 1);
     leg(fl + 1, 0, 1);
+  } else if (fr === 's0') {
+    /* step-over: the front foot swings out over the ball */
+    leg(bl, 0, 1);
+    leg(fl + 2, 2, 1);
+  } else if (fr === 's1') {
+    leg(bl + 2, 2, 1);
+    leg(fl - 1, 0, 1);
   } else if (run < 0 || cheer || fr === 'h') {
     leg(bl, 0, 1);
     leg(fl, 0, 1);
@@ -320,6 +327,8 @@ function pixFrame(m, M2) {
     if (hyp(m.vx, m.vy) <= 0.7 && Math.abs(M2.ball.x - ownGX(m.ti)) < 40)
       return Math.floor(M2.t * 1.5 + m.ph) % 3 ? 'g' : 'i';
   }
+  const sf = M2 && !M2.replay && skillFrame(m);
+  if (sf) return sf;
   if (M2 && M2.t - (m.kickT || -9) < 0.18) return 'k';
   const sp = hyp(m.vx, m.vy);
   return sp > 0.7 ? 'r' + (Math.floor(m.ph * 0.6) % 4) : 'i';

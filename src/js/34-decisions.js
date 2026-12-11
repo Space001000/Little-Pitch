@@ -221,6 +221,8 @@ function decide(m) {
     return;
   }
   m.head = false;
+  sparkCheck(m, D, press);
+  if (m.skill && !m.skill.done) return;
   const opts = [];
   if (!m.gk && D < 38) {
     const ang = Math.abs(PH / 2 - b.y) / Math.max(D, 1);
@@ -447,7 +449,7 @@ function decide(m) {
       if (!seen.has(t)) seen.set(t, sees(m, t));
       return seen.get(t);
     };
-    const vis = opts.filter(o => !o.t || o.area || look(o.t));
+    const vis = opts.filter(o => !o.t || o.area || sparkOn(m, 'pass') || look(o.t));
     if (vis.length) opts.splice(0, opts.length, ...vis);
   }
   /* dribbling is one idea, not seven: only his two best directions stay in the running */
@@ -456,7 +458,28 @@ function decide(m) {
     for (const o of dr.slice(2)) opts.splice(opts.indexOf(o), 1);
   }
   for (const o of opts) o.v += habit(m, o, D, press);
-  const [ch, top] = choose(m, opts, f, press);
+  /* inspired: the burst wants to run, the passer sees the killer ball, the shooter wants a go */
+  if (m.spark && m.spark.t > M.t) {
+    const k = m.spark.kind;
+    for (const o of opts) {
+      if (k === 'burst' && o.k === 'drib' && Math.cos(Math.atan2(o.py - b.y, o.px - b.x)) * dr > 0.4)
+        o.v += 0.06;
+      if (k === 'pass' && (o.kind === 'through' || o.line || (o.kind === 'long' && o.t && o.t.run > 0)))
+        o.v += 0.035;
+      if (k === 'shot' && o.k === 'shoot') o.v += 0.08;
+      /* in full flight, or just past his man: go for goal, don't recycle it */
+      if (k === 'burst' && o.k === 'shoot' && D < 24) o.v += 0.05;
+      if (k === 'burst' && o.k === 'pass' && o.kind === 'pass' && (o.tx - b.x) * dr < 3) o.v -= 0.03;
+    }
+  }
+  const [ch, top] = choose(m, opts, m.spark && m.spark.t > M.t && m.spark.kind === 'pass' ? 1 : f, press);
+  if (m.spark && m.spark.kind !== 'burst' && m.spark.t > M.t && (ch.k === 'shoot' || ch.k === 'pass')) {
+    if (m.spark.kind === 'pass' && ch.k === 'pass') m.sparkKick = true;
+    if (m.spark.kind === 'shot' && ch.k === 'shoot') m.sparkKick = true;
+    m.spark.t = M.t;
+    if (m.sparkKick && chat())
+      say(ch.k === 'shoot' ? `${m.p.name} fancies this...` : `What vision from ${m.p.name}!`);
+  }
   emit('decide', { m, ch, top });
   if (ch.k === 'shoot') {
     shoot(m);
