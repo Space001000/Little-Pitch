@@ -37,6 +37,7 @@ function setRestart(type, ti, x, y, taker, min) {
   }
   if (type === 'corner') cornerShape();
   if (type === 'throw') throwShape();
+  if (type === 'pen') penShape(ti);
 }
 function throwIn() {
   emit('restart', { type: 'throw' });
@@ -133,7 +134,7 @@ function restartShape() {
       }
       if (m.gk) continue;
       if (m.ti !== rs.ti) {
-        const r = rs.type === 'throw' ? 4 : rs.type === 'free' ? 9 : 0;
+        const r = rs.type === 'throw' ? 4 : rs.type === 'free' ? (rs.pos.has(m) ? 0 : 9) : 0;
         if (r) keepOff(m, rs.x, rs.y, r);
         if (rs.type === 'gk') {
           const lim = 17.5;
@@ -187,7 +188,19 @@ function rsTick() {
   t.cd = 0;
   t.stun = 0;
   for (const m of M.ms) m.rt = Math.min(m.rt, R() * 0.4);
-  if (rs.type === 'throw') throwBall(t);
+  if (rs.type === 'pen') {
+    say(`${t.p.name} steps up...`);
+    t.pen = true;
+    shoot(t);
+  } else if (
+    rs.type === 'free' &&
+    rs.direct &&
+    R() < 0.5 + (has(t.p, 'rocket') || has(t.p, 'finesse') ? 0.35 : 0)
+  ) {
+    say(pick([`${t.p.name} goes for goal from the free kick!`, `${t.p.name} has a go!`]));
+    t.fk = true;
+    shoot(t);
+  } else if (rs.type === 'throw') throwBall(t);
   else if (rs.type === 'corner') cornerKick(t);
   else {
     M.gkTake = rs.type === 'gk';

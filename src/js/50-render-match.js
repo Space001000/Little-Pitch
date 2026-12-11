@@ -124,7 +124,7 @@ function draw() {
       drawn = true;
     }
     const T = M.teams[m.ti];
-    let mode = m.stun > 0 ? 'fall' : 0,
+    let mode = m.stun > 0 && !(m.stag > 0) ? 'fall' : 0,
       hop = 0;
     if (m.gk && m.dive > 0) {
       const pr = 1 - m.dive / 0.55;
@@ -142,6 +142,16 @@ function draw() {
   }
   if (!drawn) drawBall();
   drawGoal(c, 1, ppm, X, Y);
+  /* the referee's card, held up over the player for a moment */
+  if (M.card && M.card.t > M.t && !M.replay) {
+    const cm = M.card.m,
+      cx2 = X(ix(cm)) + 4,
+      cy2 = Y(iy(cm)) - 32;
+    c.fillStyle = OUT;
+    c.fillRect(cx2 - 1, cy2 - 1, 6, 8);
+    c.fillStyle = M.card.red ? '#e23b3b' : '#ffd23a';
+    c.fillRect(cx2, cy2, 4, 6);
+  }
   const o = b.owner;
   if (o) {
     const ox2 = X(ix(o)),

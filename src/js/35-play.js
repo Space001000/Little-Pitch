@@ -296,71 +296,7 @@ function contests() {
     if (M.hands !== own)
       for (const m of M.ms) {
         if (m.ti === own.ti || m.tcd > 0 || m.stun > 0 || d2(m, own) > 1.9) continue;
-        m.tcd = rnd(0.35, 0.8) * (1.4 - m.p.agg);
-        emit('tackle', { m, own, result: 'try' });
-        if (!m.gk && R() > 0.3 + 0.55 * m.p.agg) {
-          emit('tackle', { m, own, result: 'jockey' });
-          continue;
-        }
-        const p = clamp(
-          0.34 +
-            (has(m.p, 'wall') ? 0.15 : 0) -
-            (has(own.p, 'wall') ? 0.08 : 0) +
-            (m.p.tac - (own.p.pac + own.p.pas) / 2) / 150 +
-            (own.fit < 45 ? 0.06 : 0) +
-            (m.gk ? 0.25 : 0),
-          0.15,
-          0.8
-        );
-        if (R() < p) {
-          evid(m, 'wall', 0.5);
-          emit('tackle', { m, own, result: 'win' });
-          own.stun = rnd(0.5, 0.9);
-          own.vx *= 0.3;
-          own.vy *= 0.3;
-          if (R() < 0.5 || m.gk) {
-            m.cx = null;
-            b.owner = m;
-            b.x = m.x;
-            b.y = m.y;
-            b.vx = b.vy = 0;
-            m.cd = m.gk ? 0.9 : rnd(0.15, 0.35);
-          } else {
-            const a = R() * 6.3,
-              v = rnd(3, 6);
-            b.owner = null;
-            b.kid++;
-            b.last = m;
-            b.lastT = M.t;
-            b.vx = Math.cos(a) * v;
-            b.vy = Math.sin(a) * v;
-          }
-          if (chat() && R() < 0.5)
-            say(
-              pick([
-                `${m.p.name} wins it back.`,
-                `Great tackle by ${m.p.name}!`,
-                `${m.p.name} nicks it off ${own.p.name}.`,
-                `${own.p.name} ends up on the floor.`
-              ])
-            );
-        } else {
-          evid(own, 'show', 0.5);
-          emit('tackle', { m, own, result: 'miss' });
-          m.stun = rnd(0.5, 1);
-          m.vx *= 0.3;
-          m.vy *= 0.3;
-          own.cd = Math.min(own.cd, 0.2);
-          if (chat() && R() < 0.3)
-            say(
-              pick([
-                `${own.p.name} skips past ${m.p.name}!`,
-                `${m.p.name} dives in and misses.`,
-                `Nutmeg! ${own.p.name} leaves ${m.p.name} behind.`
-              ])
-            );
-        }
-        break;
+        if (duel(m, own)) break;
       }
     return;
   }
@@ -389,7 +325,7 @@ function contests() {
         offside(m);
         return;
       }
-      if (!m.gk && sp > 6 && R() < (1 - m.p.pas / 100) * 0.22) {
+      if (!m.gk && sp > 6 && R() < (1 - (0.5 * m.p.pas + 0.5 * m.p.drb) / 100) * 0.22) {
         const a = Math.atan2(b.vy, b.vx) + rnd(-1, 1),
           v = rnd(3, 5);
         b.vx = Math.cos(a) * v;
@@ -410,6 +346,7 @@ function contests() {
       }
       if (mine && b.h > 0.9 && has(m.p, 'aerial')) evid(m, 'aerial', 0.4);
       emit('receive', { m, mine });
+      m.rcvT = M.t;
       if (!mine && firstTimeClear(m)) return;
       const wasCross = (b.cross || b.cut) && mine;
       if (b.cross && mine && M.lastCross) evid(M.lastCross.m, 'crosser', 0.3);

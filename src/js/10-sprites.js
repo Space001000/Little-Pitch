@@ -26,7 +26,7 @@ function looks(p) {
   if (p.hs == null) {
     p.hs = Math.floor(RV() * HS.length);
     p.beard = RV() < 0.18;
-    p.build = p.tac > p.pac + 8 ? 2 : p.pac > p.tac + 10 ? 0 : 1;
+    p.build = (p.str ?? p.tac) > p.pac + 8 ? 2 : p.pac > (p.str ?? p.tac) + 10 ? 0 : 1;
     if (p.tall == null) p.tall = RV() < 0.35 ? 1 : 0;
   }
 }

@@ -18,6 +18,8 @@ function openCard(p) {
           ['Shooting', p.sho],
           ['Passing', p.pas],
           ['Tackling', p.tac],
+          ['Dribbling', p.drb],
+          ['Strength', p.str],
           ['Stamina', p.sta]
         ];
   const found = (p.tr || []).filter(t => t.found),
@@ -127,7 +129,7 @@ function newSeason() {
       p.goals = 0;
       p.fit = 100;
       if (i)
-        for (const k of ['pac', 'sho', 'pas', 'tac', 'sta', 'gk'])
+        for (const k of ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta', 'gk'])
           if (R() < 0.5) p[k] = Math.min(95, p[k] + ri(0, 3));
     });
   });

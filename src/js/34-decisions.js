@@ -352,7 +352,7 @@ function decide(m) {
   if (!m.gk) {
     const ga = Math.atan2(PH / 2 - b.y, gx - b.x),
       away = opp ? Math.atan2(b.y - opp.y, b.x - opp.x) : ga,
-      sk = (m.p.pac + m.p.pas) / 200;
+      sk = (0.65 * m.p.drb + 0.35 * m.p.pac) / 100;
     for (const a of [ga, ga + 0.6, ga - 0.6, ga + 1.2, ga - 1.2, dr > 0 ? 0 : Math.PI, away]) {
       const L = 6,
         px = clamp(b.x + Math.cos(a) * L, 1, PW - 1),

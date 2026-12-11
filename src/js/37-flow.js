@@ -388,6 +388,11 @@ function fulltime() {
   <div class="big">${us} – ${th}</div><div class="rowl"><span>${sc(0)}</span><span style="text-align:right">${sc(1)}</span></div>
   ${statsHTML()}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`);
 }
+const cardsOf = ti =>
+  (M.cards || [])
+    .filter(c => c.ti === ti)
+    .map(c => `<span title="${esc(c.name)} ${c.c}">${c.red ? '🟥' : '🟨'}</span>`)
+    .join('') || '–';
 function statsHTML() {
   const pt = M.poss[0] + M.poss[1],
     pp = Math.round((M.poss[0] / pt) * 100);
@@ -396,7 +401,9 @@ function statsHTML() {
     row('Possession', pp + '%', 100 - pp + '%') +
     `<div class="bar" style="background:${M.teams[1].col === '#eef3f7' ? '#9fb3c8' : M.teams[1].col}"><i style="width:${pp}%"></i></div>` +
     row('Shots', M.shots[0], M.shots[1]) +
-    row('On target', M.ont[0], M.ont[1])
+    row('On target', M.ont[0], M.ont[1]) +
+    row('Fouls', (M.fouls || [0, 0])[0], (M.fouls || [0, 0])[1]) +
+    row('Cards', cardsOf(0), cardsOf(1))
   );
 }
 function openModal(h) {

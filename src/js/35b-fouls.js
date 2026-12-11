@@ -1,0 +1,139 @@
+/* ---------- fouls, cards, free kicks and penalties ---------- */
+/* a tackle that missed the ball may have caught the man: rash, from behind, hot-headed. A booked player is careful */
+function fouled(m, own, kind, ang) {
+  const ps = m.p.ps;
+  let c = (kind === 'slide' ? 0.32 : 0.1) + (ang < -0.3 ? 0.18 : 0) + ps.tmp * 0.12 + (1 - ps.cmp) * 0.05;
+  if (m.yel) c *= 0.5;
+  if (R() >= c) return false;
+  foul(m, own, kind, ang);
+  return true;
+}
+function foul(m, own, kind, ang) {
+  const ti = own.ti,
+    ps = m.p.ps;
+  emit('foul', { m, own, kind });
+  M.fouls = M.fouls || [0, 0];
+  M.fouls[m.ti]++;
+  knock(own, rnd(0.8, 1.3), true);
+  const b = M.ball;
+  b.owner = null;
+  b.vx = b.vy = 0;
+  b.recv = null;
+  b.kid++;
+  /* stopping a player who was through on goal is a booking almost every time */
+  const gx = oppGX(ti),
+    through =
+      fx(own.x, ti) > PW * 0.62 &&
+      M.ms.filter(q => q.ti === m.ti && !q.gk && Math.abs(q.x - gx) < Math.abs(own.x - gx)).length === 0;
+  const yc = clamp(
+    (kind === 'slide' ? 0.13 : 0.04) + (ang < -0.3 ? 0.1 : 0) + ps.tmp * 0.08 + (through ? 0.55 : 0),
+    0,
+    0.95
+  );
+  const box = inBox(own, m.ti);
+  say(
+    pick(
+      box
+        ? [
+            `Penalty! ${m.p.name} brings down ${own.p.name}!`,
+            `${own.p.name} goes down in the box... penalty!`
+          ]
+        : [`Foul by ${m.p.name} on ${own.p.name}.`, `${m.p.name} clips ${own.p.name}. Free kick.`]
+    ),
+    box
+  );
+  if (R() < yc) card(m, through);
+  const x = clamp(own.x, 1, PW - 1),
+    y = clamp(own.y, 1, PH - 1);
+  if (box) setRestart('pen', ti, gx - dir(ti) * 11, PH / 2, setTaker(ti, 'pen'), 3);
+  else {
+    const D = hyp(gx - x, PH / 2 - y),
+      direct = D < 32 && Math.abs(y - PH / 2) < 20;
+    setRestart('free', ti, x, y, direct ? setTaker(ti, 'free') : null, direct ? 2.6 : 1.4);
+    M.rs.direct = direct;
+    if (direct) fkWall(ti, x, y);
+  }
+}
+function card(m, through) {
+  M.cards = M.cards || [];
+  const second = m.yel && !m.gk;
+  m.yel = true;
+  M.cards.push({ ti: m.ti, name: m.p.name, c: clock(), red: second });
+  M.card = { m, t: M.t + 2.5, red: second };
+  emit('card', { m, red: second });
+  if (second) {
+    say(`Second yellow! ${m.p.name} is sent off!`, true);
+    sendOff(m);
+  } else
+    say(
+      through
+        ? `${m.p.name} takes one for the team. Yellow card.`
+        : pick([`Yellow card for ${m.p.name}.`, `${m.p.name} goes into the book.`]),
+      true
+    );
+}
+/* off he goes: the team plays on with ten */
+function sendOff(m) {
+  const b = M.ball;
+  if (b.owner === m) b.owner = null;
+  for (const q of M.ms) if (q.mark === m) q.mark = null;
+  M.ms.splice(M.ms.indexOf(m), 1);
+  M.rec = [];
+  M.sent = M.sent || [];
+  M.sent.push(m);
+}
+/* who steps up: the best striker of a dead ball, specialists first */
+function setTaker(ti, type) {
+  let best = null,
+    bv = -1;
+  for (const m of M.ms) {
+    if (m.ti !== ti || m.gk || m.stun > 0) continue;
+    const p = m.p,
+      v =
+        p.sho +
+        (type === 'pen' ? 25 * p.ps.cmp : 0.3 * p.pas) +
+        (has(p, 'rocket') ? 12 : 0) +
+        (has(p, 'finesse') ? 12 : 0) -
+        (has(p, 'nervy') ? 15 : 0);
+    if (v > bv) {
+      bv = v;
+      best = m;
+    }
+  }
+  return best;
+}
+/* the wall: three or four defenders 9 metres away, on the line between ball and goal */
+function fkWall(ti, x, y) {
+  const dti = 1 - ti,
+    gx = ownGX(dti),
+    D = hyp(gx - x, PH / 2 - y),
+    ux = (gx - x) / D,
+    uy = (PH / 2 - y) / D,
+    n = D < 24 ? 4 : 3,
+    wx = x + ux * 9.15,
+    wy = y + uy * 9.15;
+  const ds = M.ms
+    .filter(m => m.ti === dti && !m.gk)
+    .sort((a, c) => hyp(a.x - wx, a.y - wy) - hyp(c.x - wx, c.y - wy))
+    .slice(0, n);
+  ds.forEach((m, i) => {
+    const o = (i - (n - 1) / 2) * 0.75;
+    M.rs.pos.set(m, [wx - uy * o, clamp(wy + ux * o, 1, PH - 1)]);
+  });
+}
+/* penalty: everyone out of the box, the keeper on his line */
+function penShape(ti) {
+  const gx = oppGX(ti),
+    dr = dir(ti);
+  let i = 0;
+  for (const m of M.ms) {
+    if (m === M.rs.taker) continue;
+    if (m.gk && m.ti !== ti) {
+      M.rs.pos.set(m, [gx - dr * 0.4, PH / 2]);
+      continue;
+    }
+    if (m.gk) continue;
+    const k = i++;
+    M.rs.pos.set(m, [gx - dr * rnd(18, 22), PH / 2 + (k % 2 ? 1 : -1) * (2 + (k >> 1) * 3.2)]);
+  }
+}

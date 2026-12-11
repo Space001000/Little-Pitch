@@ -42,7 +42,9 @@ function shoot(m) {
       (m.fit < 45 ? 0.6 : 0)) *
     (has(m.p, 'poacher') && D < 12 ? 0.65 : 1) *
     (has(m.p, 'nervy') && D < 14 ? 1.45 : 1) *
-    (1 - 0.1 * (m.p.form || 0));
+    (1 - 0.1 * (m.p.form || 0)) *
+    (m.fk ? (has(m.p, 'finesse') || has(m.p, 'rocket') ? 1.25 : 1.6) : 1);
+  m.fk = false;
   const kd = Math.abs(k.x - gx),
     vOf = (kind, h) =>
       kind === 'head'
@@ -93,11 +95,42 @@ function shoot(m) {
     ty = best.ty + rnd(-1, 1) * spread * (kind === 'placed' ? 0.75 : kind === 'chip' ? 0.8 : 1),
     hT = Math.max(0.1, best.h + rnd(-1, 1) * spread * 0.3);
   if (kind === 'chip') hT = Math.max(1.2, hT);
+  /* a penalty: the taker picks a side, the keeper guesses one. A right guess saves it some of the time */
+  let penOut = null,
+    penKy = null;
+  if (m.pen) {
+    m.pen = false;
+    const side = R() < 0.5 ? -1 : 1,
+      g = R() < (has(k.p, 'cat') ? 0.58 : 0.5) ? side : -side,
+      cmp = m.p.ps.cmp;
+    kind = 'placed';
+    v = 23 + sho * 8;
+    if (R() < 0.03 + (1 - sho) * 0.08 + (1 - cmp) * 0.06 + (has(m.p, 'nervy') ? 0.08 : 0)) {
+      penOut = 'miss';
+      if (R() < 0.4) {
+        ty = PH / 2 + side * rnd(1, 3);
+        hT = rnd(2.7, 3.4);
+      } else {
+        ty = PH / 2 + side * rnd(3.9, 4.8);
+        hT = rnd(0.3, 1.5);
+      }
+    } else {
+      ty = PH / 2 + side * rnd(1.6, 3.2);
+      hT = rnd(0.2, 1.7);
+      penOut = g === side && R() < clamp(0.25 + (k.p.gk - 50) / 150, 0.15, 0.55) ? 'save' : 'goal';
+    }
+    penKy = PH / 2 + g * 2.6;
+  }
   const offY = Math.abs(ty - PH / 2) - GW,
-    wood = (offY > -0.16 && offY < 0.12 && hT < BAR + 0.05) || (Math.abs(hT - BAR) < 0.1 && offY < 0);
+    wood =
+      !penOut && ((offY > -0.16 && offY < 0.12 && hT < BAR + 0.05) || (Math.abs(hT - BAR) < 0.1 && offY < 0));
   let out = 'miss',
     tip = false;
-  if (!wood && offY < 0 && hT < BAR) {
+  if (penOut) {
+    out = penOut;
+    if (out !== 'miss') M.ont[ti]++;
+    tip = out === 'save' && R() < 0.5;
+  } else if (!wood && offY < 0 && hT < BAR) {
     M.ont[ti]++;
     const mg =
       kind === 'chip'
@@ -131,7 +164,7 @@ function shoot(m) {
   /* where the keeper ends up: all the way on a save, short of it when beaten */
   const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
     reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),
-    ky = k.y + (gy - k.y) * reachF;
+    ky = penKy ?? k.y + (gy - k.y) * reachF;
   b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D };
   emit('shot', { m, D, kind, out, wood, press });
   if (m.cutT != null && M.t - m.cutT < 4 && out !== 'miss') evid(m, 'inside', 0.5);

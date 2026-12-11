@@ -172,8 +172,15 @@ const DRILLS = [
     id: 'press',
     name: 'Press & tackle',
     style: null,
-    st: { tac: 1, sta: 0.5 },
+    st: { tac: 1, str: 0.5 },
     txt: 'Win it back, all together.'
+  },
+  {
+    id: 'drib',
+    name: 'Cones & gym',
+    style: null,
+    st: { drb: 0.8, str: 0.6 },
+    txt: 'Close control, then the weights room.'
   },
   { id: 'rest', name: 'Rest day', style: null, st: {}, txt: 'Ice baths and a team lunch.' }
 ];
@@ -183,5 +190,7 @@ const SN = {
   pas: 'passing',
   tac: 'tackling',
   sta: 'stamina',
+  drb: 'dribbling',
+  str: 'strength',
   gk: 'goalkeeping'
 };

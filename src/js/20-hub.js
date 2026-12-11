@@ -84,7 +84,7 @@ function renderSquad() {
     sl = FORM[T.tactic.form];
   return `<p class="note">Your first eleven line up in the slots below. Tap one player, then another, to swap them. Red role badges mean someone is playing out of position.</p>
  <div class="seg" style="margin-bottom:10px"><button id="auto">Auto-pick best XI</button></div>
- <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
+ <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>DRB</th><th>STR</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
  ${T.squad
    .map((p, i) => {
      const r = i < 11 ? sl[i][2] : null;
@@ -98,7 +98,7 @@ function renderSquad() {
        )
        .join(
          ''
-       )}</td><td><b>${ovr(p, r || p.pos)}</b></td><td>${p.pac}</td><td>${p.sho}</td><td>${p.pas}</td><td>${p.tac}</td><td>${p.sta}</td><td>${p.gk}</td><td><span class="fit"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span> ${Math.round(p.fit)}</td><td>${p.goals}</td></tr>`;
+       )}</td><td><b>${ovr(p, r || p.pos)}</b></td><td>${p.pac}</td><td>${p.sho}</td><td>${p.pas}</td><td>${p.tac}</td><td>${p.drb}</td><td>${p.str}</td><td>${p.sta}</td><td>${p.gk}</td><td><span class="fit"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span> ${Math.round(p.fit)}</td><td>${p.goals}</td></tr>`;
    })
    .join('')}
  </tbody></table></div>`;

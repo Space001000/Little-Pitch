@@ -1,0 +1,128 @@
+/* ---------- duels: how a defender tries to take the ball off a carrier ---------- */
+/* where the tackler is relative to the way the carrier is running: 1 in front, 0 alongside, -1 behind */
+function duelAngle(m, own) {
+  const sp = hyp(own.vx, own.vy);
+  if (sp < 2) return 1;
+  const dx = m.x - own.x,
+    dy = m.y - own.y,
+    d = hyp(dx, dy) || 1;
+  return (dx * own.vx + dy * own.vy) / (d * sp);
+}
+/* a player knocked off balance: stumbles (stays up) or goes down */
+function knock(m, t, down) {
+  m.stun = Math.max(m.stun, t);
+  m.stag = down ? 0 : t;
+  m.vx *= down ? 0.3 : 0.5;
+  m.vy *= down ? 0.3 : 0.5;
+}
+function looseBall(m, v0, v1) {
+  const b = M.ball,
+    a = R() * 6.3,
+    v = rnd(v0, v1);
+  b.owner = null;
+  b.kid++;
+  b.last = m;
+  b.lastT = M.t;
+  b.vx = Math.cos(a) * v;
+  b.vy = Math.sin(a) * v;
+  b.vh = rnd(0, 1.5);
+}
+function takeBall(m) {
+  const b = M.ball;
+  m.cx = null;
+  b.owner = m;
+  b.x = m.x;
+  b.y = m.y;
+  b.vx = b.vy = 0;
+  m.cd = m.gk ? 0.9 : rnd(0.15, 0.35);
+}
+/* returns true when the duel ended the carrier's possession or the defender committed */
+function duel(m, own) {
+  const p = m.p,
+    q = own.p,
+    ang = duelAngle(m, own),
+    osp = hyp(own.vx, own.vy),
+    msp = hyp(m.vx, m.vy),
+    careful = m.yel ? 0.55 : 1;
+  m.tcd = rnd(0.35, 0.8) * (1.4 - p.agg);
+  emit('tackle', { m, own, result: 'try' });
+  const wall = has(p, 'wall') ? 0.12 : 0,
+    tired = (own.fit < 45 ? 0.05 : 0) - (m.fit < 45 ? 0.05 : 0),
+    skill = (p.tac - q.drb) / 150 + (p.str - q.str) / 450;
+  /* shoulder to shoulder when running alongside each other */
+  if (!m.gk && Math.abs(ang) < 0.45 && osp > 3.5 && msp > 3.5 && R() < 0.6) {
+    const pw = clamp(0.38 + (p.str - q.str) / 120 + wall + tired, 0.1, 0.85);
+    if (R() < pw) {
+      emit('tackle', { m, own, result: 'win', kind: 'shoulder' });
+      evid(m, 'wall', 0.4);
+      knock(own, rnd(0.3, 0.5), false);
+      takeBall(m);
+      if (chat() && R() < 0.5) say(`${p.name} muscles ${q.name} off the ball.`);
+      return true;
+    }
+    emit('tackle', { m, own, result: 'miss', kind: 'shoulder' });
+    knock(m, rnd(0.2, 0.35), false);
+    if (chat() && R() < 0.3) say(`${q.name} holds off ${p.name}.`);
+    return false;
+  }
+  /* most defenders stay on their feet and wait; aggressive ones go in, a booked one thinks twice */
+  if (!m.gk && R() > (0.3 + 0.55 * p.agg) * careful) {
+    emit('tackle', { m, own, result: 'jockey' });
+    return false;
+  }
+  /* from the side or behind on a runner: a slide tackle */
+  if (!m.gk && ang < 0.3 && osp > 3 && R() < (0.35 + 0.35 * p.agg) * careful) {
+    const pw = clamp(0.42 + skill + wall + tired - (ang < -0.4 ? 0.1 : 0), 0.15, 0.8);
+    knock(m, rnd(0.8, 1.2), true);
+    m.slide = 0.6;
+    m.slA = Math.atan2(own.y - m.y, own.x - m.x);
+    if (R() < pw) {
+      emit('tackle', { m, own, result: 'win', kind: 'slide' });
+      evid(m, 'wall', 0.5);
+      knock(own, rnd(0.5, 0.9), R() < 0.7);
+      looseBall(m, 4, 9);
+      if (chat() && R() < 0.6)
+        say(pick([`Sliding tackle from ${p.name}!`, `${p.name} slides in and takes the ball.`]));
+      return true;
+    }
+    emit('tackle', { m, own, result: 'miss', kind: 'slide' });
+    if (fouled(m, own, 'slide', ang)) return true;
+    own.cd = Math.min(own.cd, 0.2);
+    if (chat() && R() < 0.4) say(`${p.name} goes to ground and misses.`);
+    return true;
+  }
+  /* a standing tackle */
+  const pw = clamp(0.34 + skill + wall + tired + (ang > 0.3 ? 0.05 : -0.08) + (m.gk ? 0.25 : 0), 0.15, 0.8);
+  if (R() < pw) {
+    evid(m, 'wall', 0.5);
+    emit('tackle', { m, own, result: 'win', kind: 'stand' });
+    const hard = R() < 0.2 + 0.35 * p.agg;
+    knock(own, hard ? rnd(0.5, 0.9) : rnd(0.25, 0.45), hard);
+    if (R() < 0.55 || m.gk) takeBall(m);
+    else looseBall(m, 2.5, 5);
+    if (chat() && R() < 0.5)
+      say(
+        pick(
+          hard
+            ? [`${q.name} ends up on the floor.`, `Crunching tackle by ${p.name}!`]
+            : [`${p.name} wins it back.`, `${p.name} nicks it off ${q.name}.`, `Good tackle by ${p.name}.`]
+        )
+      );
+    return true;
+  }
+  evid(own, 'show', 0.5);
+  emit('tackle', { m, own, result: 'miss', kind: 'stand' });
+  if (fouled(m, own, 'stand', ang)) return true;
+  /* beaten: he turns and has to come again; a big lunge puts him on his backside */
+  knock(m, rnd(0.4, 0.8), R() < 0.25 * p.agg);
+  own.cd = Math.min(own.cd, 0.2);
+  if (chat() && R() < 0.3)
+    say(
+      pick([
+        `${q.name} skips past ${p.name}!`,
+        `${p.name} dives in and misses.`,
+        `Nutmeg! ${q.name} leaves ${p.name} behind.`
+      ])
+    );
+  return true;
+}

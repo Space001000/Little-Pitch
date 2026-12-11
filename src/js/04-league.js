@@ -64,6 +64,8 @@ function testStar() {
     pas: 99,
     tac: 99,
     sta: 99,
+    drb: 99,
+    str: 99,
     gk: 20,
     fit: 100,
     goals: 0,

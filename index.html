@@ -877,8 +877,15 @@ const DRILLS = [
     id: 'press',
     name: 'Press & tackle',
     style: null,
-    st: { tac: 1, sta: 0.5 },
+    st: { tac: 1, str: 0.5 },
     txt: 'Win it back, all together.'
+  },
+  {
+    id: 'drib',
+    name: 'Cones & gym',
+    style: null,
+    st: { drb: 0.8, str: 0.6 },
+    txt: 'Close control, then the weights room.'
   },
   { id: 'rest', name: 'Rest day', style: null, st: {}, txt: 'Ice baths and a team lunch.' }
 ];
@@ -888,6 +895,8 @@ const SN = {
   pas: 'passing',
   tac: 'tackling',
   sta: 'stamina',
+  drb: 'dribbling',
+  str: 'strength',
   gk: 'goalkeeping'
 };
 
@@ -899,10 +908,10 @@ const ovr = (p, r) =>
     r === 'GK'
       ? p.gk
       : r === 'DF'
-        ? 0.45 * p.tac + 0.2 * p.pac + 0.2 * p.pas + 0.15 * p.sta
+        ? 0.37 * p.tac + 0.15 * p.str + 0.15 * p.pac + 0.18 * p.pas + 0.15 * p.sta
         : r === 'MF'
-          ? 0.4 * p.pas + 0.15 * p.tac + 0.2 * p.sho + 0.15 * p.sta + 0.1 * p.pac
-          : 0.5 * p.sho + 0.3 * p.pac + 0.2 * p.pas
+          ? 0.34 * p.pas + 0.14 * p.drb + 0.12 * p.tac + 0.15 * p.sho + 0.15 * p.sta + 0.1 * p.pac
+          : 0.42 * p.sho + 0.22 * p.pac + 0.18 * p.drb + 0.1 * p.pas + 0.08 * p.str
   );
 
 function mkPlayer(pos, lvl, used) {
@@ -923,6 +932,8 @@ function mkPlayer(pos, lvl, used) {
     pas: v(),
     tac: v(),
     sta: v(),
+    drb: v(),
+    str: v(),
     gk: ri(5, 18),
     fit: 100,
     goals: 0,
@@ -935,21 +946,28 @@ function mkPlayer(pos, lvl, used) {
     p.gk = clamp(v() + 5, 10, 95);
     b('sho', -22);
     b('pac', -8);
+    b('drb', -25);
   }
   if (pos === 'DF') {
     b('tac', 10);
     b('sho', -12);
+    b('str', 6);
+    b('drb', -6);
   }
   if (pos === 'MF') {
     b('pas', 9);
     b('sta', 5);
+    b('drb', 4);
   }
   if (pos === 'FW') {
     b('sho', 11);
     b('pac', 5);
     b('tac', -14);
+    b('drb', 6);
   }
-  return persona(p);
+  persona(p);
+  if (p.tall) b('str', 7);
+  return p;
 }
 
 /* ===== 03-persona.js ===== */
@@ -1052,7 +1070,7 @@ const TRAITS = {
   show: {
     n: 'Showboat',
     d: 'Takes players on, and keeps the ball closer while doing it. Sometimes too often.',
-    ok: p => p.pos !== 'GK' && (p.pac + p.pas) / 2 >= 48,
+    ok: p => p.pos !== 'GK' && p.drb >= 52,
     w: 2,
     need: 3,
     how: 'beating his man'
@@ -1060,7 +1078,7 @@ const TRAITS = {
   wall: {
     n: 'Wall',
     d: 'Rarely loses a duel.',
-    ok: p => p.pos !== 'GK' && p.tac >= 50 && p.sta >= 42,
+    ok: p => p.pos !== 'GK' && p.tac >= 50 && p.str >= 50,
     w: 2,
     need: 3,
     how: 'winning tackles'
@@ -1145,7 +1163,19 @@ const SUPER = [
   'talks to the ball before free kicks',
   'refuses to step on the halfway line'
 ];
+/* dribbling and strength came later: players from older saves get them from what they already are */
+function addStats(p) {
+  if (p.drb == null)
+    p.drb = clamp(
+      Math.round(0.55 * p.pac + 0.3 * p.pas + 0.15 * p.sho + (p.pos === 'GK' ? -20 : p.pos === 'DF' ? -5 : 3)),
+      8,
+      95
+    );
+  if (p.str == null)
+    p.str = clamp(Math.round(0.5 * p.tac + 0.3 * p.sta + 0.2 * (100 - p.pac) + (p.tall ? 7 : 0)), 8, 95);
+}
 function persona(p) {
+  addStats(p);
   if (p.ps) {
     /* players from before the winger traits existed: a few pick one up */
     if (p.wv == null) {
@@ -1304,6 +1334,8 @@ function testStar() {
     pas: 99,
     tac: 99,
     sta: 99,
+    drb: 99,
+    str: 99,
     gk: 20,
     fit: 100,
     goals: 0,
@@ -1430,7 +1462,7 @@ function looks(p) {
   if (p.hs == null) {
     p.hs = Math.floor(RV() * HS.length);
     p.beard = RV() < 0.18;
-    p.build = p.tac > p.pac + 8 ? 2 : p.pac > p.tac + 10 ? 0 : 1;
+    p.build = (p.str ?? p.tac) > p.pac + 8 ? 2 : p.pac > (p.str ?? p.tac) + 10 ? 0 : 1;
     if (p.tall == null) p.tall = RV() < 0.35 ? 1 : 0;
   }
 }
@@ -1840,7 +1872,7 @@ function renderSquad() {
     sl = FORM[T.tactic.form];
   return `<p class="note">Your first eleven line up in the slots below. Tap one player, then another, to swap them. Red role badges mean someone is playing out of position.</p>
  <div class="seg" style="margin-bottom:10px"><button id="auto">Auto-pick best XI</button></div>
- <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
+ <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>DRB</th><th>STR</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
  ${T.squad
    .map((p, i) => {
      const r = i < 11 ? sl[i][2] : null;
@@ -1854,7 +1886,7 @@ function renderSquad() {
        )
        .join(
          ''
-       )}</td><td><b>${ovr(p, r || p.pos)}</b></td><td>${p.pac}</td><td>${p.sho}</td><td>${p.pas}</td><td>${p.tac}</td><td>${p.sta}</td><td>${p.gk}</td><td><span class="fit"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span> ${Math.round(p.fit)}</td><td>${p.goals}</td></tr>`;
+       )}</td><td><b>${ovr(p, r || p.pos)}</b></td><td>${p.pac}</td><td>${p.sho}</td><td>${p.pas}</td><td>${p.tac}</td><td>${p.drb}</td><td>${p.str}</td><td>${p.sta}</td><td>${p.gk}</td><td><span class="fit"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span> ${Math.round(p.fit)}</td><td>${p.goals}</td></tr>`;
    })
    .join('')}
  </tbody></table></div>`;
@@ -2586,6 +2618,26 @@ function findSpace(m, ax, ay) {
   const d = hyp(m.tx - m.x, m.ty - m.y);
   m.spd = (d > 10 ? 0.9 : d > 4 ? 0.7 : 0.45) * (0.85 + 0.25 * p.ps.wr);
 }
+/* when does a team go and win the ball: in its pressing zone (set by mentality), or on a trigger */
+function pressNow(ti, own) {
+  const T = M.teams[ti],
+    up = fx(own.x, own.ti),
+    zone = [50, 28, 8][T.tactic.ment];
+  M.press = M.press || [0, 0];
+  if (up > zone || up > 78) return true;
+  if (M.press[ti] > M.t) return true;
+  const back = own.vx * dir(own.ti) < -1.2,
+    wide = Math.abs(own.y - PH / 2) > 27,
+    fresh = M.t - (own.rcvT ?? -9) < 0.6 && own.cd > 0.1,
+    near = M.ms.filter(m => m.ti === ti && !m.gk && d2(m, own) < 9).length;
+  if ((back || wide || fresh) && near >= 2) {
+    M.press[ti] = M.t + 2.5;
+    return true;
+  }
+  /* hot-heads and hard workers sometimes go anyway */
+  const n = M.ms.filter(m => m.ti === ti && !m.gk).sort((a, c) => d2(a, own) - d2(c, own))[0];
+  return !!n && d2(n, own) < 6 && R() < 0.02 * (n.p.agg + n.p.ps.wr);
+}
 function think() {
   lineStep();
   const b = M.ball,
@@ -2602,21 +2654,28 @@ function think() {
     const team = M.ms.filter(m => m.ti === ti),
       ch = new Set(),
       free = team.filter(m => m.stun <= 0);
-    for (const m of team) m.eng = false;
+    for (const m of team) m.eng = m.cont = false;
     if (own && own.ti !== ti && M.hands !== own) {
       const gxo = ownGX(ti),
         gs = m => Math.abs(m.x - gxo) < Math.abs(own.x - gxo) - 0.5,
         srt = free.filter(m => !m.gk).sort((a, c) => d2(a, own) - d2(c, own));
-      if (srt[0]) ch.add(srt[0]);
-      const eng = srt.find(m => gs(m) && d2(m, own) < 22);
-      if (eng) {
-        ch.add(eng);
-        eng.eng = true;
+      /* press as a team only in our pressing zone or on a trigger; otherwise the nearest man holds him up */
+      let eng = null;
+      if (pressNow(ti, own)) {
+        if (srt[0]) ch.add(srt[0]);
+        eng = srt.find(m => gs(m) && d2(m, own) < 22);
+        if (eng) {
+          ch.add(eng);
+          eng.eng = true;
+        }
+        const s2 = srt.find(m => !ch.has(m)),
+          high = fx(own.x, ti) > PW * 0.62;
+        if (s2 && d2(s2, own) < ((M.teams[ti].tactic.ment === 2 ? 16 : 9) + (high ? 6 : 0)) * s2.p.agg + 2)
+          ch.add(s2);
+      } else if (srt[0]) {
+        ch.add(srt[0]);
+        srt[0].cont = true;
       }
-      const s2 = srt.find(m => !ch.has(m)),
-        high = fx(own.x, ti) > PW * 0.62;
-      if (s2 && d2(s2, own) < ((M.teams[ti].tactic.ment === 2 ? 16 : 9) + (high ? 6 : 0)) * s2.p.agg + 2)
-        ch.add(s2);
       const gk = M.gks[ti];
       if (gk && gk.stun <= 0 && (d2(gk, own) < 7 || (!eng && Math.abs(own.x - gxo) < 20))) ch.add(gk);
     } else if (!own && !b.shot && !M.rs && !M.dead) {
@@ -2647,6 +2706,16 @@ function think() {
         m.rt = Math.min(m.rt, 0.2);
         if (own) {
           const d = d2(m, own);
+          if (m.cont) {
+            /* hold him up: stay a few metres goal-side, a little inside him, and show him down the line */
+            const gxo = ownGX(ti),
+              gd = hyp(gxo - own.x, PH / 2 - own.y) || 1,
+              hold = 3.8 + 1.8 * (1 - m.p.agg);
+            m.tx = own.x + ((gxo - own.x) / gd) * hold;
+            m.ty = own.y + ((PH / 2 - own.y) / gd) * hold + Math.sign(PH / 2 - own.y) * 1.2;
+            m.spd = d > 8 ? 0.9 * (0.8 + 0.3 * m.p.ps.wr) : 0.6;
+            continue;
+          }
           if (m.eng || m.gk) {
             const gxo = ownGX(ti),
               gd = hyp(gxo - b.x, PH / 2 - b.y) || 1,
@@ -2709,8 +2778,10 @@ function move(m) {
   m.cd -= DT;
   m.tcd -= DT;
   m.run -= DT;
+  if (m.slide > 0) m.slide -= DT;
   if (m.stun > 0) {
     m.stun -= DT;
+    if (m.stag > 0) m.stag -= DT;
     m.vx *= 0.9;
     m.vy *= 0.9;
     m.x += m.vx * DT;
@@ -2936,7 +3007,9 @@ function shoot(m) {
       (m.fit < 45 ? 0.6 : 0)) *
     (has(m.p, 'poacher') && D < 12 ? 0.65 : 1) *
     (has(m.p, 'nervy') && D < 14 ? 1.45 : 1) *
-    (1 - 0.1 * (m.p.form || 0));
+    (1 - 0.1 * (m.p.form || 0)) *
+    (m.fk ? (has(m.p, 'finesse') || has(m.p, 'rocket') ? 1.25 : 1.6) : 1);
+  m.fk = false;
   const kd = Math.abs(k.x - gx),
     vOf = (kind, h) =>
       kind === 'head'
@@ -2987,11 +3060,42 @@ function shoot(m) {
     ty = best.ty + rnd(-1, 1) * spread * (kind === 'placed' ? 0.75 : kind === 'chip' ? 0.8 : 1),
     hT = Math.max(0.1, best.h + rnd(-1, 1) * spread * 0.3);
   if (kind === 'chip') hT = Math.max(1.2, hT);
+  /* a penalty: the taker picks a side, the keeper guesses one. A right guess saves it some of the time */
+  let penOut = null,
+    penKy = null;
+  if (m.pen) {
+    m.pen = false;
+    const side = R() < 0.5 ? -1 : 1,
+      g = R() < (has(k.p, 'cat') ? 0.58 : 0.5) ? side : -side,
+      cmp = m.p.ps.cmp;
+    kind = 'placed';
+    v = 23 + sho * 8;
+    if (R() < 0.03 + (1 - sho) * 0.08 + (1 - cmp) * 0.06 + (has(m.p, 'nervy') ? 0.08 : 0)) {
+      penOut = 'miss';
+      if (R() < 0.4) {
+        ty = PH / 2 + side * rnd(1, 3);
+        hT = rnd(2.7, 3.4);
+      } else {
+        ty = PH / 2 + side * rnd(3.9, 4.8);
+        hT = rnd(0.3, 1.5);
+      }
+    } else {
+      ty = PH / 2 + side * rnd(1.6, 3.2);
+      hT = rnd(0.2, 1.7);
+      penOut = g === side && R() < clamp(0.25 + (k.p.gk - 50) / 150, 0.15, 0.55) ? 'save' : 'goal';
+    }
+    penKy = PH / 2 + g * 2.6;
+  }
   const offY = Math.abs(ty - PH / 2) - GW,
-    wood = (offY > -0.16 && offY < 0.12 && hT < BAR + 0.05) || (Math.abs(hT - BAR) < 0.1 && offY < 0);
+    wood =
+      !penOut && ((offY > -0.16 && offY < 0.12 && hT < BAR + 0.05) || (Math.abs(hT - BAR) < 0.1 && offY < 0));
   let out = 'miss',
     tip = false;
-  if (!wood && offY < 0 && hT < BAR) {
+  if (penOut) {
+    out = penOut;
+    if (out !== 'miss') M.ont[ti]++;
+    tip = out === 'save' && R() < 0.5;
+  } else if (!wood && offY < 0 && hT < BAR) {
     M.ont[ti]++;
     const mg =
       kind === 'chip'
@@ -3025,7 +3129,7 @@ function shoot(m) {
   /* where the keeper ends up: all the way on a save, short of it when beaten */
   const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
     reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),
-    ky = k.y + (gy - k.y) * reachF;
+    ky = penKy ?? k.y + (gy - k.y) * reachF;
   b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D };
   emit('shot', { m, D, kind, out, wood, press });
   if (m.cutT != null && M.t - m.cutT < 4 && out !== 'miss') evid(m, 'inside', 0.5);
@@ -3415,7 +3519,7 @@ function decide(m) {
   if (!m.gk) {
     const ga = Math.atan2(PH / 2 - b.y, gx - b.x),
       away = opp ? Math.atan2(b.y - opp.y, b.x - opp.x) : ga,
-      sk = (m.p.pac + m.p.pas) / 200;
+      sk = (0.65 * m.p.drb + 0.35 * m.p.pac) / 100;
     for (const a of [ga, ga + 0.6, ga - 0.6, ga + 1.2, ga - 1.2, dr > 0 ? 0 : Math.PI, away]) {
       const L = 6,
         px = clamp(b.x + Math.cos(a) * L, 1, PW - 1),
@@ -3870,71 +3974,7 @@ function contests() {
     if (M.hands !== own)
       for (const m of M.ms) {
         if (m.ti === own.ti || m.tcd > 0 || m.stun > 0 || d2(m, own) > 1.9) continue;
-        m.tcd = rnd(0.35, 0.8) * (1.4 - m.p.agg);
-        emit('tackle', { m, own, result: 'try' });
-        if (!m.gk && R() > 0.3 + 0.55 * m.p.agg) {
-          emit('tackle', { m, own, result: 'jockey' });
-          continue;
-        }
-        const p = clamp(
-          0.34 +
-            (has(m.p, 'wall') ? 0.15 : 0) -
-            (has(own.p, 'wall') ? 0.08 : 0) +
-            (m.p.tac - (own.p.pac + own.p.pas) / 2) / 150 +
-            (own.fit < 45 ? 0.06 : 0) +
-            (m.gk ? 0.25 : 0),
-          0.15,
-          0.8
-        );
-        if (R() < p) {
-          evid(m, 'wall', 0.5);
-          emit('tackle', { m, own, result: 'win' });
-          own.stun = rnd(0.5, 0.9);
-          own.vx *= 0.3;
-          own.vy *= 0.3;
-          if (R() < 0.5 || m.gk) {
-            m.cx = null;
-            b.owner = m;
-            b.x = m.x;
-            b.y = m.y;
-            b.vx = b.vy = 0;
-            m.cd = m.gk ? 0.9 : rnd(0.15, 0.35);
-          } else {
-            const a = R() * 6.3,
-              v = rnd(3, 6);
-            b.owner = null;
-            b.kid++;
-            b.last = m;
-            b.lastT = M.t;
-            b.vx = Math.cos(a) * v;
-            b.vy = Math.sin(a) * v;
-          }
-          if (chat() && R() < 0.5)
-            say(
-              pick([
-                `${m.p.name} wins it back.`,
-                `Great tackle by ${m.p.name}!`,
-                `${m.p.name} nicks it off ${own.p.name}.`,
-                `${own.p.name} ends up on the floor.`
-              ])
-            );
-        } else {
-          evid(own, 'show', 0.5);
-          emit('tackle', { m, own, result: 'miss' });
-          m.stun = rnd(0.5, 1);
-          m.vx *= 0.3;
-          m.vy *= 0.3;
-          own.cd = Math.min(own.cd, 0.2);
-          if (chat() && R() < 0.3)
-            say(
-              pick([
-                `${own.p.name} skips past ${m.p.name}!`,
-                `${m.p.name} dives in and misses.`,
-                `Nutmeg! ${own.p.name} leaves ${m.p.name} behind.`
-              ])
-            );
-        }
-        break;
+        if (duel(m, own)) break;
       }
     return;
   }
@@ -3963,7 +4003,7 @@ function contests() {
         offside(m);
         return;
       }
-      if (!m.gk && sp > 6 && R() < (1 - m.p.pas / 100) * 0.22) {
+      if (!m.gk && sp > 6 && R() < (1 - (0.5 * m.p.pas + 0.5 * m.p.drb) / 100) * 0.22) {
         const a = Math.atan2(b.vy, b.vx) + rnd(-1, 1),
           v = rnd(3, 5);
         b.vx = Math.cos(a) * v;
@@ -3984,6 +4024,7 @@ function contests() {
       }
       if (mine && b.h > 0.9 && has(m.p, 'aerial')) evid(m, 'aerial', 0.4);
       emit('receive', { m, mine });
+      m.rcvT = M.t;
       if (!mine && firstTimeClear(m)) return;
       const wasCross = (b.cross || b.cut) && mine;
       if (b.cross && mine && M.lastCross) evid(M.lastCross.m, 'crosser', 0.3);
@@ -4039,6 +4080,277 @@ function contests() {
   }
 }
 
+/* ===== 35a-duels.js ===== */
+/* ---------- duels: how a defender tries to take the ball off a carrier ---------- */
+/* where the tackler is relative to the way the carrier is running: 1 in front, 0 alongside, -1 behind */
+function duelAngle(m, own) {
+  const sp = hyp(own.vx, own.vy);
+  if (sp < 2) return 1;
+  const dx = m.x - own.x,
+    dy = m.y - own.y,
+    d = hyp(dx, dy) || 1;
+  return (dx * own.vx + dy * own.vy) / (d * sp);
+}
+/* a player knocked off balance: stumbles (stays up) or goes down */
+function knock(m, t, down) {
+  m.stun = Math.max(m.stun, t);
+  m.stag = down ? 0 : t;
+  m.vx *= down ? 0.3 : 0.5;
+  m.vy *= down ? 0.3 : 0.5;
+}
+function looseBall(m, v0, v1) {
+  const b = M.ball,
+    a = R() * 6.3,
+    v = rnd(v0, v1);
+  b.owner = null;
+  b.kid++;
+  b.last = m;
+  b.lastT = M.t;
+  b.vx = Math.cos(a) * v;
+  b.vy = Math.sin(a) * v;
+  b.vh = rnd(0, 1.5);
+}
+function takeBall(m) {
+  const b = M.ball;
+  m.cx = null;
+  b.owner = m;
+  b.x = m.x;
+  b.y = m.y;
+  b.vx = b.vy = 0;
+  m.cd = m.gk ? 0.9 : rnd(0.15, 0.35);
+}
+/* returns true when the duel ended the carrier's possession or the defender committed */
+function duel(m, own) {
+  const p = m.p,
+    q = own.p,
+    ang = duelAngle(m, own),
+    osp = hyp(own.vx, own.vy),
+    msp = hyp(m.vx, m.vy),
+    careful = m.yel ? 0.55 : 1;
+  m.tcd = rnd(0.35, 0.8) * (1.4 - p.agg);
+  emit('tackle', { m, own, result: 'try' });
+  const wall = has(p, 'wall') ? 0.12 : 0,
+    tired = (own.fit < 45 ? 0.05 : 0) - (m.fit < 45 ? 0.05 : 0),
+    skill = (p.tac - q.drb) / 150 + (p.str - q.str) / 450;
+  /* shoulder to shoulder when running alongside each other */
+  if (!m.gk && Math.abs(ang) < 0.45 && osp > 3.5 && msp > 3.5 && R() < 0.6) {
+    const pw = clamp(0.38 + (p.str - q.str) / 120 + wall + tired, 0.1, 0.85);
+    if (R() < pw) {
+      emit('tackle', { m, own, result: 'win', kind: 'shoulder' });
+      evid(m, 'wall', 0.4);
+      knock(own, rnd(0.3, 0.5), false);
+      takeBall(m);
+      if (chat() && R() < 0.5) say(`${p.name} muscles ${q.name} off the ball.`);
+      return true;
+    }
+    emit('tackle', { m, own, result: 'miss', kind: 'shoulder' });
+    knock(m, rnd(0.2, 0.35), false);
+    if (chat() && R() < 0.3) say(`${q.name} holds off ${p.name}.`);
+    return false;
+  }
+  /* most defenders stay on their feet and wait; aggressive ones go in, a booked one thinks twice */
+  if (!m.gk && R() > (0.3 + 0.55 * p.agg) * careful) {
+    emit('tackle', { m, own, result: 'jockey' });
+    return false;
+  }
+  /* from the side or behind on a runner: a slide tackle */
+  if (!m.gk && ang < 0.3 && osp > 3 && R() < (0.35 + 0.35 * p.agg) * careful) {
+    const pw = clamp(0.42 + skill + wall + tired - (ang < -0.4 ? 0.1 : 0), 0.15, 0.8);
+    knock(m, rnd(0.8, 1.2), true);
+    m.slide = 0.6;
+    m.slA = Math.atan2(own.y - m.y, own.x - m.x);
+    if (R() < pw) {
+      emit('tackle', { m, own, result: 'win', kind: 'slide' });
+      evid(m, 'wall', 0.5);
+      knock(own, rnd(0.5, 0.9), R() < 0.7);
+      looseBall(m, 4, 9);
+      if (chat() && R() < 0.6)
+        say(pick([`Sliding tackle from ${p.name}!`, `${p.name} slides in and takes the ball.`]));
+      return true;
+    }
+    emit('tackle', { m, own, result: 'miss', kind: 'slide' });
+    if (fouled(m, own, 'slide', ang)) return true;
+    own.cd = Math.min(own.cd, 0.2);
+    if (chat() && R() < 0.4) say(`${p.name} goes to ground and misses.`);
+    return true;
+  }
+  /* a standing tackle */
+  const pw = clamp(0.34 + skill + wall + tired + (ang > 0.3 ? 0.05 : -0.08) + (m.gk ? 0.25 : 0), 0.15, 0.8);
+  if (R() < pw) {
+    evid(m, 'wall', 0.5);
+    emit('tackle', { m, own, result: 'win', kind: 'stand' });
+    const hard = R() < 0.2 + 0.35 * p.agg;
+    knock(own, hard ? rnd(0.5, 0.9) : rnd(0.25, 0.45), hard);
+    if (R() < 0.55 || m.gk) takeBall(m);
+    else looseBall(m, 2.5, 5);
+    if (chat() && R() < 0.5)
+      say(
+        pick(
+          hard
+            ? [`${q.name} ends up on the floor.`, `Crunching tackle by ${p.name}!`]
+            : [`${p.name} wins it back.`, `${p.name} nicks it off ${q.name}.`, `Good tackle by ${p.name}.`]
+        )
+      );
+    return true;
+  }
+  evid(own, 'show', 0.5);
+  emit('tackle', { m, own, result: 'miss', kind: 'stand' });
+  if (fouled(m, own, 'stand', ang)) return true;
+  /* beaten: he turns and has to come again; a big lunge puts him on his backside */
+  knock(m, rnd(0.4, 0.8), R() < 0.25 * p.agg);
+  own.cd = Math.min(own.cd, 0.2);
+  if (chat() && R() < 0.3)
+    say(
+      pick([
+        `${q.name} skips past ${p.name}!`,
+        `${p.name} dives in and misses.`,
+        `Nutmeg! ${q.name} leaves ${p.name} behind.`
+      ])
+    );
+  return true;
+}
+
+/* ===== 35b-fouls.js ===== */
+/* ---------- fouls, cards, free kicks and penalties ---------- */
+/* a tackle that missed the ball may have caught the man: rash, from behind, hot-headed. A booked player is careful */
+function fouled(m, own, kind, ang) {
+  const ps = m.p.ps;
+  let c = (kind === 'slide' ? 0.32 : 0.1) + (ang < -0.3 ? 0.18 : 0) + ps.tmp * 0.12 + (1 - ps.cmp) * 0.05;
+  if (m.yel) c *= 0.5;
+  if (R() >= c) return false;
+  foul(m, own, kind, ang);
+  return true;
+}
+function foul(m, own, kind, ang) {
+  const ti = own.ti,
+    ps = m.p.ps;
+  emit('foul', { m, own, kind });
+  M.fouls = M.fouls || [0, 0];
+  M.fouls[m.ti]++;
+  knock(own, rnd(0.8, 1.3), true);
+  const b = M.ball;
+  b.owner = null;
+  b.vx = b.vy = 0;
+  b.recv = null;
+  b.kid++;
+  /* stopping a player who was through on goal is a booking almost every time */
+  const gx = oppGX(ti),
+    through =
+      fx(own.x, ti) > PW * 0.62 &&
+      M.ms.filter(q => q.ti === m.ti && !q.gk && Math.abs(q.x - gx) < Math.abs(own.x - gx)).length === 0;
+  const yc = clamp(
+    (kind === 'slide' ? 0.13 : 0.04) + (ang < -0.3 ? 0.1 : 0) + ps.tmp * 0.08 + (through ? 0.55 : 0),
+    0,
+    0.95
+  );
+  const box = inBox(own, m.ti);
+  say(
+    pick(
+      box
+        ? [
+            `Penalty! ${m.p.name} brings down ${own.p.name}!`,
+            `${own.p.name} goes down in the box... penalty!`
+          ]
+        : [`Foul by ${m.p.name} on ${own.p.name}.`, `${m.p.name} clips ${own.p.name}. Free kick.`]
+    ),
+    box
+  );
+  if (R() < yc) card(m, through);
+  const x = clamp(own.x, 1, PW - 1),
+    y = clamp(own.y, 1, PH - 1);
+  if (box) setRestart('pen', ti, gx - dir(ti) * 11, PH / 2, setTaker(ti, 'pen'), 3);
+  else {
+    const D = hyp(gx - x, PH / 2 - y),
+      direct = D < 32 && Math.abs(y - PH / 2) < 20;
+    setRestart('free', ti, x, y, direct ? setTaker(ti, 'free') : null, direct ? 2.6 : 1.4);
+    M.rs.direct = direct;
+    if (direct) fkWall(ti, x, y);
+  }
+}
+function card(m, through) {
+  M.cards = M.cards || [];
+  const second = m.yel && !m.gk;
+  m.yel = true;
+  M.cards.push({ ti: m.ti, name: m.p.name, c: clock(), red: second });
+  M.card = { m, t: M.t + 2.5, red: second };
+  emit('card', { m, red: second });
+  if (second) {
+    say(`Second yellow! ${m.p.name} is sent off!`, true);
+    sendOff(m);
+  } else
+    say(
+      through
+        ? `${m.p.name} takes one for the team. Yellow card.`
+        : pick([`Yellow card for ${m.p.name}.`, `${m.p.name} goes into the book.`]),
+      true
+    );
+}
+/* off he goes: the team plays on with ten */
+function sendOff(m) {
+  const b = M.ball;
+  if (b.owner === m) b.owner = null;
+  for (const q of M.ms) if (q.mark === m) q.mark = null;
+  M.ms.splice(M.ms.indexOf(m), 1);
+  M.rec = [];
+  M.sent = M.sent || [];
+  M.sent.push(m);
+}
+/* who steps up: the best striker of a dead ball, specialists first */
+function setTaker(ti, type) {
+  let best = null,
+    bv = -1;
+  for (const m of M.ms) {
+    if (m.ti !== ti || m.gk || m.stun > 0) continue;
+    const p = m.p,
+      v =
+        p.sho +
+        (type === 'pen' ? 25 * p.ps.cmp : 0.3 * p.pas) +
+        (has(p, 'rocket') ? 12 : 0) +
+        (has(p, 'finesse') ? 12 : 0) -
+        (has(p, 'nervy') ? 15 : 0);
+    if (v > bv) {
+      bv = v;
+      best = m;
+    }
+  }
+  return best;
+}
+/* the wall: three or four defenders 9 metres away, on the line between ball and goal */
+function fkWall(ti, x, y) {
+  const dti = 1 - ti,
+    gx = ownGX(dti),
+    D = hyp(gx - x, PH / 2 - y),
+    ux = (gx - x) / D,
+    uy = (PH / 2 - y) / D,
+    n = D < 24 ? 4 : 3,
+    wx = x + ux * 9.15,
+    wy = y + uy * 9.15;
+  const ds = M.ms
+    .filter(m => m.ti === dti && !m.gk)
+    .sort((a, c) => hyp(a.x - wx, a.y - wy) - hyp(c.x - wx, c.y - wy))
+    .slice(0, n);
+  ds.forEach((m, i) => {
+    const o = (i - (n - 1) / 2) * 0.75;
+    M.rs.pos.set(m, [wx - uy * o, clamp(wy + ux * o, 1, PH - 1)]);
+  });
+}
+/* penalty: everyone out of the box, the keeper on his line */
+function penShape(ti) {
+  const gx = oppGX(ti),
+    dr = dir(ti);
+  let i = 0;
+  for (const m of M.ms) {
+    if (m === M.rs.taker) continue;
+    if (m.gk && m.ti !== ti) {
+      M.rs.pos.set(m, [gx - dr * 0.4, PH / 2]);
+      continue;
+    }
+    if (m.gk) continue;
+    const k = i++;
+    M.rs.pos.set(m, [gx - dr * rnd(18, 22), PH / 2 + (k % 2 ? 1 : -1) * (2 + (k >> 1) * 3.2)]);
+  }
+}
+
 /* ===== 36-restarts.js ===== */
 /* ---------- set pieces & restarts: the ball waits, the taker walks over, the others get set ---------- */
 const inBox = (m, ti) => Math.abs(m.x - ownGX(ti)) < 16.5 && Math.abs(m.y - PH / 2) < 20.2;
@@ -4079,6 +4391,7 @@ function setRestart(type, ti, x, y, taker, min) {
   }
   if (type === 'corner') cornerShape();
   if (type === 'throw') throwShape();
+  if (type === 'pen') penShape(ti);
 }
 function throwIn() {
   emit('restart', { type: 'throw' });
@@ -4175,7 +4488,7 @@ function restartShape() {
       }
       if (m.gk) continue;
       if (m.ti !== rs.ti) {
-        const r = rs.type === 'throw' ? 4 : rs.type === 'free' ? 9 : 0;
+        const r = rs.type === 'throw' ? 4 : rs.type === 'free' ? (rs.pos.has(m) ? 0 : 9) : 0;
         if (r) keepOff(m, rs.x, rs.y, r);
         if (rs.type === 'gk') {
           const lim = 17.5;
@@ -4229,7 +4542,19 @@ function rsTick() {
   t.cd = 0;
   t.stun = 0;
   for (const m of M.ms) m.rt = Math.min(m.rt, R() * 0.4);
-  if (rs.type === 'throw') throwBall(t);
+  if (rs.type === 'pen') {
+    say(`${t.p.name} steps up...`);
+    t.pen = true;
+    shoot(t);
+  } else if (
+    rs.type === 'free' &&
+    rs.direct &&
+    R() < 0.5 + (has(t.p, 'rocket') || has(t.p, 'finesse') ? 0.35 : 0)
+  ) {
+    say(pick([`${t.p.name} goes for goal from the free kick!`, `${t.p.name} has a go!`]));
+    t.fk = true;
+    shoot(t);
+  } else if (rs.type === 'throw') throwBall(t);
   else if (rs.type === 'corner') cornerKick(t);
   else {
     M.gkTake = rs.type === 'gk';
@@ -4689,6 +5014,11 @@ function fulltime() {
   <div class="big">${us} – ${th}</div><div class="rowl"><span>${sc(0)}</span><span style="text-align:right">${sc(1)}</span></div>
   ${statsHTML()}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`);
 }
+const cardsOf = ti =>
+  (M.cards || [])
+    .filter(c => c.ti === ti)
+    .map(c => `<span title="${esc(c.name)} ${c.c}">${c.red ? '🟥' : '🟨'}</span>`)
+    .join('') || '–';
 function statsHTML() {
   const pt = M.poss[0] + M.poss[1],
     pp = Math.round((M.poss[0] / pt) * 100);
@@ -4697,7 +5027,9 @@ function statsHTML() {
     row('Possession', pp + '%', 100 - pp + '%') +
     `<div class="bar" style="background:${M.teams[1].col === '#eef3f7' ? '#9fb3c8' : M.teams[1].col}"><i style="width:${pp}%"></i></div>` +
     row('Shots', M.shots[0], M.shots[1]) +
-    row('On target', M.ont[0], M.ont[1])
+    row('On target', M.ont[0], M.ont[1]) +
+    row('Fouls', (M.fouls || [0, 0])[0], (M.fouls || [0, 0])[1]) +
+    row('Cards', cardsOf(0), cardsOf(1))
   );
 }
 function openModal(h) {
@@ -4934,6 +5266,8 @@ function openCard(p) {
           ['Shooting', p.sho],
           ['Passing', p.pas],
           ['Tackling', p.tac],
+          ['Dribbling', p.drb],
+          ['Strength', p.str],
           ['Stamina', p.sta]
         ];
   const found = (p.tr || []).filter(t => t.found),
@@ -5043,7 +5377,7 @@ function newSeason() {
       p.goals = 0;
       p.fit = 100;
       if (i)
-        for (const k of ['pac', 'sho', 'pas', 'tac', 'sta', 'gk'])
+        for (const k of ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta', 'gk'])
           if (R() < 0.5) p[k] = Math.min(95, p[k] + ri(0, 3));
     });
   });
@@ -5180,7 +5514,7 @@ function draw() {
       drawn = true;
     }
     const T = M.teams[m.ti];
-    let mode = m.stun > 0 ? 'fall' : 0,
+    let mode = m.stun > 0 && !(m.stag > 0) ? 'fall' : 0,
       hop = 0;
     if (m.gk && m.dive > 0) {
       const pr = 1 - m.dive / 0.55;
@@ -5198,6 +5532,16 @@ function draw() {
   }
   if (!drawn) drawBall();
   drawGoal(c, 1, ppm, X, Y);
+  /* the referee's card, held up over the player for a moment */
+  if (M.card && M.card.t > M.t && !M.replay) {
+    const cm = M.card.m,
+      cx2 = X(ix(cm)) + 4,
+      cy2 = Y(iy(cm)) - 32;
+    c.fillStyle = OUT;
+    c.fillRect(cx2 - 1, cy2 - 1, 6, 8);
+    c.fillStyle = M.card.red ? '#e23b3b' : '#ffd23a';
+    c.fillRect(cx2, cy2, 4, 6);
+  }
   const o = b.owner;
   if (o) {
     const ox2 = X(ix(o)),

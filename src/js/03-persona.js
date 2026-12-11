@@ -97,7 +97,7 @@ const TRAITS = {
   show: {
     n: 'Showboat',
     d: 'Takes players on, and keeps the ball closer while doing it. Sometimes too often.',
-    ok: p => p.pos !== 'GK' && (p.pac + p.pas) / 2 >= 48,
+    ok: p => p.pos !== 'GK' && p.drb >= 52,
     w: 2,
     need: 3,
     how: 'beating his man'
@@ -105,7 +105,7 @@ const TRAITS = {
   wall: {
     n: 'Wall',
     d: 'Rarely loses a duel.',
-    ok: p => p.pos !== 'GK' && p.tac >= 50 && p.sta >= 42,
+    ok: p => p.pos !== 'GK' && p.tac >= 50 && p.str >= 50,
     w: 2,
     need: 3,
     how: 'winning tackles'
@@ -190,7 +190,19 @@ const SUPER = [
   'talks to the ball before free kicks',
   'refuses to step on the halfway line'
 ];
+/* dribbling and strength came later: players from older saves get them from what they already are */
+function addStats(p) {
+  if (p.drb == null)
+    p.drb = clamp(
+      Math.round(0.55 * p.pac + 0.3 * p.pas + 0.15 * p.sho + (p.pos === 'GK' ? -20 : p.pos === 'DF' ? -5 : 3)),
+      8,
+      95
+    );
+  if (p.str == null)
+    p.str = clamp(Math.round(0.5 * p.tac + 0.3 * p.sta + 0.2 * (100 - p.pac) + (p.tall ? 7 : 0)), 8, 95);
+}
 function persona(p) {
+  addStats(p);
   if (p.ps) {
     /* players from before the winger traits existed: a few pick one up */
     if (p.wv == null) {

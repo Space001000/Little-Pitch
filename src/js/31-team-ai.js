@@ -334,6 +334,26 @@ function findSpace(m, ax, ay) {
   const d = hyp(m.tx - m.x, m.ty - m.y);
   m.spd = (d > 10 ? 0.9 : d > 4 ? 0.7 : 0.45) * (0.85 + 0.25 * p.ps.wr);
 }
+/* when does a team go and win the ball: in its pressing zone (set by mentality), or on a trigger */
+function pressNow(ti, own) {
+  const T = M.teams[ti],
+    up = fx(own.x, own.ti),
+    zone = [50, 28, 8][T.tactic.ment];
+  M.press = M.press || [0, 0];
+  if (up > zone || up > 78) return true;
+  if (M.press[ti] > M.t) return true;
+  const back = own.vx * dir(own.ti) < -1.2,
+    wide = Math.abs(own.y - PH / 2) > 27,
+    fresh = M.t - (own.rcvT ?? -9) < 0.6 && own.cd > 0.1,
+    near = M.ms.filter(m => m.ti === ti && !m.gk && d2(m, own) < 9).length;
+  if ((back || wide || fresh) && near >= 2) {
+    M.press[ti] = M.t + 2.5;
+    return true;
+  }
+  /* hot-heads and hard workers sometimes go anyway */
+  const n = M.ms.filter(m => m.ti === ti && !m.gk).sort((a, c) => d2(a, own) - d2(c, own))[0];
+  return !!n && d2(n, own) < 6 && R() < 0.02 * (n.p.agg + n.p.ps.wr);
+}
 function think() {
   lineStep();
   const b = M.ball,
@@ -350,21 +370,28 @@ function think() {
     const team = M.ms.filter(m => m.ti === ti),
       ch = new Set(),
       free = team.filter(m => m.stun <= 0);
-    for (const m of team) m.eng = false;
+    for (const m of team) m.eng = m.cont = false;
     if (own && own.ti !== ti && M.hands !== own) {
       const gxo = ownGX(ti),
         gs = m => Math.abs(m.x - gxo) < Math.abs(own.x - gxo) - 0.5,
         srt = free.filter(m => !m.gk).sort((a, c) => d2(a, own) - d2(c, own));
-      if (srt[0]) ch.add(srt[0]);
-      const eng = srt.find(m => gs(m) && d2(m, own) < 22);
-      if (eng) {
-        ch.add(eng);
-        eng.eng = true;
+      /* press as a team only in our pressing zone or on a trigger; otherwise the nearest man holds him up */
+      let eng = null;
+      if (pressNow(ti, own)) {
+        if (srt[0]) ch.add(srt[0]);
+        eng = srt.find(m => gs(m) && d2(m, own) < 22);
+        if (eng) {
+          ch.add(eng);
+          eng.eng = true;
+        }
+        const s2 = srt.find(m => !ch.has(m)),
+          high = fx(own.x, ti) > PW * 0.62;
+        if (s2 && d2(s2, own) < ((M.teams[ti].tactic.ment === 2 ? 16 : 9) + (high ? 6 : 0)) * s2.p.agg + 2)
+          ch.add(s2);
+      } else if (srt[0]) {
+        ch.add(srt[0]);
+        srt[0].cont = true;
       }
-      const s2 = srt.find(m => !ch.has(m)),
-        high = fx(own.x, ti) > PW * 0.62;
-      if (s2 && d2(s2, own) < ((M.teams[ti].tactic.ment === 2 ? 16 : 9) + (high ? 6 : 0)) * s2.p.agg + 2)
-        ch.add(s2);
       const gk = M.gks[ti];
       if (gk && gk.stun <= 0 && (d2(gk, own) < 7 || (!eng && Math.abs(own.x - gxo) < 20))) ch.add(gk);
     } else if (!own && !b.shot && !M.rs && !M.dead) {
@@ -395,6 +422,16 @@ function think() {
         m.rt = Math.min(m.rt, 0.2);
         if (own) {
           const d = d2(m, own);
+          if (m.cont) {
+            /* hold him up: stay a few metres goal-side, a little inside him, and show him down the line */
+            const gxo = ownGX(ti),
+              gd = hyp(gxo - own.x, PH / 2 - own.y) || 1,
+              hold = 3.8 + 1.8 * (1 - m.p.agg);
+            m.tx = own.x + ((gxo - own.x) / gd) * hold;
+            m.ty = own.y + ((PH / 2 - own.y) / gd) * hold + Math.sign(PH / 2 - own.y) * 1.2;
+            m.spd = d > 8 ? 0.9 * (0.8 + 0.3 * m.p.ps.wr) : 0.6;
+            continue;
+          }
           if (m.eng || m.gk) {
             const gxo = ownGX(ti),
               gd = hyp(gxo - b.x, PH / 2 - b.y) || 1,
@@ -457,8 +494,10 @@ function move(m) {
   m.cd -= DT;
   m.tcd -= DT;
   m.run -= DT;
+  if (m.slide > 0) m.slide -= DT;
   if (m.stun > 0) {
     m.stun -= DT;
+    if (m.stag > 0) m.stag -= DT;
     m.vx *= 0.9;
     m.vy *= 0.9;
     m.x += m.vx * DT;
