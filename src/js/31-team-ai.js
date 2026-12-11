@@ -198,31 +198,7 @@ function offBall(m, poss) {
       m.rt = Math.min(m.rt, 0.35 + (1 - m.p.aw) * 0.4);
       return;
     }
-    let best = null,
-      bs = -99;
-    for (let i = 0; i < 6; i++) {
-      const a = R() * 6.3,
-        rr = i ? rnd(2, 9) : 0,
-        x = onside(m, clamp(ax + Math.cos(a) * rr, 2, PW - 2)),
-        y = clamp(ay + Math.sin(a) * rr, 2, PH - 2);
-      const lane = b.owner
-        ? Math.min(8, ...M.ms.filter(q => q.ti !== m.ti).map(q => segDist(q.x, q.y, b.x, b.y, x, y)))
-        : 4;
-      const s =
-        Math.min(openAt(x, y, m.ti), 9) * 0.5 +
-        lane * 0.3 -
-        hyp(x - ax, y - ay) * 0.12 +
-        (x - m.x) * dr * 0.05 +
-        R() * 1.2;
-      if (s > bs) {
-        bs = s;
-        best = [x, y];
-      }
-    }
-    m.tx = best[0];
-    m.ty = best[1];
-    const d = hyp(m.tx - m.x, m.ty - m.y);
-    m.spd = d > 10 ? 0.9 : d > 4 ? 0.7 : 0.45;
+    findSpace(m, ax, ay);
     return;
   }
   if (poss === 1 - m.ti) {
@@ -283,6 +259,80 @@ function offBall(m, poss) {
   m.tx = ax;
   m.ty = ay;
   m.spd = 0.6;
+}
+/* off the ball, with the ball ours: find a spot where he is free and the ball can reach him.
+   Aware players look at more spots, further away, and anticipate where the ball is going next;
+   team-mates already there or heading there make a spot less appealing, so runs spread out */
+function findSpace(m, ax, ay) {
+  const b = M.ball,
+    p = m.p,
+    ti = m.ti,
+    r = m.sl[2],
+    own = b.owner && b.owner.ti === ti ? b.owner : null,
+    recv = !own && b.recv && b.recv.ti === ti ? b.recv : null,
+    /* where the next pass comes from: the carrier, or (if he reads it) the team-mate the ball is going to */
+    ref = own || (recv && R() < p.aw ? recv : b),
+    L = lastLine(ti),
+    mids = M.ms.filter(o => o.ti !== ti && o.sl[2] === 'MF'),
+    mfl = mids.length ? mids.reduce((a, o) => a + fx(o.x, ti), 0) / mids.length : L - 15,
+    cand = [];
+  const n = 3 + Math.round(6 * p.aw),
+    rad = 6 + 10 * p.aw;
+  cand.push([ax, ay]);
+  for (let i = 0; i < n; i++) {
+    const a = R() * 6.3,
+      rr = rnd(2, rad);
+    cand.push([ax + Math.cos(a) * rr, ay + Math.sin(a) * rr]);
+  }
+  const at = f => (ti ? PW - f : f);
+  /* a pocket between their midfield and defence */
+  if (r === 'MF' && L - mfl > 8 && R() < 0.3 + 0.6 * p.aw)
+    cand.push([at((mfl + L) / 2 + rnd(-2, 2)), ay + rnd(-7, 7)]);
+  /* on the shoulder of the last defender */
+  if (r === 'FW' && R() < (has(p, 'poacher') ? 0.9 : 0.35))
+    cand.push([at(L - rnd(0.5, 2)), PH / 2 + (ay - PH / 2) * 0.5 + rnd(-5, 5)]);
+  /* dropping deep to get on the ball */
+  if ((has(p, 'play') || (r === 'FW' && p.ps.ego < 0.4)) && R() < 0.5)
+    cand.push([at(fx(ref.x, ti) + rnd(4, 10)), ref.y + rnd(-9, 9)]);
+  const opps = M.ms.filter(o => o.ti !== ti),
+    mates = M.ms.filter(t => t.ti === ti && t !== m && !t.gk),
+    noiseW = 0.5 + 1.5 * (1 - p.aw),
+    keep = 0.05 + 0.08 * (1 - p.ps.wr);
+  let best = null,
+    bs = -99;
+  for (let [x, y] of cand) {
+    x = onside(m, clamp(x, 2, PW - 2));
+    y = clamp(y, 2, PH - 2);
+    const D = hyp(x - ref.x, y - ref.y),
+      lane = Math.min(8, ...opps.map(q => segDist(q.x, q.y, ref.x, ref.y, x, y))),
+      prog = clamp(fx(x, ti) - fx(ref.x, ti), -10, 22);
+    let crowd = 0;
+    for (const t of mates) {
+      const d = Math.min(hyp(t.x - x, t.y - y), hyp(t.tx - x, t.ty - y));
+      if (d < 7) crowd += (7 - d) * 0.3;
+    }
+    const sc =
+      Math.min(openAt(x, y, ti), 9) * 0.5 +
+      lane * 0.35 +
+      prog * (r === 'DF' ? 0.02 : 0.05 + 0.03 * p.ps.wr) -
+      (D < 6 ? (6 - D) * 0.4 : D > 32 ? (D - 32) * 0.15 : 0) -
+      hyp(x - ax, y - ay) * keep -
+      crowd +
+      R() * noiseW;
+    if (sc > bs) {
+      bs = sc;
+      best = [x, y];
+    }
+  }
+  /* the ball-watcher drifts toward the ball */
+  if (has(p, 'watch')) {
+    best[0] += (b.x - best[0]) * 0.25;
+    best[1] += (b.y - best[1]) * 0.25;
+  }
+  m.tx = best[0];
+  m.ty = best[1];
+  const d = hyp(m.tx - m.x, m.ty - m.y);
+  m.spd = (d > 10 ? 0.9 : d > 4 ? 0.7 : 0.45) * (0.85 + 0.25 * p.ps.wr);
 }
 function think() {
   lineStep();
