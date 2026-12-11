@@ -52,6 +52,7 @@ const settle = m => {
 };
 function offside(m) {
   emit('offside', { m });
+  refCall('whistle', m.x, m.y);
   const b = M.ball,
     ti = 1 - m.ti;
   say(pick([`Offside! ${m.p.name} was caught out.`, `Flag's up, ${m.p.name} went too early.`]));

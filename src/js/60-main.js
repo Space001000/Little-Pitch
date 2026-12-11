@@ -57,6 +57,7 @@ window.__lp = {
   },
   startMatch,
   step,
+  refPose,
   kickoff,
   closeModal,
   get M() {

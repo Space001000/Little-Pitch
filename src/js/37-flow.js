@@ -245,6 +245,7 @@ function step() {
       phys(M.ball);
       netClamp(M.ball);
     }
+    refTick();
     if (M.recTail > 0) {
       M.recTail -= DT;
       rec();
@@ -282,6 +283,7 @@ function step() {
   }
   const pt = M.ball.owner ? M.ball.owner.ti : M.ball.last ? M.ball.last.ti : -1;
   if (pt >= 0) M.poss[pt] += DT;
+  refTick();
   rec();
 }
 function walkOff(txt, then) {
@@ -300,6 +302,7 @@ function walkOff(txt, then) {
     m.dive = 0;
   }
   M.walkOff = true;
+  refCall('whistle', PW / 2, PH / 2);
   M.pause = 3.6;
   M.after = () => {
     M.walkOff = false;

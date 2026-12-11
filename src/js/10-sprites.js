@@ -113,6 +113,16 @@ function sprite(p, kit, fr) {
     rect(tx + tw + 1, y0 + 8, 2, 2, '#ffffff');
     set(tx + tw + 3, y0 + 8, HAND);
     set(tx + tw, y0 + 9, HAND);
+  } else if (fr === 'p') {
+    rect(tx - 1, y0 + 7, 1, 2, SHd);
+    set(tx - 1, y0 + 9, HAND);
+    rect(tx + tw, y0 + 3, 1, 4, SH);
+    set(tx + tw, y0 + 2, HAND);
+  } else if (fr === 'q') {
+    rect(tx - 1, y0 + 7, 1, 2, SHd);
+    set(tx - 1, y0 + 9, HAND);
+    rect(tx + tw, y0 + 7, 3, 1, SH);
+    set(tx + tw + 3, y0 + 7, HAND);
   } else if (cheer) {
     const u = fr[1] === '1' ? 1 : 0;
     rect(tx - 1, y0 + 3 + u, 1, 4, SH);

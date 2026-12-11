@@ -114,7 +114,7 @@ function draw() {
     const r = Math.floor(b.rot * 2) % 4;
     c.fillRect(bx - 1 + (r === 1 || r === 2 ? 1 : 0), y + (r > 1 ? 1 : 0), 1, 1);
   };
-  const items = [...M.ms].sort((a, q) => iy(a) - iy(q));
+  const items = [...M.ms, ...(M.ref && !M.replay ? [M.ref] : [])].sort((a, q) => iy(a) - iy(q));
   let drawn = false;
   drawGoal(c, 0, ppm, X, Y);
   for (const m of items) {
@@ -122,6 +122,10 @@ function draw() {
     if (!drawn && my > bY) {
       drawBall();
       drawn = true;
+    }
+    if (m === M.ref) {
+      drawRef(c, X, Y, ix(m), my);
+      continue;
     }
     const T = M.teams[m.ti];
     let mode = m.stun > 0 && !(m.stag > 0) ? 'fall' : 0,
@@ -143,7 +147,7 @@ function draw() {
   if (!drawn) drawBall();
   drawGoal(c, 1, ppm, X, Y);
   /* the referee's card, held up over the player for a moment */
-  if (M.card && M.card.t > M.t && !M.replay) {
+  if (M.card && M.card.t > M.t && !M.replay && !(M.ref && refPose() === 'p')) {
     const cm = M.card.m,
       cx2 = X(ix(cm)) + 4,
       cy2 = Y(iy(cm)) - 32;

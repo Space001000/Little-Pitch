@@ -42,6 +42,8 @@ function foul(m, own, kind, ang) {
     ),
     box
   );
+  refCall(box ? 'pen' : 'foul', own.x, own.y);
+  if (box) M.refEv.px = gx - dir(ti) * 11;
   if (R() < yc) card(m, through);
   const x = clamp(own.x, 1, PW - 1),
     y = clamp(own.y, 1, PH - 1);
@@ -59,7 +61,7 @@ function card(m, through) {
   const second = m.yel && !m.gk;
   m.yel = true;
   M.cards.push({ ti: m.ti, name: m.p.name, c: clock(), red: second });
-  M.card = { m, t: M.t + 2.5, red: second };
+  M.card = { m, t: M.t + 3.6, red: second };
   emit('card', { m, red: second });
   if (second) {
     say(`Second yellow! ${m.p.name} is sent off!`, true);

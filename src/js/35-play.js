@@ -1,4 +1,5 @@
 function goal(s) {
+  refCall('goal', PW / 2, PH / 2);
   M.score[s.ti]++;
   if (!s.og) s.m.p.goals++;
   {
