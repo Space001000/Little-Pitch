@@ -2,7 +2,9 @@
 const PW = 105,
   PH = 68,
   DT = 1 / 30,
-  MPS = 0.3;
+  /* TEMPO: how much faster than real time play runs at 1x; MPS: match minutes per second of play */
+  TEMPO = 1.3,
+  MPS = 0.3 / TEMPO;
 let ZOOM = 'wide';
 try {
   ZOOM = localStorage.getItem('littlepitch.zoom') || 'wide';

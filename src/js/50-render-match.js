@@ -315,7 +315,7 @@ function frame(ts) {
     }
     if (R_.i >= R_.fr.length - 1) endReplay();
   } else if (M.state === 'play') {
-    acc += dt * (M.cele || M.walk || M.walkOff ? 1 : speed);
+    acc += dt * (M.cele || M.walk || M.walkOff ? 1 : speed * TEMPO);
     let n = 0;
     while (acc >= DT && n++ < 40) {
       step();

@@ -16,8 +16,8 @@ function gkMargin(k, b, gx, ty, hT, v, kind) {
       (k.stun > 0 ? 0.3 : 0);
   const ta = Math.max(0, T - react),
     reach = Math.min(
-      0.75 + ta * (3.6 + (k.p.gk / 100) * 3.4),
-      2.85 + (k.p.gk / 100) * 1.1 + (has(k.p, 'cat') ? 0.3 : 0)
+      0.7 + ta * (3.4 + (k.p.gk / 100) * 3.4),
+      2.6 + (k.p.gk / 100) * 1.1 + (has(k.p, 'cat') ? 0.3 : 0)
     );
   const hAt = hT * f + 0.15 * (1 - f),
     dy = Math.abs(yAt - k.y),
@@ -44,7 +44,9 @@ function shoot(m) {
     (has(m.p, 'nervy') && D < 14 ? 1.45 : 1) *
     (1 - 0.1 * (m.p.form || 0)) *
     (m.fk ? (has(m.p, 'finesse') || has(m.p, 'rocket') ? 1.25 : 1.6) : 1) *
-    (m.sparkKick ? 0.85 - (0.3 * m.p.sho) / 100 : 1);
+    (m.sparkKick ? 0.85 - (0.3 * m.p.sho) / 100 : 1) *
+    /* a good finisher picks his spot better */
+    (1.08 - 0.25 * sho);
   const spk = m.sparkKick;
   m.sparkKick = false;
   m.fk = false;
