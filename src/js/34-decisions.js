@@ -34,6 +34,24 @@ function passOdds(m, tx, ty, v0, va, recv, lofted) {
   }
   return ok * (lofted ? 0.58 + m.p.pas / 400 : 0.93 + m.p.pas / 1500);
 }
+/* what happens after the pass: can an opponent close the receiver down before he can play it?
+   He only counts opponents he has noticed: aware players see the striker lurking, ball-watchers often don't */
+function afterRisk(m, tx, ty, T) {
+  let worst = null,
+    wm = 9;
+  for (const o of M.ms) {
+    if (o.ti === m.ti || o.stun > 0) continue;
+    const mg = Math.max(0, hyp(o.x - tx, o.y - ty) - 1.5) / (runSpd(o.p) * 0.9) - (T + 0.6);
+    if (mg < wm) {
+      wm = mg;
+      worst = o;
+    }
+  }
+  if (!worst || wm > 0.8) return 0;
+  const near = hyp(worst.x - m.x, worst.y - m.y) < 9;
+  if (!near && R() > 0.55 + 0.45 * m.p.aw - (has(m.p, 'watch') ? 0.25 : 0)) return 0;
+  return clamp(0.4 - wm * 0.5, 0, 1);
+}
 /* where a clearance goes: upfield and out towards the touchline */
 function clearTarget(m) {
   const b = M.ball,
@@ -125,7 +143,8 @@ function habit(m, o, D, press) {
       for (const q of M.ms)
         if (q.ti !== m.ti && fx(q.x, m.ti) > fx(M.ball.x, m.ti))
           ahead = Math.min(ahead, hyp(q.x - M.ball.x, q.y - M.ball.y));
-      if (ahead > 7) h += 0.006 + 0.012 * ps.cmp + 0.006 * ps.ego;
+      if (ahead > 7)
+        h += 0.006 + 0.012 * ps.cmp + 0.006 * ps.ego + (m.sl[2] === 'DF' && wideSlot(m) ? 0.008 : 0);
       else if (press < 2.5) h -= (1 - ps.cmp) * 0.01;
     }
     /* a wide man with grass ahead runs down the line (a crosser more so); an inside forward cuts in */
@@ -265,6 +284,8 @@ function decide(m) {
     /* a long ball that fails is lost where it comes down, not at the passer's feet */
     const fail = lofted ? loss(tx, ty, ti) + (m.gk ? 0.03 : 0.25) * here : here;
     let v = succ * val(tx, ty, ti) - (1 - succ) * fail;
+    if (!lofted && !m.gk && fx(tx, ti) < PW * 0.45)
+      v -= afterRisk(m, tx, ty, dist / Math.max(1, (v0 + va) / 2)) * succ * (0.6 * loss(tx, ty, ti) + 0.01);
     const prog = (tx - b.x) * dr;
     if (st === 'short') v *= dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1;
     if (st === 'direct' && prog > 12) v *= 1 + 0.45 * f;
