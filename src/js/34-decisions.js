@@ -4,7 +4,7 @@ const threat = (x, y, ti) => {
 };
 const fx = (x, ti) => (ti ? PW - x : x);
 /* value of having the ball at a spot, and the cost of losing it there */
-const val = (x, y, ti) => 0.03 + 0.14 * clamp(fx(x, ti) / PW, 0, 1) + threat(x, y, ti) + wingV(x, y, ti);
+const val = (x, y, ti) => 0.03 + 0.2 * clamp(fx(x, ti) / PW, 0, 1) + threat(x, y, ti) + wingV(x, y, ti);
 const loss = (x, y, ti) => 0.02 + threat(x, y, 1 - ti);
 const runSpd = p => 4 + (p.pac / 100) * 4.8;
 const offsidePos = (t, ti, bx) => {
@@ -21,12 +21,12 @@ function passOdds(m, tx, ty, v0, va, recv, lofted) {
   let ok = 1;
   for (const o of M.ms) {
     if (o.ti === m.ti) continue;
-    const os = runSpd(o.p) * 0.92;
+    const os = runSpd(o.p) * (lofted ? 0.92 : 1.05);
     let mg = 9;
     for (const f of lofted ? [1] : [0.15, 0.3, 0.5, 0.7, 1]) {
       const px = b.x + (tx - b.x) * f,
         py = b.y + (ty - b.y) * f,
-        to = 0.3 + Math.max(0, hyp(o.x - px, o.y - py) - 1) / os,
+        to = (lofted ? 0.3 : 0.18) + Math.max(0, hyp(o.x - px, o.y - py) - (lofted ? 1 : 1.3)) / os,
         tb = f < 1 ? T * f : Math.max(T, tr);
       mg = Math.min(mg, to - tb);
     }
@@ -282,7 +282,7 @@ function decide(m) {
     /* only aware players reliably spot a team-mate standing offside */
     if (offsidePos(t, ti, b.x)) succ *= R() < m.p.aw ? 0.05 : 0.7;
     /* a long ball that fails is lost where it comes down, not at the passer's feet */
-    const fail = lofted ? loss(tx, ty, ti) + (m.gk ? 0.03 : 0.25) * here : here;
+    const fail = lofted ? loss(tx, ty, ti) + (m.gk ? 0.03 : 0.4) * here + (m.gk ? 0 : 0.008) : here;
     let v = succ * val(tx, ty, ti) - (1 - succ) * fail;
     if (!lofted && !m.gk && fx(tx, ti) < PW * 0.45)
       v -= afterRisk(m, tx, ty, dist / Math.max(1, (v0 + va) / 2)) * succ * (0.6 * loss(tx, ty, ti) + 0.01);
@@ -310,7 +310,8 @@ function decide(m) {
       tx,
       ty,
       kind: cut ? 'cutback' : kind,
-      va
+      va,
+      succ
     });
   }
   /* through ball: play it into the space a running team-mate is heading for, beyond the last defender */
@@ -328,11 +329,12 @@ function decide(m) {
       const lofted = lane < 2.5 && dist > 18,
         va = firm + 1,
         v0 = lofted ? dist * 0.9 : groundV(dist, va),
-        succ = passOdds(m, tx, ty, v0, va, t, lofted) * (lofted ? 0.85 : 1);
+        succ = passOdds(m, tx, ty, v0, va, t, lofted) * (lofted ? (press < 3 ? 0.62 : 0.78) : 1);
       /* a ball over the top that fails mostly just runs to the keeper: losing it high up costs little */
       const v =
         (succ * val(tx, ty, ti) -
-          (1 - succ) * (lofted ? loss(tx, ty, ti) + 0.25 * here : 0.5 * here + 0.5 * loss(tx, ty, ti))) *
+          (1 - succ) *
+            (lofted ? loss(tx, ty, ti) + 0.5 * here + 0.012 : 0.5 * here + 0.5 * loss(tx, ty, ti))) *
         (cnt ? 1.6 : 1) *
         (st === 'direct' ? 1 + 0.5 * f : 1) *
         (1 + ment * 0.15);

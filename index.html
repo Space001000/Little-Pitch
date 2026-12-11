@@ -2709,8 +2709,34 @@ function think() {
       if (srt[0]) ch.add(srt[0]);
       if (b.recv && b.recv.ti === ti && b.recv.stun <= 0) ch.add(b.recv);
     }
+    /* second ball: while a long ball is in the air, the nearest free man drops in a few metres short of where it lands */
+    let second = null,
+      sx = 0,
+      sy = 0;
+    if (!own && b.land && !b.shot && !M.rs && !M.dead && b.h > 0.4) {
+      const lx = b.land.x,
+        ly = b.land.y,
+        back = b.land.ti === ti ? -dir(ti) : dir(ti);
+      sx = clamp(lx + back * 5, 2, PW - 2);
+      sy = ly;
+      let bd = 24;
+      for (const m of team)
+        if (!m.gk && !ch.has(m) && m.stun <= 0 && m.sl[2] !== 'DF') {
+          const d = hyp(m.x - sx, m.y - sy);
+          if (d < bd) {
+            bd = d;
+            second = m;
+          }
+        }
+    }
     for (const m of team) {
       if (m === own) continue;
+      if (m === second) {
+        m.tx = sx;
+        m.ty = sy;
+        m.spd = 1;
+        continue;
+      }
       if (m.stun > 0) {
         m.tx = m.x;
         m.ty = m.y;
@@ -2953,6 +2979,7 @@ function kick(m, tx, ty, recv, kind, va) {
   b.last = m;
   b.lastT = M.t;
   b.recv = recv;
+  b.land = kind === 'long' || kind === 'clear' ? { x: tx, y: ty, ti: m.ti } : null;
   b.kid++;
   if (M.hands === m) M.hands = null;
   /* a cross hit with a full-back right in front of him is often blocked, and off the defender behind it goes */
@@ -3200,7 +3227,7 @@ const threat = (x, y, ti) => {
 };
 const fx = (x, ti) => (ti ? PW - x : x);
 /* value of having the ball at a spot, and the cost of losing it there */
-const val = (x, y, ti) => 0.03 + 0.14 * clamp(fx(x, ti) / PW, 0, 1) + threat(x, y, ti) + wingV(x, y, ti);
+const val = (x, y, ti) => 0.03 + 0.2 * clamp(fx(x, ti) / PW, 0, 1) + threat(x, y, ti) + wingV(x, y, ti);
 const loss = (x, y, ti) => 0.02 + threat(x, y, 1 - ti);
 const runSpd = p => 4 + (p.pac / 100) * 4.8;
 const offsidePos = (t, ti, bx) => {
@@ -3217,12 +3244,12 @@ function passOdds(m, tx, ty, v0, va, recv, lofted) {
   let ok = 1;
   for (const o of M.ms) {
     if (o.ti === m.ti) continue;
-    const os = runSpd(o.p) * 0.92;
+    const os = runSpd(o.p) * (lofted ? 0.92 : 1.05);
     let mg = 9;
     for (const f of lofted ? [1] : [0.15, 0.3, 0.5, 0.7, 1]) {
       const px = b.x + (tx - b.x) * f,
         py = b.y + (ty - b.y) * f,
-        to = 0.3 + Math.max(0, hyp(o.x - px, o.y - py) - 1) / os,
+        to = (lofted ? 0.3 : 0.18) + Math.max(0, hyp(o.x - px, o.y - py) - (lofted ? 1 : 1.3)) / os,
         tb = f < 1 ? T * f : Math.max(T, tr);
       mg = Math.min(mg, to - tb);
     }
@@ -3478,7 +3505,7 @@ function decide(m) {
     /* only aware players reliably spot a team-mate standing offside */
     if (offsidePos(t, ti, b.x)) succ *= R() < m.p.aw ? 0.05 : 0.7;
     /* a long ball that fails is lost where it comes down, not at the passer's feet */
-    const fail = lofted ? loss(tx, ty, ti) + (m.gk ? 0.03 : 0.25) * here : here;
+    const fail = lofted ? loss(tx, ty, ti) + (m.gk ? 0.03 : 0.4) * here + (m.gk ? 0 : 0.008) : here;
     let v = succ * val(tx, ty, ti) - (1 - succ) * fail;
     if (!lofted && !m.gk && fx(tx, ti) < PW * 0.45)
       v -= afterRisk(m, tx, ty, dist / Math.max(1, (v0 + va) / 2)) * succ * (0.6 * loss(tx, ty, ti) + 0.01);
@@ -3506,7 +3533,8 @@ function decide(m) {
       tx,
       ty,
       kind: cut ? 'cutback' : kind,
-      va
+      va,
+      succ
     });
   }
   /* through ball: play it into the space a running team-mate is heading for, beyond the last defender */
@@ -3524,11 +3552,12 @@ function decide(m) {
       const lofted = lane < 2.5 && dist > 18,
         va = firm + 1,
         v0 = lofted ? dist * 0.9 : groundV(dist, va),
-        succ = passOdds(m, tx, ty, v0, va, t, lofted) * (lofted ? 0.85 : 1);
+        succ = passOdds(m, tx, ty, v0, va, t, lofted) * (lofted ? (press < 3 ? 0.62 : 0.78) : 1);
       /* a ball over the top that fails mostly just runs to the keeper: losing it high up costs little */
       const v =
         (succ * val(tx, ty, ti) -
-          (1 - succ) * (lofted ? loss(tx, ty, ti) + 0.25 * here : 0.5 * here + 0.5 * loss(tx, ty, ti))) *
+          (1 - succ) *
+            (lofted ? loss(tx, ty, ti) + 0.5 * here + 0.012 : 0.5 * here + 0.5 * loss(tx, ty, ti))) *
         (cnt ? 1.6 : 1) *
         (st === 'direct' ? 1 + 0.5 * f : 1) *
         (1 + ment * 0.15);

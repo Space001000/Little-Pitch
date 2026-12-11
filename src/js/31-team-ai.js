@@ -404,8 +404,34 @@ function think() {
       if (srt[0]) ch.add(srt[0]);
       if (b.recv && b.recv.ti === ti && b.recv.stun <= 0) ch.add(b.recv);
     }
+    /* second ball: while a long ball is in the air, the nearest free man drops in a few metres short of where it lands */
+    let second = null,
+      sx = 0,
+      sy = 0;
+    if (!own && b.land && !b.shot && !M.rs && !M.dead && b.h > 0.4) {
+      const lx = b.land.x,
+        ly = b.land.y,
+        back = b.land.ti === ti ? -dir(ti) : dir(ti);
+      sx = clamp(lx + back * 5, 2, PW - 2);
+      sy = ly;
+      let bd = 24;
+      for (const m of team)
+        if (!m.gk && !ch.has(m) && m.stun <= 0 && m.sl[2] !== 'DF') {
+          const d = hyp(m.x - sx, m.y - sy);
+          if (d < bd) {
+            bd = d;
+            second = m;
+          }
+        }
+    }
     for (const m of team) {
       if (m === own) continue;
+      if (m === second) {
+        m.tx = sx;
+        m.ty = sy;
+        m.spd = 1;
+        continue;
+      }
       if (m.stun > 0) {
         m.tx = m.x;
         m.ty = m.y;
