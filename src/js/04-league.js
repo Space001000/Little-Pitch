@@ -55,7 +55,7 @@ function roundRobin(n) {
 const blankRow = () => ({ p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
 function newGame() {
   NAMES_USED.clear();
-  const lv = [46, ...shuffle([42, 45, 48, 50, 52, 54, 57])];
+  const lv = [50, ...shuffle([44, 46, 48, 50, 52, 54, 56])];
   const teams = CLUBS.map((c, i) => {
     const sty = pick(Object.keys(STYLES));
     const T = {
@@ -68,7 +68,7 @@ function newGame() {
     };
     if (i === 0) {
       T.tactic = { form: '4-4-2', style: 'short', ment: 1 };
-      T.fam = { short: 15, direct: 15, wing: 15, shoot: 15 };
+      T.fam = { short: 50, direct: 30, wing: 30, shoot: 30 };
     } else T.fam[sty] = Math.round(35 + lv[i] * 0.6);
     autoPick(T);
     return T;

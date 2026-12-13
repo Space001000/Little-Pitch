@@ -140,8 +140,9 @@ function ballStep() {
           b.shot = null;
           emit('block', { m });
           if (s.out !== 'miss') M.ont[s.ti]--;
-          /* most blocks bounce back, some spin off wide and carry on */
-          const on = R() < 0.4,
+          /* most blocks bounce back, some spin off wide and carry on; near goal, often behind for a corner */
+          const near = Math.abs(m.x - ownGX(m.ti)) < 18,
+            on = R() < (near ? 0.55 : 0.4),
             a =
               Math.atan2(b.vy, b.vx) + (on ? (R() < 0.5 ? -1 : 1) * rnd(0.5, 1.1) : Math.PI + rnd(-1.2, 1.2)),
             v = hyp(b.vx, b.vy) * (on ? rnd(0.35, 0.6) : rnd(0.2, 0.4));
@@ -168,7 +169,7 @@ function ballStep() {
         evid(k, 'cat', 1);
       }
       const pace = hyp(b.vx, b.vy),
-        out = s.tip && R() < 0.6;
+        out = (s.tip && R() < 0.6) || R() < 0.22;
       if (out || s.tip || R() < 0.15 + clamp((pace - 16) / 40, 0, 0.3) + (k.p.gk < 50 ? 0.08 : 0)) {
         if (out) {
           /* round the post or over the bar: it carries on over the line */
@@ -321,17 +322,23 @@ function contests() {
   }
   if (b.shot) return;
   const sp = hyp(b.vx, b.vy);
-  const cs = M.ms
-    .filter(
-      m =>
-        m.stun <= 0 &&
-        d2(m, b) < (has(m.p, 'aerial') && b.h > 0.9 ? 1.5 : 1.15) &&
-        b.h <
-          ((b.cross && b.last && b.last.ti === m.ti) || m.gk ? 2.3 : 1.3) + (has(m.p, 'aerial') ? 0.35 : 0) &&
-        !(m === b.last && M.t - b.lastT < 0.35) &&
-        (m.kid !== b.kid || sp < 4)
-    )
-    .sort((a, c) => d2(a, b) - d2(c, b));
+  /* a high cross: everyone under it jumps; height, strength, Aerial threat and timing decide who gets there */
+  const air = b.cross && b.h > 0.9 && b.h < 2.8 ? aerialDuel(b) : null;
+  if (air === false) return;
+  const cs = air
+    ? [air]
+    : M.ms
+        .filter(
+          m =>
+            m.stun <= 0 &&
+            d2(m, b) < (has(m.p, 'aerial') && b.h > 0.9 ? 1.5 : 1.15) &&
+            b.h <
+              ((b.cross && b.last && b.last.ti === m.ti) || m.gk ? 2.3 : 1.3) +
+                (has(m.p, 'aerial') ? 0.35 : 0) &&
+            !(m === b.last && M.t - b.lastT < 0.35) &&
+            (m.kid !== b.kid || sp < 4)
+        )
+        .sort((a, c) => d2(a, b) - d2(c, b));
   for (const m of cs) {
     m.kid = b.kid;
     const mine = b.last && b.last.ti === m.ti;
@@ -342,6 +349,7 @@ function contests() {
     p -= Math.max(0, sp - 15) / 40 + (b.h > 0.5 && !m.gk ? 0.15 : 0);
     if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 16) p = 0.95;
     if (b.h > 0.9 && has(m.p, 'aerial')) p += 0.2;
+    if (m === air) p = mine ? 0.9 : 0.96;
     if (R() < p) {
       if (mine && b.off && b.offKid === b.kid && b.off.includes(m)) {
         offside(m);
@@ -429,4 +437,34 @@ function contests() {
       return;
     }
   }
+}
+
+/* who wins a high ball: returns the winner, null if nobody is under it, false while players are still arriving */
+function aerialDuel(b) {
+  let best = null,
+    bs = -9,
+    n = 0;
+  for (const m of M.ms) {
+    if (m.stun > 0 || (m === b.last && M.t - b.lastT < 0.35) || (m.kid === b.kid && m !== b.last)) continue;
+    const tall = m.p.tall ? 1 : 0,
+      ae = has(m.p, 'aerial') ? 1 : 0,
+      reach = m.gk ? 2 : 1.7 + 0.2 * tall + 0.3 * ae,
+      top = m.gk ? 2.7 : 2.05 + 0.25 * tall + 0.3 * ae,
+      d = d2(m, b);
+    if (d > reach || b.h > top) continue;
+    n++;
+    let s = 0.3 * tall + m.p.str / 220 + 0.35 * ae + R() * 0.8 - d * 0.35;
+    /* the attacker runs onto it; the defender has to read it */
+    if (b.last && b.last.ti === m.ti) s += 0.22;
+    /* a keeper in his own six-yard area comes for it, a good one more often */
+    if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 8) s += 0.25 + m.p.gk / 200;
+    if (s > bs) {
+      bs = s;
+      best = m;
+    }
+  }
+  if (!best) return null;
+  for (const m of M.ms) if (d2(m, b) < 2.2) m.kid = b.kid;
+  if (n > 1) emit('aerial', { m: best, n });
+  return best;
 }

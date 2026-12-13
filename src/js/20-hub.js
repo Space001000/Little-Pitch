@@ -194,6 +194,12 @@ const SP_ROLES = [
   ['cross', 'Free kicks out wide'],
   ['corner', 'Corners']
 ];
+const CRN_MODES = [
+  ['auto', 'Taker decides'],
+  ['near', 'Near post'],
+  ['far', 'Far post'],
+  ['short', 'Short corner']
+];
 const FK_MODES = [
   ['auto', 'Taker decides'],
   ['shoot', 'Shoot'],
@@ -211,7 +217,8 @@ function setPiecesHTML() {
         )
         .join('')}</select>`;
   return `<h3>Set pieces</h3><div class="spk">${SP_ROLES.map(([k, n]) => `<label><span>${n}</span>${sel(k)}</label>`).join('')}</div>
- <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="seg">${FK_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:110px" data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>`;
+ <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="seg">${FK_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:110px" data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>
+ <div class="rowl" style="margin-top:10px"><span>Corner routine</span></div><div class="seg">${CRN_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:100px" data-crn="${k}" aria-pressed="${(sp.crn || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>`;
 }
 function renderLeague() {
   const rows = table();
@@ -265,6 +272,10 @@ function tacticClick(e) {
   }
   if (b.dataset.m) {
     T.tactic.ment = +b.dataset.m;
+    return true;
+  }
+  if (b.dataset.crn) {
+    (T.sp = T.sp || {}).crn = b.dataset.crn;
     return true;
   }
   if (b.dataset.fkm) {

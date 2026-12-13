@@ -63,7 +63,8 @@ A middle ground: about five numbers to watch, real trade-offs, no ticket prices 
 - Morale and form across matches, injuries, suspensions from cards.
 
 ## Smaller items 💭
-- 📋 Set-piece goals: only ~8% of goals come from set pieces (real football ~25–30%). Crosses that find a head, near- and far-post runs at corners.
+- ✅ Set pieces in the box: corner routine (near post, far post, short), box runs while a cross is in the air, aerial duels (height, strength, Aerial threat, keepers coming for it).
+- 💭 Still few corners (~1 a match): the ball rarely gets near the byline. About 30% of corners lead to a shot, which is realistic.
 - 💭 Built-up attacks: most goals come from mistakes punished within seconds. Revisit only if it still feels stale after playing.
 - Keeper stat split: reflexes, reach (with height), handling, distribution.
 - A Counter play style (sits deep, breaks fast).

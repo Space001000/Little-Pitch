@@ -99,6 +99,11 @@ function cornerShape() {
       back++;
     }
   }
+  const T = M.teams[ti];
+  if (T.sp && T.sp.crn === 'short' && R_.taker) {
+    const sh = att.find(m => m.sl[2] === 'MF' && m !== R_.edge);
+    if (sh) pos.set(sh, [R_.taker.x - dr * 7, R_.taker.y + (R_.taker.y < PH / 2 ? 5 : -5)]);
+  }
   const inside = att.filter(m => pos.get(m) && Math.abs(pos.get(m)[0] - gx) < 14);
   const def = M.ms.filter(m => m.ti !== ti && !m.gk).sort((a, c) => c.p.tac + c.p.sta - (a.p.tac + a.p.sta));
   const outlet = def.filter(m => m.sl[2] === 'FW')[0];
@@ -249,7 +254,28 @@ function throwBall(m) {
 function cornerKick(m) {
   const ti = m.ti,
     gx = oppGX(ti),
-    dr = dir(ti);
+    dr = dir(ti),
+    T = M.teams[ti],
+    near = m.y < PH / 2 ? -1 : 1;
+  /* the manager's routine, or the taker's own choice */
+  let mode = (T.sp && T.sp.crn) || 'auto';
+  if (mode === 'auto') mode = R() < 0.1 ? 'short' : R() < 0.45 ? 'near' : 'far';
+  if (mode === 'short' && M.ms.some(t => t.ti === ti && t !== m && d2(t, m) < 14)) {
+    decide(m);
+    return;
+  }
+  if (mode === 'near' || mode === 'far') {
+    const px = gx - dr * (mode === 'near' ? rnd(3, 6) : rnd(5, 9)),
+      py = PH / 2 + near * (mode === 'near' ? rnd(1.5, 4.5) : -rnd(1, 5));
+    m.setKick = true;
+    kick(m, px, py, null, 'cross');
+    if (M.lastCross) M.lastCross.set = true;
+    if (chat())
+      say(
+        mode === 'near' ? `${m.p.name} drives it to the near post…` : `${m.p.name} floats it to the far post…`
+      );
+    return;
+  }
   /* aim for the tallest or best finisher, with a bit of luck; scores are drawn once, so the pick is the same in every browser */
   let tg = null,
     best = -Infinity;

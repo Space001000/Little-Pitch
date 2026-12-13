@@ -63,11 +63,15 @@ function firstTimeClear(m) {
   const b = M.ball,
     opp = nearOpp(m),
     pr = opp ? d2(opp, m) : 9;
-  if (m.gk || fx(m.x, m.ti) > 28 || (b.h < 0.6 && pr > 4)) return false;
+  if (m.gk || fx(m.x, m.ti) > 28) return false;
+  /* a low cross cut out near the goal line is often only turned behind */
+  const stretch = b.cross && b.h <= 0.9 && fx(m.x, m.ti) < 12 && R() < 0.3;
+  if (!stretch && b.h < 0.6 && pr > 4) return false;
   /* a high cross is headed away, not brought down */
   const hiCross = b.cross && b.h > 0.9;
   if (
     !hiCross &&
+    !stretch &&
     R() >
       0.25 +
         0.45 * (1 - m.p.ps.cmp) +
@@ -76,8 +80,9 @@ function firstTimeClear(m) {
   )
     return false;
   /* a contested header under a cross often just glances off behind: corner */
-  if (b.h > 0.6 && R() < (pr < 3.5 ? 0.45 : b.cross ? 0.15 : 0)) {
+  if (stretch || (b.h > 0.6 && R() < (pr < 3.5 ? 0.45 : b.cross ? (fx(m.x, m.ti) < 14 ? 0.35 : 0.15) : 0))) {
     emit('decide', { m, ch: { k: 'pass', kind: 'clear' } });
+    emit('behind', { m });
     const gy = b.y < PH / 2 ? -1 : 1;
     b.owner = null;
     b.last = m;
@@ -236,7 +241,7 @@ function decide(m) {
     cnt = onCounter(ti) ? 1 : 0;
   /* unfamiliar plan or poor passer = fuzzier judgement, but never random */
   const nz =
-      (0.05 + 0.22 * (1 - f) + (1 - m.p.pas / 100) * 0.12) * (1 - 0.3 * (M.lead[ti] || 0)) +
+      (0.05 + 0.13 * (1 - f) + (1 - m.p.pas / 100) * 0.12) * (1 - 0.3 * (M.lead[ti] || 0)) +
       (M.wob && M.wob[ti] > M.t ? 0.08 : 0) +
       (1 - m.p.ps.cmp) * (press < 2 ? 0.08 : 0),
     noise = () => 1 + rnd(-1, 1) * nz * 0.5,

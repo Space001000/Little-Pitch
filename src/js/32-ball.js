@@ -97,7 +97,10 @@ function kick(m, tx, ty, recv, kind, va) {
   b.last = m;
   b.lastT = M.t;
   b.recv = recv;
-  b.land = kind === 'long' || kind === 'clear' ? { x: tx, y: ty, ti: m.ti } : null;
+  b.land =
+    kind === 'long' || kind === 'clear' || kind === 'cross'
+      ? { x: tx, y: ty, ti: m.ti, cross: kind === 'cross', ny: m.y < PH / 2 ? -1 : 1 }
+      : null;
   b.kid++;
   if (M.hands === m) M.hands = null;
   /* a cross hit with a full-back right in front of him is often blocked, and off the defender behind it goes */

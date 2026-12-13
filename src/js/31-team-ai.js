@@ -431,8 +431,18 @@ function think() {
           }
         }
     }
+    const box =
+      !own && b.land && b.land.cross && !b.shot && !M.rs && !M.dead && b.h > 0.3
+        ? boxRuns(ti, team, ch, second)
+        : null;
     for (const m of team) {
       if (m === own) continue;
+      if (box && box.has(m)) {
+        [m.tx, m.ty] = box.get(m);
+        m.spd = 1;
+        m.rt = Math.min(m.rt, 0.2);
+        continue;
+      }
       if (m === second) {
         m.tx = sx;
         m.ty = sy;
@@ -589,3 +599,52 @@ function move(m) {
   if (Math.abs(m.vx) > 0.4) m.face = Math.sign(m.vx);
 }
 /* ball physics: grass friction, air drag, bounces, spin */
+
+/* a cross in the air: attackers go for the near post, the landing spot, the far post and the penalty spot;
+   defenders get between them and the goal. Spots are handed out nearest first, so runs spread out */
+function boxRuns(ti, team, ch, second) {
+  const L = M.ball.land,
+    att = L.ti === ti,
+    gx = oppGX(L.ti),
+    dr = dir(L.ti),
+    ny = L.ny,
+    out = new Map();
+  const pool = team.filter(
+    m =>
+      !m.gk &&
+      !ch.has(m) &&
+      m !== second &&
+      m.stun <= 0 &&
+      Math.abs(m.x - gx) < 26 &&
+      Math.abs(m.y - PH / 2) < 24
+  );
+  const spots = att
+    ? [
+        [L.x, L.y],
+        [gx - dr * 4.5, PH / 2 + ny * 2.5],
+        [gx - dr * 6.5, PH / 2 - ny * 3.5],
+        [gx - dr * 11, PH / 2],
+        [gx - dr * 17, PH / 2 - ny * 4]
+      ]
+    : [
+        [L.x - dr * 1.2, L.y],
+        [gx - dr * 3.5, PH / 2 + ny * 2.5],
+        [gx - dr * 5.5, PH / 2 - ny * 3],
+        [gx - dr * 9, PH / 2],
+        [gx - dr * 13, PH / 2 + ny * 3]
+      ];
+  for (const [x, y] of spots) {
+    let best = null,
+      bd = 22;
+    for (const m of pool) {
+      if (out.has(m)) continue;
+      const d = hyp(m.x - x, m.y - y) - (att && m.p.tall ? 2 : 0) - (att && has(m.p, 'aerial') ? 3 : 0);
+      if (d < bd) {
+        bd = d;
+        best = m;
+      }
+    }
+    if (best) out.set(best, [clamp(x, 1, PW - 1), clamp(y, 1, PH - 1)]);
+  }
+  return out;
+}

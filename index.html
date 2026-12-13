@@ -1638,7 +1638,7 @@ function roundRobin(n) {
 const blankRow = () => ({ p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
 function newGame() {
   NAMES_USED.clear();
-  const lv = [46, ...shuffle([42, 45, 48, 50, 52, 54, 57])];
+  const lv = [50, ...shuffle([44, 46, 48, 50, 52, 54, 56])];
   const teams = CLUBS.map((c, i) => {
     const sty = pick(Object.keys(STYLES));
     const T = {
@@ -1651,7 +1651,7 @@ function newGame() {
     };
     if (i === 0) {
       T.tactic = { form: '4-4-2', style: 'short', ment: 1 };
-      T.fam = { short: 15, direct: 15, wing: 15, shoot: 15 };
+      T.fam = { short: 50, direct: 30, wing: 30, shoot: 30 };
     } else T.fam[sty] = Math.round(35 + lv[i] * 0.6);
     autoPick(T);
     return T;
@@ -2293,6 +2293,12 @@ const SP_ROLES = [
   ['cross', 'Free kicks out wide'],
   ['corner', 'Corners']
 ];
+const CRN_MODES = [
+  ['auto', 'Taker decides'],
+  ['near', 'Near post'],
+  ['far', 'Far post'],
+  ['short', 'Short corner']
+];
 const FK_MODES = [
   ['auto', 'Taker decides'],
   ['shoot', 'Shoot'],
@@ -2310,7 +2316,8 @@ function setPiecesHTML() {
         )
         .join('')}</select>`;
   return `<h3>Set pieces</h3><div class="spk">${SP_ROLES.map(([k, n]) => `<label><span>${n}</span>${sel(k)}</label>`).join('')}</div>
- <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="seg">${FK_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:110px" data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>`;
+ <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="seg">${FK_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:110px" data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>
+ <div class="rowl" style="margin-top:10px"><span>Corner routine</span></div><div class="seg">${CRN_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:100px" data-crn="${k}" aria-pressed="${(sp.crn || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>`;
 }
 function renderLeague() {
   const rows = table();
@@ -2364,6 +2371,10 @@ function tacticClick(e) {
   }
   if (b.dataset.m) {
     T.tactic.ment = +b.dataset.m;
+    return true;
+  }
+  if (b.dataset.crn) {
+    (T.sp = T.sp || {}).crn = b.dataset.crn;
     return true;
   }
   if (b.dataset.fkm) {
@@ -3114,8 +3125,18 @@ function think() {
           }
         }
     }
+    const box =
+      !own && b.land && b.land.cross && !b.shot && !M.rs && !M.dead && b.h > 0.3
+        ? boxRuns(ti, team, ch, second)
+        : null;
     for (const m of team) {
       if (m === own) continue;
+      if (box && box.has(m)) {
+        [m.tx, m.ty] = box.get(m);
+        m.spd = 1;
+        m.rt = Math.min(m.rt, 0.2);
+        continue;
+      }
       if (m === second) {
         m.tx = sx;
         m.ty = sy;
@@ -3273,6 +3294,55 @@ function move(m) {
 }
 /* ball physics: grass friction, air drag, bounces, spin */
 
+/* a cross in the air: attackers go for the near post, the landing spot, the far post and the penalty spot;
+   defenders get between them and the goal. Spots are handed out nearest first, so runs spread out */
+function boxRuns(ti, team, ch, second) {
+  const L = M.ball.land,
+    att = L.ti === ti,
+    gx = oppGX(L.ti),
+    dr = dir(L.ti),
+    ny = L.ny,
+    out = new Map();
+  const pool = team.filter(
+    m =>
+      !m.gk &&
+      !ch.has(m) &&
+      m !== second &&
+      m.stun <= 0 &&
+      Math.abs(m.x - gx) < 26 &&
+      Math.abs(m.y - PH / 2) < 24
+  );
+  const spots = att
+    ? [
+        [L.x, L.y],
+        [gx - dr * 4.5, PH / 2 + ny * 2.5],
+        [gx - dr * 6.5, PH / 2 - ny * 3.5],
+        [gx - dr * 11, PH / 2],
+        [gx - dr * 17, PH / 2 - ny * 4]
+      ]
+    : [
+        [L.x - dr * 1.2, L.y],
+        [gx - dr * 3.5, PH / 2 + ny * 2.5],
+        [gx - dr * 5.5, PH / 2 - ny * 3],
+        [gx - dr * 9, PH / 2],
+        [gx - dr * 13, PH / 2 + ny * 3]
+      ];
+  for (const [x, y] of spots) {
+    let best = null,
+      bd = 22;
+    for (const m of pool) {
+      if (out.has(m)) continue;
+      const d = hyp(m.x - x, m.y - y) - (att && m.p.tall ? 2 : 0) - (att && has(m.p, 'aerial') ? 3 : 0);
+      if (d < bd) {
+        bd = d;
+        best = m;
+      }
+    }
+    if (best) out.set(best, [clamp(x, 1, PW - 1), clamp(y, 1, PH - 1)]);
+  }
+  return out;
+}
+
 /* ===== 32-ball.js ===== */
 const GF = 4.2,
   KG = 0.005,
@@ -3373,7 +3443,10 @@ function kick(m, tx, ty, recv, kind, va) {
   b.last = m;
   b.lastT = M.t;
   b.recv = recv;
-  b.land = kind === 'long' || kind === 'clear' ? { x: tx, y: ty, ti: m.ti } : null;
+  b.land =
+    kind === 'long' || kind === 'clear' || kind === 'cross'
+      ? { x: tx, y: ty, ti: m.ti, cross: kind === 'cross', ny: m.y < PH / 2 ? -1 : 1 }
+      : null;
   b.kid++;
   if (M.hands === m) M.hands = null;
   /* a cross hit with a full-back right in front of him is often blocked, and off the defender behind it goes */
@@ -3450,7 +3523,7 @@ function shoot(m) {
       D * 0.075 +
       Math.max(0, D - 20) * 0.15 * (has(m.p, 'rocket') ? 0.35 : 1) +
       (press < 2 ? 0.9 : 0) * (1.3 - 0.6 * m.p.ps.cmp) +
-      (m.head ? (has(m.p, 'aerial') ? 0.3 : 0.8) : 0) +
+      (m.head ? (has(m.p, 'aerial') ? 0.2 : 0.55) : 0) +
       (m.fit < 45 ? 0.6 : 0)) *
     (has(m.p, 'poacher') && D < 12 ? 0.65 : 1) *
     (has(m.p, 'nervy') && D < 14 ? 1.45 : 1) *
@@ -3683,11 +3756,15 @@ function firstTimeClear(m) {
   const b = M.ball,
     opp = nearOpp(m),
     pr = opp ? d2(opp, m) : 9;
-  if (m.gk || fx(m.x, m.ti) > 28 || (b.h < 0.6 && pr > 4)) return false;
+  if (m.gk || fx(m.x, m.ti) > 28) return false;
+  /* a low cross cut out near the goal line is often only turned behind */
+  const stretch = b.cross && b.h <= 0.9 && fx(m.x, m.ti) < 12 && R() < 0.3;
+  if (!stretch && b.h < 0.6 && pr > 4) return false;
   /* a high cross is headed away, not brought down */
   const hiCross = b.cross && b.h > 0.9;
   if (
     !hiCross &&
+    !stretch &&
     R() >
       0.25 +
         0.45 * (1 - m.p.ps.cmp) +
@@ -3696,8 +3773,9 @@ function firstTimeClear(m) {
   )
     return false;
   /* a contested header under a cross often just glances off behind: corner */
-  if (b.h > 0.6 && R() < (pr < 3.5 ? 0.45 : b.cross ? 0.15 : 0)) {
+  if (stretch || (b.h > 0.6 && R() < (pr < 3.5 ? 0.45 : b.cross ? (fx(m.x, m.ti) < 14 ? 0.35 : 0.15) : 0))) {
     emit('decide', { m, ch: { k: 'pass', kind: 'clear' } });
+    emit('behind', { m });
     const gy = b.y < PH / 2 ? -1 : 1;
     b.owner = null;
     b.last = m;
@@ -3856,7 +3934,7 @@ function decide(m) {
     cnt = onCounter(ti) ? 1 : 0;
   /* unfamiliar plan or poor passer = fuzzier judgement, but never random */
   const nz =
-      (0.05 + 0.22 * (1 - f) + (1 - m.p.pas / 100) * 0.12) * (1 - 0.3 * (M.lead[ti] || 0)) +
+      (0.05 + 0.13 * (1 - f) + (1 - m.p.pas / 100) * 0.12) * (1 - 0.3 * (M.lead[ti] || 0)) +
       (M.wob && M.wob[ti] > M.t ? 0.08 : 0) +
       (1 - m.p.ps.cmp) * (press < 2 ? 0.08 : 0),
     noise = () => 1 + rnd(-1, 1) * nz * 0.5,
@@ -4686,8 +4764,9 @@ function ballStep() {
           b.shot = null;
           emit('block', { m });
           if (s.out !== 'miss') M.ont[s.ti]--;
-          /* most blocks bounce back, some spin off wide and carry on */
-          const on = R() < 0.4,
+          /* most blocks bounce back, some spin off wide and carry on; near goal, often behind for a corner */
+          const near = Math.abs(m.x - ownGX(m.ti)) < 18,
+            on = R() < (near ? 0.55 : 0.4),
             a =
               Math.atan2(b.vy, b.vx) + (on ? (R() < 0.5 ? -1 : 1) * rnd(0.5, 1.1) : Math.PI + rnd(-1.2, 1.2)),
             v = hyp(b.vx, b.vy) * (on ? rnd(0.35, 0.6) : rnd(0.2, 0.4));
@@ -4714,7 +4793,7 @@ function ballStep() {
         evid(k, 'cat', 1);
       }
       const pace = hyp(b.vx, b.vy),
-        out = s.tip && R() < 0.6;
+        out = (s.tip && R() < 0.6) || R() < 0.22;
       if (out || s.tip || R() < 0.15 + clamp((pace - 16) / 40, 0, 0.3) + (k.p.gk < 50 ? 0.08 : 0)) {
         if (out) {
           /* round the post or over the bar: it carries on over the line */
@@ -4867,17 +4946,23 @@ function contests() {
   }
   if (b.shot) return;
   const sp = hyp(b.vx, b.vy);
-  const cs = M.ms
-    .filter(
-      m =>
-        m.stun <= 0 &&
-        d2(m, b) < (has(m.p, 'aerial') && b.h > 0.9 ? 1.5 : 1.15) &&
-        b.h <
-          ((b.cross && b.last && b.last.ti === m.ti) || m.gk ? 2.3 : 1.3) + (has(m.p, 'aerial') ? 0.35 : 0) &&
-        !(m === b.last && M.t - b.lastT < 0.35) &&
-        (m.kid !== b.kid || sp < 4)
-    )
-    .sort((a, c) => d2(a, b) - d2(c, b));
+  /* a high cross: everyone under it jumps; height, strength, Aerial threat and timing decide who gets there */
+  const air = b.cross && b.h > 0.9 && b.h < 2.8 ? aerialDuel(b) : null;
+  if (air === false) return;
+  const cs = air
+    ? [air]
+    : M.ms
+        .filter(
+          m =>
+            m.stun <= 0 &&
+            d2(m, b) < (has(m.p, 'aerial') && b.h > 0.9 ? 1.5 : 1.15) &&
+            b.h <
+              ((b.cross && b.last && b.last.ti === m.ti) || m.gk ? 2.3 : 1.3) +
+                (has(m.p, 'aerial') ? 0.35 : 0) &&
+            !(m === b.last && M.t - b.lastT < 0.35) &&
+            (m.kid !== b.kid || sp < 4)
+        )
+        .sort((a, c) => d2(a, b) - d2(c, b));
   for (const m of cs) {
     m.kid = b.kid;
     const mine = b.last && b.last.ti === m.ti;
@@ -4888,6 +4973,7 @@ function contests() {
     p -= Math.max(0, sp - 15) / 40 + (b.h > 0.5 && !m.gk ? 0.15 : 0);
     if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 16) p = 0.95;
     if (b.h > 0.9 && has(m.p, 'aerial')) p += 0.2;
+    if (m === air) p = mine ? 0.9 : 0.96;
     if (R() < p) {
       if (mine && b.off && b.offKid === b.kid && b.off.includes(m)) {
         offside(m);
@@ -4975,6 +5061,36 @@ function contests() {
       return;
     }
   }
+}
+
+/* who wins a high ball: returns the winner, null if nobody is under it, false while players are still arriving */
+function aerialDuel(b) {
+  let best = null,
+    bs = -9,
+    n = 0;
+  for (const m of M.ms) {
+    if (m.stun > 0 || (m === b.last && M.t - b.lastT < 0.35) || (m.kid === b.kid && m !== b.last)) continue;
+    const tall = m.p.tall ? 1 : 0,
+      ae = has(m.p, 'aerial') ? 1 : 0,
+      reach = m.gk ? 2 : 1.7 + 0.2 * tall + 0.3 * ae,
+      top = m.gk ? 2.7 : 2.05 + 0.25 * tall + 0.3 * ae,
+      d = d2(m, b);
+    if (d > reach || b.h > top) continue;
+    n++;
+    let s = 0.3 * tall + m.p.str / 220 + 0.35 * ae + R() * 0.8 - d * 0.35;
+    /* the attacker runs onto it; the defender has to read it */
+    if (b.last && b.last.ti === m.ti) s += 0.22;
+    /* a keeper in his own six-yard area comes for it, a good one more often */
+    if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 8) s += 0.25 + m.p.gk / 200;
+    if (s > bs) {
+      bs = s;
+      best = m;
+    }
+  }
+  if (!best) return null;
+  for (const m of M.ms) if (d2(m, b) < 2.2) m.kid = b.kid;
+  if (n > 1) emit('aerial', { m: best, n });
+  return best;
 }
 
 /* ===== 35a-duels.js ===== */
@@ -5381,6 +5497,11 @@ function cornerShape() {
       back++;
     }
   }
+  const T = M.teams[ti];
+  if (T.sp && T.sp.crn === 'short' && R_.taker) {
+    const sh = att.find(m => m.sl[2] === 'MF' && m !== R_.edge);
+    if (sh) pos.set(sh, [R_.taker.x - dr * 7, R_.taker.y + (R_.taker.y < PH / 2 ? 5 : -5)]);
+  }
   const inside = att.filter(m => pos.get(m) && Math.abs(pos.get(m)[0] - gx) < 14);
   const def = M.ms.filter(m => m.ti !== ti && !m.gk).sort((a, c) => c.p.tac + c.p.sta - (a.p.tac + a.p.sta));
   const outlet = def.filter(m => m.sl[2] === 'FW')[0];
@@ -5531,7 +5652,28 @@ function throwBall(m) {
 function cornerKick(m) {
   const ti = m.ti,
     gx = oppGX(ti),
-    dr = dir(ti);
+    dr = dir(ti),
+    T = M.teams[ti],
+    near = m.y < PH / 2 ? -1 : 1;
+  /* the manager's routine, or the taker's own choice */
+  let mode = (T.sp && T.sp.crn) || 'auto';
+  if (mode === 'auto') mode = R() < 0.1 ? 'short' : R() < 0.45 ? 'near' : 'far';
+  if (mode === 'short' && M.ms.some(t => t.ti === ti && t !== m && d2(t, m) < 14)) {
+    decide(m);
+    return;
+  }
+  if (mode === 'near' || mode === 'far') {
+    const px = gx - dr * (mode === 'near' ? rnd(3, 6) : rnd(5, 9)),
+      py = PH / 2 + near * (mode === 'near' ? rnd(1.5, 4.5) : -rnd(1, 5));
+    m.setKick = true;
+    kick(m, px, py, null, 'cross');
+    if (M.lastCross) M.lastCross.set = true;
+    if (chat())
+      say(
+        mode === 'near' ? `${m.p.name} drives it to the near post…` : `${m.p.name} floats it to the far post…`
+      );
+    return;
+  }
   /* aim for the tallest or best finisher, with a bit of luck; scores are drawn once, so the pick is the same in every browser */
   let tg = null,
     best = -Infinity;
