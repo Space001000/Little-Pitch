@@ -232,9 +232,16 @@ function offBall(m, poss) {
     if (m.mark) {
       const q = m.mark,
         d = hyp(gx - q.x, gy - q.y) || 1,
-        tight = 1.5 + (1 - m.p.aw) * 2.5 + (has(m.p, 'watch') ? 2.5 : 0);
-      m.tx = (q.x + ((gx - q.x) / d) * tight + (b.x - q.x) * 0.12) * 0.8 + ax * 0.2;
-      m.ty = (q.y + ((gy - q.y) / d) * tight + (b.y - q.y) * 0.12) * 0.8 + ay * 0.2;
+        dBall = hyp(q.x - b.x, q.y - b.y);
+      /* tight near the ball and near our goal; further away he drops off his man and covers the space inside.
+         The ball being played to his man brings him back in close */
+      const near = b.recv === q ? 0 : clamp((dBall - 9) * 0.28, 0, 6) + clamp((d - 24) * 0.08, 0, 3),
+        tight = 1.8 + near + (1 - m.p.aw) * 1.5 + (has(m.p, 'watch') ? 2.5 : 0),
+        zone = b.recv === q ? 0.1 : clamp((dBall - 12) / 30, 0.2, 0.55);
+      const mx = q.x + ((gx - q.x) / d) * tight + (b.x - q.x) * 0.12,
+        my = q.y + ((gy - q.y) / d) * tight + (b.y - q.y) * 0.18;
+      m.tx = mx * (1 - zone) + ax * zone;
+      m.ty = my * (1 - zone) + ay * zone;
       if (r === 'DF' && !beaten) {
         const lo = M.line[m.ti] - 1 - (1 - m.p.aw) * 4;
         if (fx(m.tx, m.ti) < lo) m.tx = m.ti ? PW - lo : lo;
