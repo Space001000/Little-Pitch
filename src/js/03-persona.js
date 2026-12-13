@@ -186,7 +186,13 @@ const CELE = [
   ['wheel', 'cartwheel'],
   ['plane', 'aeroplane run'],
   ['sky', 'point to the sky'],
-  ['flex', 'flex for the crowd']
+  ['flex', 'flex for the crowd'],
+  ['hero', 'superhero pose'],
+  ['ear', 'hand cupped to the ear'],
+  ['robot', 'robot dance'],
+  ['bow', 'bow to the crowd'],
+  ['dive', 'belly-slide dive'],
+  ['pump', 'quiet fist pump']
 ];
 const SUPER = [
   'always ties his laces twice before a corner',
@@ -267,7 +273,7 @@ function persona(p) {
       p.tr.push({ id: fl[j][0], ev: 0 });
     }
   }
-  p.cele = pick(CELE)[0];
+  p.cele = pickCele(p);
   p.sup = R() < 0.5 ? pick(SUPER) : null;
   p.form = 0;
   p.hl = p.hl || { bang: 0, head: 0, tip: 0, big: 0 };

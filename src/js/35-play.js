@@ -9,7 +9,14 @@ function goal(s) {
       k.stun = 1.2;
     }
   }
-  M.scorers.push({ ti: s.ti, name: s.og ? `${s.og.p.name} (og)` : s.m.p.name, c: clock() });
+  M.scorers.push({
+    ti: s.ti,
+    name: s.og ? `${s.og.p.name} (og)` : s.m.p.name,
+    c: clock(),
+    p: s.og ? null : s.m.p,
+    pid: s.og ? null : s.m.p.id,
+    ...goalScore({ ...s, ti: s.ti })
+  });
   M.ball.shot = null;
   {
     const b = M.ball;
@@ -35,9 +42,19 @@ function goal(s) {
     true
   );
   M.banner = { t: 3.2, col: M.teams[s.ti].col, txt: 'GOAL!' };
+  moodGoal(s.ti);
   M.cele = { ti: s.ti, m: s.m, k: s.k, cx: s.ti ? 6 : PW - 6, cy: s.m.y < PH / 2 ? 6 : PH - 6 };
   M.cele.t = 0;
-  M.cele.kind = s.m.p.cele;
+  /* his trademark, mostly; a scrappy goal when the game is won may only get a fist pump.
+     A big goal (a banger, a moment of magic, an equaliser or winner late on) gets a pile-on */
+  {
+    const D = s.D || 20,
+      diff = M.score[s.ti] - M.score[1 - s.ti],
+      late = M.half === 2 && M.t * MPS > 70,
+      big = D > 22 || s.spark || s.fk || (late && (diff === 0 || diff === 1));
+    M.cele.kind = !big && D < 10 && diff >= 3 && R() < 0.5 ? 'pump' : s.m.p.cele || 'slide';
+    M.cele.pile = M.cele.kind !== 'pump' && (big ? R() < 0.85 : R() < 0.3);
+  }
   {
     const p = s.m.p,
       D = s.D || 20;
@@ -65,8 +82,13 @@ function goal(s) {
     if (M.lastCross && M.t - M.lastCross.t < 4 && M.lastCross.m.ti === s.ti && M.lastCross.m !== s.m)
       evid(M.lastCross.m, 'crosser', 1.5);
     if (s.m.cutT != null && M.t - s.m.cutT < 4) evid(s.m, 'inside', 1.5);
-    const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
-    M.celeSay = p.goals > 1 ? `${p.name} with his trademark ${cn}!` : `${p.name} celebrates with a ${cn}!`;
+    const cn = (CELE.find(c => c[0] === M.cele.kind) || CELE[0])[1];
+    M.celeSay =
+      M.cele.kind !== p.cele
+        ? `${p.name} keeps it low-key: a ${cn}.`
+        : p.goals > 1
+          ? `${p.name} with his trademark ${cn}!`
+          : `${p.name} celebrates with a ${cn}!`;
     const ct = 1 - s.ti,
       defs = M.ms.filter(q => q.ti === ct && !q.gk);
     for (const q of defs)

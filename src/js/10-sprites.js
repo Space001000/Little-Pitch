@@ -123,6 +123,55 @@ function sprite(p, kit, fr) {
     set(tx - 1, y0 + 9, HAND);
     rect(tx + tw, y0 + 7, 3, 1, SH);
     set(tx + tw + 3, y0 + 7, HAND);
+  } else if (fr === 'xh') {
+    /* superhero: fists on hips, elbows out */
+    rect(tx - 2, y0 + 7, 2, 1, SH);
+    set(tx - 2, y0 + 8, SH);
+    set(tx - 1, y0 + 9, HAND);
+    rect(tx + tw, y0 + 7, 2, 1, SH);
+    set(tx + tw + 1, y0 + 8, SH);
+    set(tx + tw, y0 + 9, HAND);
+  } else if (fr === 'xe') {
+    /* a hand cupped to the ear (or waving by the head) */
+    rect(tx - 1, y0 + 7, 1, 2, SHd);
+    set(tx - 1, y0 + 9, HAND);
+    rect(tx + tw, y0 + 4, 1, 3, SH);
+    set(tx + tw, y0 + 3, HAND);
+  } else if (fr === 'xs') {
+    /* finger to the lips */
+    rect(tx - 1, y0 + 7, 1, 2, SHd);
+    set(tx - 1, y0 + 9, HAND);
+    rect(tx + tw, y0 + 6, 1, 2, SH);
+    set(tx + tw - 1, y0 + 5, SH);
+    set(8, y0 + 4, HAND);
+  } else if (fr === 'xf') {
+    /* flexing both biceps */
+    rect(tx - 2, y0 + 7, 2, 1, SH);
+    rect(tx - 2, y0 + 5, 1, 2, SH);
+    set(tx - 2, y0 + 4, HAND);
+    rect(tx + tw, y0 + 7, 2, 1, SH);
+    rect(tx + tw + 1, y0 + 5, 1, 2, SH);
+    set(tx + tw + 1, y0 + 4, HAND);
+  } else if (fr === 'xa') {
+    /* arms out wide */
+    rect(tx - 3, y0 + 7, 3, 1, SH);
+    set(tx - 4, y0 + 7, HAND);
+    rect(tx + tw, y0 + 7, 3, 1, SH);
+    set(tx + tw + 3, y0 + 7, HAND);
+  } else if (fr === 'xr0' || fr === 'xr1') {
+    /* the robot: stiff arms, one up, one out */
+    const up = fr === 'xr0';
+    if (up) {
+      rect(tx - 1, y0 + 4, 1, 3, SH);
+      set(tx - 1, y0 + 3, HAND);
+      rect(tx + tw, y0 + 7, 3, 1, SH);
+      set(tx + tw + 3, y0 + 7, HAND);
+    } else {
+      rect(tx - 3, y0 + 7, 3, 1, SH);
+      set(tx - 4, y0 + 7, HAND);
+      rect(tx + tw, y0 + 4, 1, 3, SH);
+      set(tx + tw, y0 + 3, HAND);
+    }
   } else if (cheer) {
     const u = fr[1] === '1' ? 1 : 0;
     rect(tx - 1, y0 + 3 + u, 1, 4, SH);
@@ -154,7 +203,7 @@ function sprite(p, kit, fr) {
     rect(fl + 1, ly, 2, 1, SK);
     rect(fl + 3, ly, 3, 1, SOCK);
     rect(fl + 6, ly, 2, 2, BO);
-  } else if (fr === 'g') {
+  } else if (fr === 'g' || fr === 'xh') {
     leg(bl - 1, 0, 1);
     leg(fl + 1, 0, 1);
   } else if (fr === 's0') {
@@ -324,7 +373,11 @@ function drawGoal(c, side, ppm, X, Y) {
 }
 function pixFrame(m, M2) {
   if (M2 && M2.replay && m.rf) return m.rf;
-  if (M2 && M2.cele && m.ti === M2.cele.ti && M2.pause > 0) return 'c' + (Math.floor(M2.pause * 4) % 2);
+  if (M2 && M2.cele && M2.pause > 0 && !M2.replay) {
+    const cl = celeLook(m);
+    if (cl && cl.fr) return cl.fr;
+    if (m.ti === M2.cele.ti) return 'c' + (Math.floor(M2.pause * 4) % 2);
+  }
   if (m.gk && M2) {
     if (m.dive > 0) return 'd';
     if (M2.ball.owner === m) return M2.t - (m.kickT || -9) < 0.18 ? 'k' : M2.hands === m ? 'h' : 'i';

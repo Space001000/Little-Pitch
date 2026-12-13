@@ -1475,6 +1475,12 @@ select {
     aspect-ratio: 4/3;
   }
 }
+
+/* watching a goal of the season: no match controls */
+#match.goty #shouts,
+#match.goty #subBtn {
+  visibility: hidden;
+}
       @media (prefers-reduced-motion: reduce) {
         .go:active {
           transform: none;
@@ -2216,7 +2222,13 @@ const CELE = [
   ['wheel', 'cartwheel'],
   ['plane', 'aeroplane run'],
   ['sky', 'point to the sky'],
-  ['flex', 'flex for the crowd']
+  ['flex', 'flex for the crowd'],
+  ['hero', 'superhero pose'],
+  ['ear', 'hand cupped to the ear'],
+  ['robot', 'robot dance'],
+  ['bow', 'bow to the crowd'],
+  ['dive', 'belly-slide dive'],
+  ['pump', 'quiet fist pump']
 ];
 const SUPER = [
   'always ties his laces twice before a corner',
@@ -2297,7 +2309,7 @@ function persona(p) {
       p.tr.push({ id: fl[j][0], ev: 0 });
     }
   }
-  p.cele = pick(CELE)[0];
+  p.cele = pickCele(p);
   p.sup = R() < 0.5 ? pick(SUPER) : null;
   p.form = 0;
   p.hl = p.hl || { bang: 0, head: 0, tip: 0, big: 0 };
@@ -2614,6 +2626,55 @@ function sprite(p, kit, fr) {
     set(tx - 1, y0 + 9, HAND);
     rect(tx + tw, y0 + 7, 3, 1, SH);
     set(tx + tw + 3, y0 + 7, HAND);
+  } else if (fr === 'xh') {
+    /* superhero: fists on hips, elbows out */
+    rect(tx - 2, y0 + 7, 2, 1, SH);
+    set(tx - 2, y0 + 8, SH);
+    set(tx - 1, y0 + 9, HAND);
+    rect(tx + tw, y0 + 7, 2, 1, SH);
+    set(tx + tw + 1, y0 + 8, SH);
+    set(tx + tw, y0 + 9, HAND);
+  } else if (fr === 'xe') {
+    /* a hand cupped to the ear (or waving by the head) */
+    rect(tx - 1, y0 + 7, 1, 2, SHd);
+    set(tx - 1, y0 + 9, HAND);
+    rect(tx + tw, y0 + 4, 1, 3, SH);
+    set(tx + tw, y0 + 3, HAND);
+  } else if (fr === 'xs') {
+    /* finger to the lips */
+    rect(tx - 1, y0 + 7, 1, 2, SHd);
+    set(tx - 1, y0 + 9, HAND);
+    rect(tx + tw, y0 + 6, 1, 2, SH);
+    set(tx + tw - 1, y0 + 5, SH);
+    set(8, y0 + 4, HAND);
+  } else if (fr === 'xf') {
+    /* flexing both biceps */
+    rect(tx - 2, y0 + 7, 2, 1, SH);
+    rect(tx - 2, y0 + 5, 1, 2, SH);
+    set(tx - 2, y0 + 4, HAND);
+    rect(tx + tw, y0 + 7, 2, 1, SH);
+    rect(tx + tw + 1, y0 + 5, 1, 2, SH);
+    set(tx + tw + 1, y0 + 4, HAND);
+  } else if (fr === 'xa') {
+    /* arms out wide */
+    rect(tx - 3, y0 + 7, 3, 1, SH);
+    set(tx - 4, y0 + 7, HAND);
+    rect(tx + tw, y0 + 7, 3, 1, SH);
+    set(tx + tw + 3, y0 + 7, HAND);
+  } else if (fr === 'xr0' || fr === 'xr1') {
+    /* the robot: stiff arms, one up, one out */
+    const up = fr === 'xr0';
+    if (up) {
+      rect(tx - 1, y0 + 4, 1, 3, SH);
+      set(tx - 1, y0 + 3, HAND);
+      rect(tx + tw, y0 + 7, 3, 1, SH);
+      set(tx + tw + 3, y0 + 7, HAND);
+    } else {
+      rect(tx - 3, y0 + 7, 3, 1, SH);
+      set(tx - 4, y0 + 7, HAND);
+      rect(tx + tw, y0 + 4, 1, 3, SH);
+      set(tx + tw, y0 + 3, HAND);
+    }
   } else if (cheer) {
     const u = fr[1] === '1' ? 1 : 0;
     rect(tx - 1, y0 + 3 + u, 1, 4, SH);
@@ -2645,7 +2706,7 @@ function sprite(p, kit, fr) {
     rect(fl + 1, ly, 2, 1, SK);
     rect(fl + 3, ly, 3, 1, SOCK);
     rect(fl + 6, ly, 2, 2, BO);
-  } else if (fr === 'g') {
+  } else if (fr === 'g' || fr === 'xh') {
     leg(bl - 1, 0, 1);
     leg(fl + 1, 0, 1);
   } else if (fr === 's0') {
@@ -2815,7 +2876,11 @@ function drawGoal(c, side, ppm, X, Y) {
 }
 function pixFrame(m, M2) {
   if (M2 && M2.replay && m.rf) return m.rf;
-  if (M2 && M2.cele && m.ti === M2.cele.ti && M2.pause > 0) return 'c' + (Math.floor(M2.pause * 4) % 2);
+  if (M2 && M2.cele && M2.pause > 0 && !M2.replay) {
+    const cl = celeLook(m);
+    if (cl && cl.fr) return cl.fr;
+    if (m.ti === M2.cele.ti) return 'c' + (Math.floor(M2.pause * 4) % 2);
+  }
   if (m.gk && M2) {
     if (m.dive > 0) return 'd';
     if (M2.ball.owner === m) return M2.t - (m.kickT || -9) < 0.18 ? 'k' : M2.hands === m ? 'h' : 'i';
@@ -3558,6 +3623,11 @@ if (typeof addEventListener === 'function')
   });
 $('#panel').addEventListener('click', e => {
   const T = US();
+  const gb = e.target.closest('[data-goty]');
+  if (gb) {
+    gotyPlay(+gb.dataset.goty, gb.dataset.back);
+    return;
+  }
   if (tab === 'club') {
     const cs = e.target.closest('[data-cs]');
     if (cs) {
@@ -3800,6 +3870,8 @@ function startMatch(fr) {
     clamp((Math.max(...M.ms.filter(m => m.ti === ti).map(m => m.p.ps.ldr)) - 0.62) / 0.38, 0, 1)
   );
   M.wob = [0, 0];
+  M.mood = [0, 0];
+  M.moodSaid = [0, 0];
   kickoff(0);
   say(fr ? `Kick-off in the friendly against ${opp.name}!` : `Kick-off! ${US().name} get us under way.`);
   {
@@ -5044,7 +5116,7 @@ function habit(m, o, D, press) {
     ps = p.ps,
     st = M.teams[m.ti].tactic.style,
     /* form: a player in form tries the ambitious thing, one out of form plays it safe */
-    fm = (p.form || 0) * (1.2 - ps.cnf);
+    fm = (p.form || 0) * (1.2 - ps.cnf) + moodOf(m);
   if (o.k === 'shoot' || o.k === 'drib' || o.kind === 'through' || o.kind === 'cross') o.v += fm * 0.012;
   else if (o.kind === 'pass') o.v -= fm * 0.006;
   if (o.k === 'shoot')
@@ -5130,7 +5202,7 @@ function choose(m, opts, f, press) {
     0.015 * (1 - f) +
     (press < 2 ? 0.012 * (1 - m.p.ps.cmp) : 0) +
     (M.wob && M.wob[m.ti] > M.t ? 0.01 : 0) +
-    Math.max(0, -(m.p.form || 0)) * 0.012;
+    Math.max(0, -((m.p.form || 0) + moodOf(m))) * 0.012;
   let top = opts[0];
   for (const o of opts) if (o.v > top.v) top = o;
   let tot = 0;
@@ -5853,7 +5925,14 @@ function goal(s) {
       k.stun = 1.2;
     }
   }
-  M.scorers.push({ ti: s.ti, name: s.og ? `${s.og.p.name} (og)` : s.m.p.name, c: clock() });
+  M.scorers.push({
+    ti: s.ti,
+    name: s.og ? `${s.og.p.name} (og)` : s.m.p.name,
+    c: clock(),
+    p: s.og ? null : s.m.p,
+    pid: s.og ? null : s.m.p.id,
+    ...goalScore({ ...s, ti: s.ti })
+  });
   M.ball.shot = null;
   {
     const b = M.ball;
@@ -5879,9 +5958,19 @@ function goal(s) {
     true
   );
   M.banner = { t: 3.2, col: M.teams[s.ti].col, txt: 'GOAL!' };
+  moodGoal(s.ti);
   M.cele = { ti: s.ti, m: s.m, k: s.k, cx: s.ti ? 6 : PW - 6, cy: s.m.y < PH / 2 ? 6 : PH - 6 };
   M.cele.t = 0;
-  M.cele.kind = s.m.p.cele;
+  /* his trademark, mostly; a scrappy goal when the game is won may only get a fist pump.
+     A big goal (a banger, a moment of magic, an equaliser or winner late on) gets a pile-on */
+  {
+    const D = s.D || 20,
+      diff = M.score[s.ti] - M.score[1 - s.ti],
+      late = M.half === 2 && M.t * MPS > 70,
+      big = D > 22 || s.spark || s.fk || (late && (diff === 0 || diff === 1));
+    M.cele.kind = !big && D < 10 && diff >= 3 && R() < 0.5 ? 'pump' : s.m.p.cele || 'slide';
+    M.cele.pile = M.cele.kind !== 'pump' && (big ? R() < 0.85 : R() < 0.3);
+  }
   {
     const p = s.m.p,
       D = s.D || 20;
@@ -5909,8 +5998,13 @@ function goal(s) {
     if (M.lastCross && M.t - M.lastCross.t < 4 && M.lastCross.m.ti === s.ti && M.lastCross.m !== s.m)
       evid(M.lastCross.m, 'crosser', 1.5);
     if (s.m.cutT != null && M.t - s.m.cutT < 4) evid(s.m, 'inside', 1.5);
-    const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
-    M.celeSay = p.goals > 1 ? `${p.name} with his trademark ${cn}!` : `${p.name} celebrates with a ${cn}!`;
+    const cn = (CELE.find(c => c[0] === M.cele.kind) || CELE[0])[1];
+    M.celeSay =
+      M.cele.kind !== p.cele
+        ? `${p.name} keeps it low-key: a ${cn}.`
+        : p.goals > 1
+          ? `${p.name} with his trademark ${cn}!`
+          : `${p.name} celebrates with a ${cn}!`;
     const ct = 1 - s.ti,
       defs = M.ms.filter(q => q.ti === ct && !q.gk);
     for (const q of defs)
@@ -7040,7 +7134,7 @@ function rec() {
       m.dive || 0,
       m.diveDir || 1,
       pixFrame(m, M),
-      M.cele && M.cele.m === m ? celePose(M.cele, m) : null,
+      (l => (l ? [l.mode, l.hop] : null))(celeLook(m)),
       sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3 ? 1 : 0,
       m.spark && M.t - m.spark.t0 < 0.7 ? M.t - m.spark.t0 : -1
     ]),
@@ -7076,6 +7170,10 @@ function endReplay() {
   const R_ = M.replay;
   if (!R_) return;
   M.replay = null;
+  if (R_.goty) {
+    gotyEnd();
+    return;
+  }
   if (R_.post) {
     endPostReplay(R_);
     return;
@@ -7183,6 +7281,10 @@ function step() {
         C.said = 1;
         if (M.celeSay) say(M.celeSay);
       }
+      if (C.t > 3.3 && M.moodLdr) {
+        say(`${M.moodLdr.p.name} claps his hands and rallies his team-mates.`);
+        M.moodLdr = null;
+      }
       if (C.t > 2.6 && M.moanSay) {
         say(M.moanSay);
         M.moanSay = null;
@@ -7195,14 +7297,16 @@ function step() {
           if (C.kind === 'plane') {
             m.tx = C.cx + (m.x < PW / 2 ? 1 : -1) * Math.max(0, 8 - C.t * 2.5);
             m.ty = C.cy + Math.sin(C.t * 3) * 7;
-          } else if (C.kind === 'slide' && C.t > 1) {
+          } else if ((C.kind === 'slide' || C.kind === 'dive') && C.t > 1) {
             m.spd = C.t < 2.2 ? 1 : 0;
           } else if (C.kind === 'flip' || C.kind === 'wheel') {
             if (C.t > 1.3) m.spd = 0.2;
-          }
+          } else if (CELE_STOP[C.kind] && C.t > CELE_STOP[C.kind]) m.spd = 0;
         } else if (m.ti === C.ti && !m.gk) {
-          m.tx = C.m.x + (m.x > C.m.x ? 1.5 : -1.5);
-          m.ty = C.m.y + (m.y > C.m.y ? 1 : -1);
+          /* team-mates run to him; on a big goal they pile on top */
+          const pile = C.pile && C.t > 2.5;
+          m.tx = C.m.x + (m.x > C.m.x ? 1 : -1) * (pile ? 0.5 : 1.5);
+          m.ty = C.m.y + (m.y > C.m.y ? 1 : -1) * (pile ? 0.3 : 1);
           m.spd = 0.85;
         } else if (m.gk || m === C.k) {
           m.tx = m.x;
@@ -7280,6 +7384,7 @@ function step() {
   const pt = M.ball.owner ? M.ball.owner.ti : M.ball.last ? M.ball.last.ti : -1;
   if (pt >= 0) M.poss[pt] += DT;
   refTick();
+  moodTick();
   rec();
 }
 function walkOff(txt, then) {
@@ -7404,6 +7509,7 @@ function fulltime() {
   G.week++;
   weekOver();
   learnFromMatch();
+  gotyAfterMatch();
   M.fin = clubWeek(M.home === 0, us, th, G.teams[h === 0 ? a : h]);
   save();
   const sc = scorersHTML;
@@ -8054,6 +8160,139 @@ const isCutback = (b, ti, tx, ty) =>
   fx(tx, ti) < PW - 6 &&
   Math.abs(ty - PH / 2) < 12;
 
+/* ===== 39b-cele.js ===== */
+/* ---------- celebrations: who does what, and what it looks like ---------- */
+/* when the scorer stops running and strikes his pose (match seconds after the goal) */
+const CELE_STOP = {
+  hero: 1.5,
+  ear: 1.3,
+  robot: 1.2,
+  bow: 1.3,
+  shush: 1.2,
+  flex: 1.4,
+  sky: 1.6,
+  pump: 1.0,
+  wave: 1.6
+};
+/* each personality leans towards some celebrations: a show-off backflips or strikes a superhero pose,
+   a shy lad gives a little wave or a fist pump, a hothead cups his ear to the away end */
+function pickCele(p) {
+  const s = p.ps || {},
+    e = s.ego ?? 0.5,
+    c = s.cnf ?? 0.5,
+    t = s.tmp ?? 0.5,
+    pr = s.pro ?? 0.5,
+    cm = s.cmp ?? 0.5,
+    w = s.wr ?? 0.5;
+  const W = {
+    flip: e * 1.2,
+    hero: e * 0.8 + c * 0.6,
+    flex: e * 0.8 + t * 0.4,
+    shush: t * 0.8 + e * 0.4,
+    ear: t * 0.9 + e * 0.3,
+    robot: (1 - pr) * 0.6 + e * 0.4,
+    plane: 0.3 + w * 0.5,
+    slide: 0.55 + c * 0.3,
+    dive: 0.2 + (1 - cm) * 0.6,
+    wheel: 0.25 + e * 0.35,
+    sky: (1 - e) * 0.8,
+    wave: (1 - e) * (1 - c) * 1.5,
+    pump: (1 - e) * 0.8,
+    bow: (1 - t) * 0.5 + pr * 0.3
+  };
+  let tot = 0;
+  for (const k in W) tot += W[k] = W[k] * W[k];
+  let r = R() * tot;
+  for (const k in W) if ((r -= W[k]) <= 0) return k;
+  return 'slide';
+}
+/* the scorer's pose and frame, and team-mates piling on, during the goal pause */
+function celeLook(m) {
+  const C = M && M.cele;
+  if (!C || M.pause <= 0) return null;
+  const t = C.t || 0,
+    F = (a, b) => clamp((t - a) / (b - a), 0, 1),
+    f = m.face || 1;
+  if (m !== C.m) {
+    if (C.pile && m.ti === C.ti && !m.gk && t > 2.7 && t < 3.9 && d2(m, C.m) < 2.6)
+      return { mode: (m.x < C.m.x ? 1 : -1) * 1.15, hop: 3, fr: 'c' + (((t * 4) | 0) % 2) };
+    return null;
+  }
+  switch (C.kind) {
+    case 'flip':
+      for (const s0 of [1.4, 2.9])
+        if (t > s0 && t < s0 + 0.6) {
+          const q = F(s0, s0 + 0.6);
+          return { mode: -f * q * 6.283, hop: Math.round(Math.sin(Math.PI * q) * 9) };
+        }
+      return null;
+    case 'wheel':
+      if (t > 1.3 && t < 1.9) {
+        const q = F(1.3, 1.9);
+        return { mode: f * q * 6.283, hop: Math.round(Math.sin(Math.PI * q) * 4), fr: 'xa' };
+      }
+      return t >= 1.9 && t < 2.9 ? { mode: 'fall', hop: 0 } : null;
+    case 'slide':
+      return t > 1 && t < 2.4 ? { mode: -f * 0.5, hop: 0 } : null;
+    case 'dive':
+      return t > 1 && t < 2.6 ? { mode: f * 1.45, hop: 0, fr: 'xa' } : null;
+    case 'plane':
+      return { mode: Math.sin(t * 6) * 0.4, hop: 0, fr: 'xa' };
+    case 'sky':
+      return t > 1.6
+        ? { mode: 0, hop: t < 2.2 ? Math.round(Math.sin(Math.PI * F(1.6, 2.2)) * 6) : 0, fr: 'p' }
+        : null;
+    case 'flex':
+      return t > 1.4 ? { mode: 0, hop: ((t * 4) | 0) % 2, fr: 'xf' } : null;
+    case 'wave':
+      return t > 1.6 ? { mode: Math.sin(t * 5) * 0.12, hop: 0, fr: ((t * 3) | 0) % 2 ? 'p' : 'xe' } : null;
+    case 'hero':
+      return t > 1.5
+        ? { mode: 0, hop: t < 1.85 ? Math.round(Math.sin(Math.PI * F(1.5, 1.85)) * 5) : 0, fr: 'xh' }
+        : null;
+    case 'ear':
+      return t > 1.3 ? { mode: -f * (0.12 + Math.sin(t * 2) * 0.05), hop: 0, fr: 'xe' } : null;
+    case 'shush':
+      return t > 1.2 ? { mode: 0, hop: 0, fr: 'xs' } : null;
+    case 'robot':
+      return t > 1.2
+        ? { mode: ((t * 4) | 0) % 2 ? 0.09 : -0.09, hop: 0, fr: 'xr' + (((t * 4) | 0) % 2) }
+        : null;
+    case 'bow':
+      return t > 1.3 ? { mode: f * 0.55 * (t < 2.6 ? F(1.3, 1.6) : 1 - F(2.6, 2.9)), hop: 0, fr: 'i' } : null;
+    case 'pump':
+      return t > 1.0 ? { mode: 0, hop: ((t * 5) | 0) % 2, fr: ((t * 5) | 0) % 2 ? 'p' : 'i' } : null;
+  }
+  return null;
+}
+/* ---------- morale within a match: a goal lifts a side, conceding knocks it; it fades over the next minutes.
+   Low-confidence players feel it most; a leader on the pitch steadies his team-mates ---------- */
+const moodOf = m => (M.mood ? M.mood[m.ti] * (1.25 - (m.p.ps ? m.p.ps.cnf : 0.5)) * 0.7 : 0);
+function moodGoal(ti) {
+  M.mood = M.mood || [0, 0];
+  const ct = 1 - ti,
+    ldr = M.ms.find(q => q.ti === ct && q.p.ps && q.p.ps.ldr > 0.6 && q.stun <= 0),
+    late = M.half === 2 && M.t * MPS > 70;
+  M.mood[ti] = clamp(M.mood[ti] + 0.35 + (late ? 0.15 : 0), -1, 1);
+  M.mood[ct] = clamp(M.mood[ct] - (0.3 + (late ? 0.1 : 0)) * (ldr ? 0.6 : 1), -1, 1);
+  M.moodLdr = ldr && M.mood[ct] < -0.2 ? ldr : null;
+}
+function moodTick() {
+  if (!M.mood) return;
+  const k = Math.pow(0.5, (DT * MPS) / 12);
+  M.mood[0] *= k;
+  M.mood[1] *= k;
+  M.moodSaid = M.moodSaid || [0, 0];
+  for (const ti of [0, 1]) {
+    const v = M.mood[ti],
+      st = v < -0.45 ? -1 : v > 0.5 ? 1 : 0;
+    if (st && st !== M.moodSaid[ti] && M.pause <= 0) {
+      M.moodSaid[ti] = st;
+      say(st < 0 ? `Heads have gone down at ${M.teams[ti].name}.` : `${M.teams[ti].name} are flying now!`);
+    } else if (!st && Math.abs(v) < 0.2) M.moodSaid[ti] = 0;
+  }
+}
+
 /* ===== 40-card-season.js ===== */
 /* ---------- player card ---------- */
 function openCard(p) {
@@ -8129,7 +8368,7 @@ function openCard(p) {
   }
   <p class="note">${found.length ? 'There may be more to him. ' : 'Nothing discovered yet. '}Watch him play to find out what makes him tick.</p>
   <h3>Off the pitch</h3><p class="note" style="margin-top:0">${p.goals ? `Celebrates with a ${cn}. ` : "Hasn't scored for us yet, so nobody knows how he celebrates. "}${p.sup ? `He ${p.sup}.` : ''}</p>
-  <h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div><div><b>${hl.magic || 0}</b><span>Moments of magic</span></div>`}</div>
+  <h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div><div><b>${hl.magic || 0}</b><span>Moments of magic</span></div>`}</div>${p.best ? `<p class="note">⚽ Best goal: ${esc(p.best.desc)} v ${esc(p.best.opp)} (season ${p.best.se}, week ${p.best.wk}).</p>` : ''}
   <button class="go" id="cardX" style="margin-top:14px">Close</button>`);
   const cv = $('#cardSpr'),
     c = cv.getContext('2d');
@@ -8183,6 +8422,10 @@ $('#mcard').addEventListener('click', e => {
     return;
   }
   const gl = e.target.closest('.gl');
+  if (gl && gl.dataset.goty != null) {
+    gotyPlay(+gl.dataset.goty, gl.dataset.back);
+    return;
+  }
   if (gl) {
     postReplay(+gl.dataset.g);
     return;
@@ -8231,10 +8474,11 @@ function seasonEnd() {
   save();
   const leaving = US().squad.filter(p => p.con <= 1 && p.renew !== 'yes');
   openModal(`<div class="big">${pos === 1 ? '🏆' : pos + (['th', 'st', 'nd', 'rd'][pos] || 'th')}</div><h2 style="text-align:center">${pos === 1 ? 'Champions!' : pos <= 3 ? 'A fine season' : 'Season over'}</h2>
- <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p>${clubSeasonEnd(pos)}${leaving.length ? `<div class="res bad">📝 Contracts not renewed: <b>${leaving.map(p => esc(p.name)).join(', ')}</b> will leave when the new season starts.</div><button id="nsRev">Review contracts first</button>` : ''}<button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
+ <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p>${clubSeasonEnd(pos)}${gotyHTML(5, 'season')}${leaving.length ? `<div class="res bad">📝 Contracts not renewed: <b>${leaving.map(p => esc(p.name)).join(', ')}</b> will leave when the new season starts.</div><button id="nsRev">Review contracts first</button>` : ''}<button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
 }
 function newSeason() {
   G.season++;
+  gotyNewSeason(G.season - 1);
   G.week = 0;
   G.last = null;
   G.day = 0;
@@ -8913,7 +9157,7 @@ function renderClub() {
             ? clubContracts()
             : clubSub === 'money'
               ? clubMoney()
-              : clubOverview();
+              : clubOverview() + gotyHTML(3, 'hub');
   return renderClubTabs() + body;
 }
 function clubClick(e) {
@@ -9553,45 +9797,190 @@ function standoutClick(e) {
   return true;
 }
 
+/* ===== 46-goty.js ===== */
+/* ---------- goal of the season: every goal in your matches gets a score; the best are kept with a replay ---------- */
+const KIND_N = {
+  curl: 'curler',
+  chip: 'chip',
+  head: 'header',
+  blast: 'strike',
+  placed: 'finish',
+  tap: 'tap-in'
+};
+/* how good a goal was: distance, the kind of finish, a moment of magic, a direct free kick, a late equaliser or winner */
+function goalScore(s) {
+  if (s.og) return { gs: -9, desc: 'own goal' };
+  const D = s.D || 12,
+    diff = M.score[s.ti] - M.score[1 - s.ti],
+    late = M.half === 2 && M.t * MPS > 75 && (diff === 0 || diff === 1);
+  let gs =
+    clamp((D - 10) / 18, 0, 1) * 4 +
+    ({ chip: 2, curl: 1.5, head: 1, blast: 0.5, placed: 0.5, tap: -1 }[s.kind] || 0) +
+    (s.spark ? 2 : 0) +
+    (s.fk ? 2.5 : 0) +
+    (late ? 1 : 0);
+  const d = `${Math.round(D)} m ${s.fk ? 'free kick' : KIND_N[s.kind] || 'finish'}${s.spark ? ', a moment of magic' : ''}${late ? ', late on' : ''}`;
+  return { gs: +gs.toFixed(2), desc: d };
+}
+/* a clip small enough to keep in the save: every other frame, positions to 10 cm */
+const r1 = v => Math.round(v * 10) / 10,
+  r2 = v => Math.round(v * 100) / 100;
+function packClip(clip) {
+  return {
+    k: 2,
+    fr: clip.fr
+      .filter((_, i) => i % 2 === 0)
+      .map(f => ({
+        m: f.m.map(a => [
+          r1(a[0]),
+          r1(a[1]),
+          a[2],
+          a[3] > 0 ? 1 : 0,
+          r2(a[4]),
+          a[5],
+          a[6],
+          a[7] ? [typeof a[7][0] === 'number' ? r2(a[7][0]) : a[7][0], a[7][1]] : 0,
+          a[8] || 0,
+          r2(a[9] == null ? -1 : a[9])
+        ]),
+        b: [r1(f.b[0]), r1(f.b[1]), r2(f.b[2]), r1(f.b[3]), f.b[4]],
+        c: f.c == null ? -1 : f.c
+      })),
+    ms: clip.ms.map(m => ({
+      ti: m.ti,
+      gk: !!m.gk,
+      p: {
+        id: m.p.id,
+        name: m.p.name,
+        first: m.p.first,
+        hs: m.p.hs,
+        beard: m.p.beard,
+        build: m.p.build,
+        tall: m.p.tall,
+        skin: m.p.skin,
+        hair: m.p.hair
+      }
+    }))
+  };
+}
+/* at full time: the goals of this match go in the running list; the top five keep their replay */
+function gotyAfterMatch() {
+  if (!G || !M) return;
+  const g = (G.goty = G.goty || { s: G.season, list: [], past: [] });
+  if (g.s !== G.season) {
+    g.s = G.season;
+    g.list = [];
+  }
+  for (const s of M.scorers) {
+    if (!(s.gs > 0)) continue;
+    const e = {
+      gs: s.gs,
+      desc: s.desc,
+      name: s.name,
+      pid: s.pid,
+      club: M.teams[s.ti].name,
+      opp: M.teams[1 - s.ti].name,
+      mine: s.ti === 0,
+      wk: G.week,
+      se: G.season,
+      teams: M.teams.map(T => ({ col: T.col, col2: T.col2, name: T.name })),
+      clip: s.clip && s.clip.fr.length > 10 ? packClip(s.clip) : null
+    };
+    g.list.push(e);
+    /* his best goal goes on his player card */
+    const p = s.p;
+    if (p && (!p.best || e.gs > p.best.gs))
+      p.best = { gs: e.gs, desc: e.desc, opp: e.opp, wk: e.wk, se: e.se };
+  }
+  g.list.sort((a, b) => b.gs - a.gs);
+  g.list = g.list.slice(0, 8);
+  g.list.forEach((e, i) => {
+    if (i >= 5) e.clip = null;
+  });
+}
+/* a new season: last season's winner is kept, with its replay */
+function gotyNewSeason(prevSeason) {
+  const g = G.goty;
+  if (!g || !g.list.length) return;
+  g.past = g.past || [];
+  g.past.unshift({ ...g.list[0], se: prevSeason });
+  g.past = g.past.slice(0, 5);
+  g.s = G.season;
+  g.list = [];
+}
+function gotyHTML(n, back) {
+  const g = G.goty,
+    L = g && g.s === G.season ? g.list.slice(0, n) : [];
+  if (!L.length) return '';
+  return `<h3>⚽ Goals of the season${n < 5 ? ' so far' : ''}</h3>${L.map(
+    (e, i) =>
+      `<div class="res">${i + 1}. <b>${esc(e.name)}</b>${e.mine ? '' : ` (${esc(e.club)})`}: ${esc(e.desc)} v ${esc(e.opp)}, week ${e.wk}${e.clip ? ` <button class="gl" data-goty="${i}" data-back="${back}">▶ Watch</button>` : ''}</div>`
+  ).join('')}`;
+}
+let gotyBack = '';
+function gotyPlay(i, back) {
+  const e = G.goty && G.goty.list[i];
+  if (!e || !e.clip || (M && M.replay)) return;
+  const C = e.clip,
+    ms = C.ms.map(q => ({
+      ...q,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      face: 1,
+      stun: 0,
+      ph: 0,
+      sl: [0, 0, q.gk ? 'GK' : 'MF']
+    }));
+  gotyBack = back === 'season' ? $('#mcard').innerHTML : '';
+  closeModal();
+  M = {
+    teams: e.teams.map(T => ({ ...T, tactic: { style: 'short', ment: 1 } })),
+    ms,
+    ball: { x: PW / 2, y: PH / 2, h: 0, vx: 0, vy: 0, rot: 0 },
+    score: [0, 0],
+    subs: [99, 99],
+    poss: [1, 1],
+    shots: [0, 0],
+    ont: [0, 0],
+    fouls: [0, 0],
+    cards: [],
+    state: 'replay',
+    half: 1,
+    t: 0,
+    pause: 0,
+    log: [],
+    scorers: [],
+    replay: {
+      fr: C.fr,
+      i: 0,
+      acc: 0,
+      dt: DT * (C.k || 1),
+      post: true,
+      goty: true,
+      lbl: `${e.name}: ${e.desc}`,
+      save: {}
+    }
+  };
+  $('#hub').style.display = 'none';
+  $('#match').style.display = 'block';
+  $('#match').classList.add('goty');
+  lastTs = performance.now();
+  raf = requestAnimationFrame(frame);
+}
+function gotyEnd() {
+  M = null;
+  $('#match').classList.remove('goty');
+  $('#match').style.display = 'none';
+  $('#hub').style.display = 'block';
+  renderHub();
+  if (gotyBack) openModal(gotyBack);
+}
+
 /* ===== 50-render-match.js ===== */
 /* ---------- match render: camera follows the ball ---------- */
 const pc = $('#pitch');
-function celePose(C, m) {
-  const t = C.t || 0,
-    F = (a, b) => clamp((t - a) / (b - a), 0, 1),
-    f = m.face || 1;
-  switch (C.kind) {
-    case 'flip': {
-      for (const s0 of [1.4, 2.9]) {
-        if (t > s0 && t < s0 + 0.6) {
-          const q = F(s0, s0 + 0.6);
-          return [-f * q * 6.283, Math.round(Math.sin(Math.PI * q) * 9)];
-        }
-      }
-      return null;
-    }
-    case 'wheel': {
-      if (t > 1.3 && t < 1.9) {
-        const q = F(1.3, 1.9);
-        return [f * q * 6.283, Math.round(Math.sin(Math.PI * q) * 4)];
-      }
-      if (t >= 1.9 && t < 2.9) return ['fall', 0];
-      return null;
-    }
-    case 'slide':
-      return t > 1 && t < 2.4 ? [-f * 0.5, 0] : null;
-    case 'plane':
-      return [Math.sin(t * 6) * 0.4, 0];
-    case 'sky':
-      return t > 1.6 && t < 2.2 ? [0, Math.round(Math.sin(Math.PI * F(1.6, 2.2)) * 6)] : null;
-    case 'flex':
-      return t > 1.4 ? [0, ((t * 4) | 0) % 2] : null;
-    case 'wave':
-      return t > 1.6 ? [Math.sin(t * 5) * 0.12, 0] : null;
-    default:
-      return null;
-  }
-}
 function draw() {
   if (!M) return;
   const { W, H, d } = fitCanvas(pc);
@@ -9615,7 +10004,7 @@ function draw() {
   /* draw between simulation steps so motion is smooth */
   if (M.replay) applyReplay();
   const A = M.replay
-      ? clamp(M.replay.acc / DT, 0, 1)
+      ? clamp(M.replay.acc / (M.replay.dt || DT), 0, 1)
       : M.state === 'play' && (M.pause <= 0 || M.cele || M.walk || M.walkOff)
         ? clamp(acc / DT, 0, 1)
         : 1,
@@ -9703,8 +10092,9 @@ function draw() {
       mode = (m.diveDir || 1) * -m.face * 1.25;
       hop = Math.round(Math.sin(pr * Math.PI) * 5);
     }
-    if ((M.cele && M.cele.m === m && M.pause > 0 && !M.replay) || (M.replay && m.rCel)) {
-      const Pz = M.replay ? m.rCel : celePose(M.cele, m);
+    const lk = M.replay ? null : celeLook(m);
+    if (lk || (M.replay && m.rCel)) {
+      const Pz = M.replay ? m.rCel : [lk.mode, lk.hop];
       if (Pz) {
         mode = Pz[0];
         hop = Pz[1];
@@ -9882,8 +10272,8 @@ function frame(ts) {
   if (M.replay) {
     const R_ = M.replay;
     R_.acc += dt;
-    while (R_.acc >= DT) {
-      R_.acc -= DT;
+    while (R_.acc >= (R_.dt || DT)) {
+      R_.acc -= R_.dt || DT;
       R_.i++;
     }
     if (R_.i >= R_.fr.length - 1) endReplay();

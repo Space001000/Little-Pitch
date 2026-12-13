@@ -128,6 +128,7 @@ We take the broadcast feel only; art, HUD and screens stay our own.
 - 💭 Built-up attacks: most goals come from mistakes punished within seconds. Revisit only if it still feels stale after playing.
 - Keeper stat split: reflexes, reach (with height), handling, distribution.
 - A Counter play style (sits deep, breaks fast).
-- Save the best goals: goal of the season, highlights on the player card.
+- ✅ Goal of the season: every goal in your matches is scored (distance, kind, magic, free kick, late); the top 5 keep a replay, shown at season end and on Club → Overview; each player's best goal is on his card. Last season's winner is kept.
 - More animations (throw-in poses, headers, a keeper's kick).
-- Personality in celebrations; morale within a match feeding into form.
+- ✅ Celebrations by personality (14 kinds incl. superhero pose, robot, hand to ear, bow, belly-slide dive, fist pump), pile-ons on big goals, replays show them.
+- ✅ Morale within a match: scoring lifts a side, conceding knocks it, fading over ~12 minutes; low-confidence players feel it most, a leader steadies them.

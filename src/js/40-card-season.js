@@ -72,7 +72,7 @@ function openCard(p) {
   }
   <p class="note">${found.length ? 'There may be more to him. ' : 'Nothing discovered yet. '}Watch him play to find out what makes him tick.</p>
   <h3>Off the pitch</h3><p class="note" style="margin-top:0">${p.goals ? `Celebrates with a ${cn}. ` : "Hasn't scored for us yet, so nobody knows how he celebrates. "}${p.sup ? `He ${p.sup}.` : ''}</p>
-  <h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div><div><b>${hl.magic || 0}</b><span>Moments of magic</span></div>`}</div>
+  <h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div><div><b>${hl.magic || 0}</b><span>Moments of magic</span></div>`}</div>${p.best ? `<p class="note">⚽ Best goal: ${esc(p.best.desc)} v ${esc(p.best.opp)} (season ${p.best.se}, week ${p.best.wk}).</p>` : ''}
   <button class="go" id="cardX" style="margin-top:14px">Close</button>`);
   const cv = $('#cardSpr'),
     c = cv.getContext('2d');
@@ -126,6 +126,10 @@ $('#mcard').addEventListener('click', e => {
     return;
   }
   const gl = e.target.closest('.gl');
+  if (gl && gl.dataset.goty != null) {
+    gotyPlay(+gl.dataset.goty, gl.dataset.back);
+    return;
+  }
   if (gl) {
     postReplay(+gl.dataset.g);
     return;
@@ -174,10 +178,11 @@ function seasonEnd() {
   save();
   const leaving = US().squad.filter(p => p.con <= 1 && p.renew !== 'yes');
   openModal(`<div class="big">${pos === 1 ? '🏆' : pos + (['th', 'st', 'nd', 'rd'][pos] || 'th')}</div><h2 style="text-align:center">${pos === 1 ? 'Champions!' : pos <= 3 ? 'A fine season' : 'Season over'}</h2>
- <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p>${clubSeasonEnd(pos)}${leaving.length ? `<div class="res bad">📝 Contracts not renewed: <b>${leaving.map(p => esc(p.name)).join(', ')}</b> will leave when the new season starts.</div><button id="nsRev">Review contracts first</button>` : ''}<button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
+ <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p>${clubSeasonEnd(pos)}${gotyHTML(5, 'season')}${leaving.length ? `<div class="res bad">📝 Contracts not renewed: <b>${leaving.map(p => esc(p.name)).join(', ')}</b> will leave when the new season starts.</div><button id="nsRev">Review contracts first</button>` : ''}<button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
 }
 function newSeason() {
   G.season++;
+  gotyNewSeason(G.season - 1);
   G.week = 0;
   G.last = null;
   G.day = 0;

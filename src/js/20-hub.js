@@ -443,6 +443,11 @@ if (typeof addEventListener === 'function')
   });
 $('#panel').addEventListener('click', e => {
   const T = US();
+  const gb = e.target.closest('[data-goty]');
+  if (gb) {
+    gotyPlay(+gb.dataset.goty, gb.dataset.back);
+    return;
+  }
   if (tab === 'club') {
     const cs = e.target.closest('[data-cs]');
     if (cs) {

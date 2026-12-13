@@ -1,41 +1,5 @@
 /* ---------- match render: camera follows the ball ---------- */
 const pc = $('#pitch');
-function celePose(C, m) {
-  const t = C.t || 0,
-    F = (a, b) => clamp((t - a) / (b - a), 0, 1),
-    f = m.face || 1;
-  switch (C.kind) {
-    case 'flip': {
-      for (const s0 of [1.4, 2.9]) {
-        if (t > s0 && t < s0 + 0.6) {
-          const q = F(s0, s0 + 0.6);
-          return [-f * q * 6.283, Math.round(Math.sin(Math.PI * q) * 9)];
-        }
-      }
-      return null;
-    }
-    case 'wheel': {
-      if (t > 1.3 && t < 1.9) {
-        const q = F(1.3, 1.9);
-        return [f * q * 6.283, Math.round(Math.sin(Math.PI * q) * 4)];
-      }
-      if (t >= 1.9 && t < 2.9) return ['fall', 0];
-      return null;
-    }
-    case 'slide':
-      return t > 1 && t < 2.4 ? [-f * 0.5, 0] : null;
-    case 'plane':
-      return [Math.sin(t * 6) * 0.4, 0];
-    case 'sky':
-      return t > 1.6 && t < 2.2 ? [0, Math.round(Math.sin(Math.PI * F(1.6, 2.2)) * 6)] : null;
-    case 'flex':
-      return t > 1.4 ? [0, ((t * 4) | 0) % 2] : null;
-    case 'wave':
-      return t > 1.6 ? [Math.sin(t * 5) * 0.12, 0] : null;
-    default:
-      return null;
-  }
-}
 function draw() {
   if (!M) return;
   const { W, H, d } = fitCanvas(pc);
@@ -59,7 +23,7 @@ function draw() {
   /* draw between simulation steps so motion is smooth */
   if (M.replay) applyReplay();
   const A = M.replay
-      ? clamp(M.replay.acc / DT, 0, 1)
+      ? clamp(M.replay.acc / (M.replay.dt || DT), 0, 1)
       : M.state === 'play' && (M.pause <= 0 || M.cele || M.walk || M.walkOff)
         ? clamp(acc / DT, 0, 1)
         : 1,
@@ -147,8 +111,9 @@ function draw() {
       mode = (m.diveDir || 1) * -m.face * 1.25;
       hop = Math.round(Math.sin(pr * Math.PI) * 5);
     }
-    if ((M.cele && M.cele.m === m && M.pause > 0 && !M.replay) || (M.replay && m.rCel)) {
-      const Pz = M.replay ? m.rCel : celePose(M.cele, m);
+    const lk = M.replay ? null : celeLook(m);
+    if (lk || (M.replay && m.rCel)) {
+      const Pz = M.replay ? m.rCel : [lk.mode, lk.hop];
       if (Pz) {
         mode = Pz[0];
         hop = Pz[1];
@@ -326,8 +291,8 @@ function frame(ts) {
   if (M.replay) {
     const R_ = M.replay;
     R_.acc += dt;
-    while (R_.acc >= DT) {
-      R_.acc -= DT;
+    while (R_.acc >= (R_.dt || DT)) {
+      R_.acc -= R_.dt || DT;
       R_.i++;
     }
     if (R_.i >= R_.fr.length - 1) endReplay();

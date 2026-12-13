@@ -135,7 +135,7 @@ function habit(m, o, D, press) {
     ps = p.ps,
     st = M.teams[m.ti].tactic.style,
     /* form: a player in form tries the ambitious thing, one out of form plays it safe */
-    fm = (p.form || 0) * (1.2 - ps.cnf);
+    fm = (p.form || 0) * (1.2 - ps.cnf) + moodOf(m);
   if (o.k === 'shoot' || o.k === 'drib' || o.kind === 'through' || o.kind === 'cross') o.v += fm * 0.012;
   else if (o.kind === 'pass') o.v -= fm * 0.006;
   if (o.k === 'shoot')
@@ -221,7 +221,7 @@ function choose(m, opts, f, press) {
     0.015 * (1 - f) +
     (press < 2 ? 0.012 * (1 - m.p.ps.cmp) : 0) +
     (M.wob && M.wob[m.ti] > M.t ? 0.01 : 0) +
-    Math.max(0, -(m.p.form || 0)) * 0.012;
+    Math.max(0, -((m.p.form || 0) + moodOf(m))) * 0.012;
   let top = opts[0];
   for (const o of opts) if (o.v > top.v) top = o;
   let tot = 0;

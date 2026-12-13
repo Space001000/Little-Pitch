@@ -344,7 +344,7 @@ function renderClub() {
             ? clubContracts()
             : clubSub === 'money'
               ? clubMoney()
-              : clubOverview();
+              : clubOverview() + gotyHTML(3, 'hub');
   return renderClubTabs() + body;
 }
 function clubClick(e) {

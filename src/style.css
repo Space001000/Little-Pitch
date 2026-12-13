@@ -1458,3 +1458,9 @@ select {
     aspect-ratio: 4/3;
   }
 }
+
+/* watching a goal of the season: no match controls */
+#match.goty #shouts,
+#match.goty #subBtn {
+  visibility: hidden;
+}

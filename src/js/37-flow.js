@@ -74,7 +74,7 @@ function rec() {
       m.dive || 0,
       m.diveDir || 1,
       pixFrame(m, M),
-      M.cele && M.cele.m === m ? celePose(M.cele, m) : null,
+      (l => (l ? [l.mode, l.hop] : null))(celeLook(m)),
       sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3 ? 1 : 0,
       m.spark && M.t - m.spark.t0 < 0.7 ? M.t - m.spark.t0 : -1
     ]),
@@ -110,6 +110,10 @@ function endReplay() {
   const R_ = M.replay;
   if (!R_) return;
   M.replay = null;
+  if (R_.goty) {
+    gotyEnd();
+    return;
+  }
   if (R_.post) {
     endPostReplay(R_);
     return;
@@ -217,6 +221,10 @@ function step() {
         C.said = 1;
         if (M.celeSay) say(M.celeSay);
       }
+      if (C.t > 3.3 && M.moodLdr) {
+        say(`${M.moodLdr.p.name} claps his hands and rallies his team-mates.`);
+        M.moodLdr = null;
+      }
       if (C.t > 2.6 && M.moanSay) {
         say(M.moanSay);
         M.moanSay = null;
@@ -229,14 +237,16 @@ function step() {
           if (C.kind === 'plane') {
             m.tx = C.cx + (m.x < PW / 2 ? 1 : -1) * Math.max(0, 8 - C.t * 2.5);
             m.ty = C.cy + Math.sin(C.t * 3) * 7;
-          } else if (C.kind === 'slide' && C.t > 1) {
+          } else if ((C.kind === 'slide' || C.kind === 'dive') && C.t > 1) {
             m.spd = C.t < 2.2 ? 1 : 0;
           } else if (C.kind === 'flip' || C.kind === 'wheel') {
             if (C.t > 1.3) m.spd = 0.2;
-          }
+          } else if (CELE_STOP[C.kind] && C.t > CELE_STOP[C.kind]) m.spd = 0;
         } else if (m.ti === C.ti && !m.gk) {
-          m.tx = C.m.x + (m.x > C.m.x ? 1.5 : -1.5);
-          m.ty = C.m.y + (m.y > C.m.y ? 1 : -1);
+          /* team-mates run to him; on a big goal they pile on top */
+          const pile = C.pile && C.t > 2.5;
+          m.tx = C.m.x + (m.x > C.m.x ? 1 : -1) * (pile ? 0.5 : 1.5);
+          m.ty = C.m.y + (m.y > C.m.y ? 1 : -1) * (pile ? 0.3 : 1);
           m.spd = 0.85;
         } else if (m.gk || m === C.k) {
           m.tx = m.x;
@@ -314,6 +324,7 @@ function step() {
   const pt = M.ball.owner ? M.ball.owner.ti : M.ball.last ? M.ball.last.ti : -1;
   if (pt >= 0) M.poss[pt] += DT;
   refTick();
+  moodTick();
   rec();
 }
 function walkOff(txt, then) {
@@ -438,6 +449,7 @@ function fulltime() {
   G.week++;
   weekOver();
   learnFromMatch();
+  gotyAfterMatch();
   M.fin = clubWeek(M.home === 0, us, th, G.teams[h === 0 ? a : h]);
   save();
   const sc = scorersHTML;

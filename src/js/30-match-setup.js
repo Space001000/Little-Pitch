@@ -131,6 +131,8 @@ function startMatch(fr) {
     clamp((Math.max(...M.ms.filter(m => m.ti === ti).map(m => m.p.ps.ldr)) - 0.62) / 0.38, 0, 1)
   );
   M.wob = [0, 0];
+  M.mood = [0, 0];
+  M.moodSaid = [0, 0];
   kickoff(0);
   say(fr ? `Kick-off in the friendly against ${opp.name}!` : `Kick-off! ${US().name} get us under way.`);
   {
