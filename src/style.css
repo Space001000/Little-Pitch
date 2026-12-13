@@ -719,3 +719,11 @@ h3 {
 .ctr .ok { color: #2fb35a; font-weight: 700; }
 .ctr .no { color: #e2574c; font-weight: 700; }
 .lnk { background: none; border: 0; text-decoration: underline; cursor: pointer; color: inherit; }
+.scg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.scg div { background: #fff8; border-radius: 8px; padding: 6px 8px; }
+.scg span { display: block; font-size: 11px; color: var(--mute); }
+.scg b { font-size: 16px; display: block; }
+.scg small { font-size: 11px; color: var(--mute); }
+.mkd { background: #eef4ef; border-radius: 12px; padding: 10px; margin: 4px 0 8px; }
+.opt.on { outline: 2px solid #ffd84a; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1d2a44; color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 99; font-size: 14px; }

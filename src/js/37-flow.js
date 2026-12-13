@@ -419,6 +419,7 @@ function fulltime() {
   G.last = { week: G.week + 1, res };
   G.week++;
   weekOver();
+  learnFromMatch();
   M.fin = clubWeek(M.home === 0, us, th, G.teams[h === 0 ? a : h]);
   save();
   const sc = scorersHTML;

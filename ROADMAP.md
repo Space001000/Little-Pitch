@@ -52,7 +52,11 @@ Later: friendlies on cup days once the cup exists.
 Done (round A): Club tab with cash, wages and wage limit, transfer budget, fans; gates and wages per week; prize money;
 board target and verdict (no sacking); contracts with renewals and players leaving; trialists when the squad gets thin;
 3-week pre-season with training and friendlies; a bench that covers every line.
-Next: round B, transfers and scouting (pre-season window plus a short midseason one). Then round C, club upgrades and youth.
+Done (round B): transfer market in pre-season and weeks 7–8 (club players, free agents, young gems), scouting with a
+watch list of 3 (knowledge never lost, stat ranges always contain the truth, traits and grades show as it grows),
+a scout's tip for your thinnest line, buying (full price or a lower bid), listing and selling with bids,
+and a home-crowd lift that grows with attendance.
+Next: round C, club upgrades and youth.
 
 A middle ground: about five numbers to watch, real trade-offs, no ticket prices or catering.
 - Income: home gates (attendance moves with results and fan mood), league prize money, cup runs and friendlies, player sales.

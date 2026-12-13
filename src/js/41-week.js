@@ -147,6 +147,7 @@ function passDays(n, notes) {
         if (!p.inj && T === US() && notes) notes.push(`💪 ${p.first[0]}. ${p.name} is fit again.`);
       }
     }
+  scoutDays(n, notes);
 }
 /* the other clubs train too: a normal session's tiredness on Monday and Wednesday */
 function otherClubsTrain() {

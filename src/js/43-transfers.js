@@ -1,0 +1,361 @@
+/* ---------- transfers and scouting ----------
+   Knowledge of a player (0..1) is kept for good: it never runs out or gets forgotten.
+   Stat ranges always contain the true value; they only get narrower as you learn more. */
+const SQUAD_MAX = 20,
+  WATCH_MAX = 3;
+/* the home crowd: a small lift for the home side, bigger with a full ground */
+function crowdShare(home) {
+  const C = G.club;
+  if (home === 0 && C) return clamp(0.35 + (0.55 * C.fans) / 100, 0.2, 1);
+  return 0.6;
+}
+const homeLift = home => 0.008 + 0.022 * crowdShare(home);
+
+const winOpen = () => G.pre > 0 || G.week === 6 || G.week === 7;
+const winKey = () => `${G.season}-${G.pre > 0 ? 'pre' : G.week < 6 ? 'early' : G.week <= 7 ? 'mid' : 'late'}`;
+const knOf = id => (G.kn && G.kn[id]) || 0;
+function learn(id, amt, notes, p) {
+  G.kn = G.kn || {};
+  const a = knOf(id),
+    b = Math.min(1, a + amt);
+  G.kn[id] = b;
+  if (notes && p)
+    for (const [t, txt] of [
+      [0.5, 'first report in: traits are starting to show'],
+      [0.85, 'full report ready: grades and traits known']
+    ])
+      if (a < t && b >= t) notes.push(`🔭 Scout on ${p.first[0]}. ${p.name}: ${txt}.`);
+}
+/* who's on the market: a few players from each club, free agents and a couple of young gems */
+function genMarket() {
+  const list = [],
+    T = US(),
+    r = Math.round(rating(T)),
+    used = new Set();
+  G.teams.forEach((X, i) => {
+    if (!i) return;
+    const pool = X.squad
+      .slice(5)
+      .filter(p => p.pos !== 'GK' || X.squad.filter(q => q.pos === 'GK').length > 1);
+    const n = 1 + (R() < 0.5 ? 1 : 0);
+    for (let k = 0; k < n && pool.length; k++) {
+      const p = pool.splice(ri(0, pool.length - 1), 1)[0];
+      list.push({ id: p.id, club: i, ask: Math.round(value(p) * (1.15 + 0.25 * hashN(p.id + 'ask'))) });
+    }
+  });
+  const fa = [];
+  for (let k = 0; k < 7; k++) {
+    const p = mkPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW']), r + ri(-14, -2), used);
+    persona(p);
+    p.age = ri(22, 33);
+    fa.push(p);
+  }
+  for (let k = 0; k < 2; k++) {
+    const p = mkPlayer(pick(['DF', 'MF', 'FW']), r - ri(6, 12), used);
+    persona(p);
+    p.age = ri(17, 19);
+    const ks = shuffle([...STATS]).slice(0, 2);
+    for (const s of ks) p.pot[s] = R() < 0.3 ? 'SSS' : R() < 0.6 ? 'SS' : 'S';
+    p.gem = true;
+    fa.push(p);
+  }
+  for (const p of fa) {
+    p.wage = fairWage(p);
+    p.con = 2;
+    list.push({ id: p.id, club: -1, p, ask: 0 });
+  }
+  G.mkt = { key: winKey(), list };
+  /* the scout points out one player for the thinnest line in your squad */
+  const need = ['GK', 'DF', 'MF', 'FW'].sort(
+    (a, b) =>
+      T.squad.filter(p => p.pos === a).length / { GK: 2, DF: 5, MF: 5, FW: 3 }[a] -
+      T.squad.filter(p => p.pos === b).length / { GK: 2, DF: 5, MF: 5, FW: 3 }[b]
+  )[0];
+  const tip = list
+    .map(e => ({ e, p: mktPlayer(e) }))
+    .filter(x => x.p && x.p.pos === need)
+    .sort((a, b) => best(b.p) / (1 + b.e.ask / 3000) - best(a.p) / (1 + a.e.ask / 3000))[0];
+  if (tip) {
+    G.mkt.tip = { id: tip.e.id, need };
+    learn(tip.e.id, 0.35);
+  }
+}
+const mktPlayer = e =>
+  e.club < 0 ? e.p : (G.teams[e.club] && G.teams[e.club].squad.find(p => p.id === e.id)) || null;
+function ensureMarket() {
+  if (winOpen() && (!G.mkt || G.mkt.key !== winKey())) {
+    G.mkt = null;
+    G.offers = [];
+    genMarket();
+    save();
+  }
+}
+/* a day passes: watched players get better known; in a window, offers come in for your listed players */
+function scoutDays(n, notes) {
+  if (!G.club) return;
+  for (const id of G.watch || []) {
+    const p = findAny(id);
+    if (p) learn(id, 0.035 * n, notes, p);
+  }
+  if (!winOpen()) return;
+  const T = US();
+  for (const p of T.squad) {
+    const ch = p.list ? 0.09 : best(p) >= rating(T) + 6 ? 0.006 : 0;
+    for (let d = 0; d < n; d++)
+      if (R() < ch && !(G.offers || []).some(o => o.id === p.id)) {
+        const club = ri(1, G.teams.length - 1);
+        (G.offers = G.offers || []).push({
+          id: p.id,
+          club,
+          fee: Math.round(value(p) * (p.list ? 0.75 + 0.35 * R() : 1.1 + 0.3 * R()))
+        });
+        if (notes)
+          notes.push(
+            `📨 ${G.teams[club].name} bid ${money(G.offers.at(-1).fee)} for ${p.first[0]}. ${p.name}.`
+          );
+      }
+  }
+}
+function findAny(id) {
+  for (const T of G.teams) {
+    const p = T.squad.find(q => q.id === id);
+    if (p) return p;
+  }
+  const e = G.mkt && G.mkt.list.find(x => x.id === id);
+  return e ? mktPlayer(e) : null;
+}
+/* facing a team teaches you a little about everyone on the pitch */
+function learnFromMatch() {
+  if (!G.club || !M || M.friendly) return;
+  for (const m of M.ms) if (m.ti === 1) learn(m.p.id, 0.12);
+}
+
+/* ----- what you can see of a player ----- */
+const baseKn = e => (e && e.club >= 0 ? 0.25 : 0.15);
+function seen(p, e) {
+  return Math.max(knOf(p.id), baseKn(e));
+}
+function statRange(p, k, kn) {
+  const v = p[k],
+    w = Math.round(2 + 16 * (1 - kn)),
+    o = Math.round((hashN(p.id + k) - 0.5) * w);
+  return kn >= 0.95 ? [v, v] : [clamp(v - w + o, 1, 99), clamp(v + w + o, 1, 99)];
+}
+const rangeTxt = ([a, b]) => (a === b ? `${a}` : `${a}–${b}`);
+function ovrRange(p, kn) {
+  const v = best(p),
+    w = Math.round(1 + 10 * (1 - kn)),
+    o = Math.round((hashN(p.id + 'o') - 0.5) * w);
+  return kn >= 0.95 ? [v, v] : [v - w + o, v + w + o];
+}
+function scoutHTML(p, e) {
+  const kn = seen(p, e),
+    trs = p.tr || [];
+  const traitTxt =
+    kn >= 0.85
+      ? trs.length
+        ? trs
+            .map(
+              t =>
+                `<span class="tb${TRAITS[t.id].flaw ? ' fl' : ''}">${TRAITS[t.id].flaw ? '⚠' : '★'} ${TRAITS[t.id].n}</span>`
+            )
+            .join(' ')
+        : 'No standout traits.'
+      : kn >= 0.5
+        ? trs.filter(t => !TRAITS[t.id].flaw).length
+          ? `Looks like: ${trs
+              .filter(t => !TRAITS[t.id].flaw)
+              .slice(0, 1)
+              .map(t => `<span class="tb">★ ${TRAITS[t.id].n}</span>`)
+              .join('')} (more to learn)`
+          : 'Nothing special spotted yet.'
+        : '?';
+  return `<div class="scg">${STATS.map(k => {
+    const g = kn >= 0.85 ? p.pot[k] : kn >= 0.55 ? gradeHint(p.pot[k]) : '?';
+    return `<div><span>${{ pac: 'PAC', sho: 'SHO', pas: 'PAS', tac: 'TAC', drb: 'DRB', str: 'STR', sta: 'STA', gk: 'GK' }[k]}</span><b>${rangeTxt(statRange(p, k, kn))}</b><small>${esc(g)}</small></div>`;
+  }).join('')}</div>
+ <div class="rowl" style="margin-top:6px"><span>Traits</span><span>${traitTxt}</span></div>
+ <div class="rowl"><span>Known</span><span class="fit" style="width:120px"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></span></div>`;
+}
+
+/* ----- buying and selling ----- */
+function canBuy(e, p, fee, wage) {
+  const C = G.club,
+    T = US();
+  if (!winOpen()) return 'The transfer window is closed.';
+  if (T.squad.length >= SQUAD_MAX) return `Your squad is full (${SQUAD_MAX}). Sell or release someone first.`;
+  if (fee > C.budget) return `That's more than your transfer budget (${money(C.budget)}).`;
+  if (fee > C.cash) return `You don't have the cash (${money(C.cash)}).`;
+  if (wages(T) + wage > C.wageCap)
+    return `His wages would take you over the board's limit (${money(C.wageCap)}/wk).`;
+  return '';
+}
+function buyWage(p, e) {
+  return Math.round(fairWage(p) * (e.club < 0 ? 1.15 : 1.05) * (p.gem ? 1.2 : 1));
+}
+function buy(e, fee) {
+  const T = US(),
+    p = mktPlayer(e),
+    C = G.club;
+  if (!p) return;
+  if (e.club >= 0) {
+    const X = G.teams[e.club];
+    X.squad = X.squad.filter(q => q !== p);
+    refill(X);
+    autoPick(X);
+  }
+  p.wage = buyWage(p, e);
+  p.con = 3;
+  p.num = Math.max(0, ...T.squad.map(q => q.num || 0)) + 1;
+  p.inj = 0;
+  p.list = false;
+  /* what your scout saw is now known for sure */
+  if (seen(p, e) >= 0.85) for (const t of p.tr || []) t.found = true;
+  (G.kn = G.kn || {})[p.id] = 1;
+  T.squad.push(p);
+  C.budget -= fee;
+  if (fee) book(`Signed ${p.first[0]}. ${p.name}`, -fee);
+  G.mkt.list = G.mkt.list.filter(x => x !== e);
+  G.watch = (G.watch || []).filter(id => id !== p.id);
+  autoPick(T);
+  save();
+}
+function refill(X) {
+  const used = new Set(X.squad.map(p => p.name));
+  while (X.squad.length < 15) {
+    const need =
+      ['GK', 'DF', 'MF', 'FW'].find(
+        r => X.squad.filter(p => p.pos === r).length < { GK: 2, DF: 5, MF: 5, FW: 3 }[r]
+      ) || 'MF';
+    const p = mkPlayer(need, X.lvl || 48, used);
+    persona(p);
+    p.wage = fairWage(p);
+    p.con = 2;
+    X.squad.push(p);
+  }
+}
+function sell(o) {
+  const T = US(),
+    p = T.squad.find(q => q.id === o.id);
+  G.offers = (G.offers || []).filter(x => x !== o);
+  if (!p || T.squad.length <= 14) return;
+  T.squad = T.squad.filter(q => q !== p);
+  const X = G.teams[o.club];
+  p.list = false;
+  X.squad.push(p);
+  book(`Sold ${p.first[0]}. ${p.name} to ${X.name}`, o.fee);
+  G.club.budget += Math.round(o.fee * 0.5);
+  autoPick(T);
+  autoPick(X);
+  save();
+}
+
+/* ----- the Transfers tab ----- */
+let mktSel = null;
+function renderTransfers() {
+  clubInit();
+  ensureMarket();
+  const C = G.club,
+    T = US(),
+    open = winOpen(),
+    nextWin = G.week < 6 ? `week 7` : 'pre-season';
+  const list = (G.mkt ? G.mkt.list : [])
+    .map(e => ({ e, p: mktPlayer(e) }))
+    .filter(x => x.p)
+    .sort((a, b) => ovrRange(b.p, seen(b.p, b.e))[1] - ovrRange(a.p, seen(a.p, a.e))[1]);
+  const offers = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id));
+  const watch = (G.watch || []).map(findAny).filter(Boolean);
+  return `<div class="clubg">
+ <div class="kpi"><span>Window</span><b>${open ? 'Open' : 'Closed'}</b><small>${open ? (G.pre > 0 ? 'until the season starts' : 'until week 9') : `opens in ${nextWin}`}</small></div>
+ <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>cash ${money(C.cash)}</small></div>
+ <div class="kpi"><span>Wage room</span><b>${money(Math.max(0, C.wageCap - wages(T)))}</b><small>per week, under the limit</small></div>
+ <div class="kpi"><span>Squad</span><b>${T.squad.length} / ${SQUAD_MAX}</b><small>at least 14</small></div></div>
+ ${
+   offers.length
+     ? `<h3>Offers for your players</h3>${offers
+         .map(o => {
+           const p = T.squad.find(q => q.id === o.id);
+           return `<div class="ctr"><span><b>${esc(G.teams[o.club].name)}</b> offer <b>${money(o.fee)}</b> for ${esc(p.first[0])}. ${esc(p.name)} (value ${money(value(p))})</span><span><button class="opt" data-acc="${o.id}">Accept</button><button class="opt" data-dec="${o.id}">Decline</button></span></div>`;
+         })
+         .join('')}`
+     : ''
+ }
+ <h3>Scouting</h3><p class="note">Your scout watches up to ${WATCH_MAX} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
+ ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${esc(p.first[0])}. ${esc(p.name)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
+ ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: you're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>.</div>` : ''}
+ <h3>On the market</h3>${
+   !G.mkt
+     ? `<p class="note">The market fills up when the window opens (${nextWin}). You can still scout players at other clubs: tap a club's player on the League tab... or just wait for the window.</p>`
+     : `<div class="scroll"><table><thead><tr><th>Player</th><th>Pos</th><th>Age</th><th>Club</th><th>Ovr</th><th>Fee</th><th></th></tr></thead><tbody>${list
+         .map(({ e, p }) => {
+           const kn = seen(p, e),
+             w = (G.watch || []).includes(p.id);
+           return `<tr class="${mktSel === p.id ? 'sel' : ''}"><td><button class="lnk" data-mk="${p.id}">${esc(p.first[0])}. ${esc(p.name)}</button>${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</td><td>${p.np}</td><td>${p.age}</td><td>${e.club < 0 ? '<i>Free agent</i>' : esc(G.teams[e.club].name)}</td><td>${rangeTxt(ovrRange(p, kn))}</td><td>${e.club < 0 ? 'free' : money(e.ask)}</td><td>${w ? '🔭' : `<button class="opt" data-wat="${p.id}">Scout</button>`}</td></tr>${mktSel === p.id ? `<tr><td colspan="7">${detailHTML(e, p)}</td></tr>` : ''}`;
+         })
+         .join('')}</tbody></table></div>`
+ }
+ <h3>Sell</h3><p class="note">List a player and other clubs start bidding during a window. Good players sometimes get bids even when not listed. Sales add half the fee to your transfer budget.</p>
+ <div class="seg" style="flex-wrap:wrap">${T.squad.map(p => `<button class="opt${p.list ? ' on' : ''}" data-lst="${p.id}" aria-pressed="${!!p.list}">${esc(p.first[0])}. ${esc(p.name)} · ${best(p)}</button>`).join('')}</div>`;
+}
+function detailHTML(e, p) {
+  const fee = e.club < 0 ? 0 : e.ask,
+    wage = buyWage(p, e),
+    why = canBuy(e, p, fee, wage);
+  return `<div class="mkd">${scoutHTML(p, e)}<div class="rowl"><span>Wants ${money(wage)}/wk on a 3-season deal</span><span>${p.np} · ${NP_NAME[p.np]} · ${NATIONS.find(n => n.c === p.nat)?.n || ''}</span></div>
+ ${why ? `<p class="note" style="color:#e2574c">${esc(why)}</p>` : ''}
+ <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${fee ? `Pay ${money(fee)}` : 'Sign him (free)'}</button>${fee ? `<button class="opt" data-low="${p.id}" ${why ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
+}
+function transfersClick(e) {
+  const t = e.target.closest(
+    '[data-mk],[data-wat],[data-unw],[data-buy],[data-low],[data-acc],[data-dec],[data-lst]'
+  );
+  if (!t) return false;
+  const d = t.dataset;
+  if (d.mk) mktSel = mktSel === d.mk ? null : d.mk;
+  if (d.wat) {
+    G.watch = G.watch || [];
+    if (G.watch.length >= WATCH_MAX) G.watch.shift();
+    G.watch.push(d.wat);
+  }
+  if (d.unw) G.watch = (G.watch || []).filter(id => id !== d.unw);
+  if (d.buy || d.low) {
+    const en = G.mkt.list.find(x => x.id === (d.buy || d.low)),
+      p = en && mktPlayer(en);
+    if (p) {
+      if (d.buy) buy(en, en.club < 0 ? 0 : en.ask);
+      else {
+        /* a lower bid: the club takes it about half the time, more if they don't need him */
+        const yes = hashN(p.id + 'low' + G.season) < 0.5;
+        if (yes) buy(en, Math.round(en.ask * 0.8));
+        else {
+          en.ask = Math.round(en.ask * 1.05);
+          toast(`${G.teams[en.club].name} turn it down, and raise the price a little.`);
+        }
+      }
+      mktSel = null;
+    }
+  }
+  if (d.acc) {
+    const o = (G.offers || []).find(x => x.id === d.acc);
+    if (o) {
+      if (US().squad.length <= 14) toast('You need at least 14 players.');
+      else sell(o);
+    }
+  }
+  if (d.dec) G.offers = (G.offers || []).filter(x => x.id !== d.dec);
+  if (d.lst) {
+    const p = US().squad.find(q => q.id === d.lst);
+    if (p) p.list = !p.list;
+  }
+  save();
+  renderPanel();
+  renderTop();
+  return true;
+}
+function toast(t) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = t;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}

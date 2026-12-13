@@ -26,7 +26,7 @@ function boardTarget() {
     C = G.club;
   C.target = clamp(rk, 1, 7);
   C.budget = Math.round((350 + (8 - C.target) * 90) * (C.mood || 1));
-  C.wageCap = Math.round((wages(T) * 1.12) / 5) * 5;
+  C.wageCap = Math.round((wages(T) * 1.25) / 5) * 5;
 }
 /* first time a save sees the club: wages, contracts, cash. Old saves are filled in too */
 function clubInit() {
@@ -37,7 +37,7 @@ function clubInit() {
       if (p.wage == null) p.wage = fairWage(p);
       if (p.con == null) p.con = 1 + Math.floor(hashN(p.id + 'con') * 4);
     }
-  G.club = { cash: 1500, fans: 50, cap: 9000, log: [], mood: 1 };
+  G.club = { cash: 2000, fans: 50, cap: 9000, log: [], mood: 1 };
   G.pre = fresh ? PRE_WEEKS : 0;
   boardTarget();
   save();
@@ -172,7 +172,7 @@ function preOver(played) {
   if (played) {
     const st = T.tactic.style;
     T.fam[st] = Math.min(100, T.fam[st] + 4);
-    book('Friendly gate', 25);
+    book('Friendly gate', 60);
   } else for (const p of T.squad) p.fit = Math.min(100, p.fit + 12);
   book('Wages', -wages(T));
   otherClubsTrain();
@@ -193,7 +193,7 @@ function renderClub() {
   return `<div class="clubg">
  <div class="kpi"><span>Cash</span><b>${money(C.cash)}</b></div>
  <div class="kpi"><span>Wages / week</span><b>${money(w)}</b><small>limit ${money(C.wageCap)}${w > C.wageCap ? ' · <span style="color:#e2574c">over!</span>' : ''}</small></div>
- <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>transfers open in pre-season</small></div>
+ <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>${winOpen() ? 'window open: see Transfers' : 'window closed'}</small></div>
  <div class="kpi"><span>Fans</span><b>${C.fans}%</b><small>${C.att ? `last gate ${C.att.toLocaleString('en-GB')} of ${C.cap.toLocaleString('en-GB')}` : `stadium ${C.cap.toLocaleString('en-GB')}`}</small></div>
  </div>
  ${C.left && C.left.length && G.pre > 0 ? `<div class="res">👋 Left when their contracts ran out: ${C.left.map(esc).join(', ')}.</div>` : ''}

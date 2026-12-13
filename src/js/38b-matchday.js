@@ -25,7 +25,7 @@ function makeSub(m, pIn) {
     skill: null,
     carry: null,
     run: 0,
-    cf: comfort(npFit(pIn.np, m.sl))
+    cf: comfort(npFit(pIn.np, m.sl)) + (m.ti === M.home ? M.lift || 0 : 0)
   });
   say(`🔁 Substitution: ${pIn.name} comes on for ${pOut.name}.`, m.ti === 0);
 }

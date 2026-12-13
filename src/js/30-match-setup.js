@@ -86,6 +86,7 @@ function startMatch(fr) {
     lastMsgT: -9,
     skip: false
   };
+  M.lift = fr ? 0 : homeLift(M.home);
   [US(), opp].forEach((T, ti) => {
     const sl = FORM[T.tactic.form];
     T.squad.slice(0, 11).forEach((p, i) => {
@@ -94,7 +95,7 @@ function startMatch(fr) {
         p,
         ti,
         sl: sl[i],
-        cf: comfort(npFit(p.np, sl[i])),
+        cf: comfort(npFit(p.np, sl[i])) + (ti === M.home ? M.lift : 0),
         gk: sl[i][2] === 'GK',
         x: 0,
         y: 0,

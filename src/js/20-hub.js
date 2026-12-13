@@ -61,6 +61,10 @@ function renderTop() {
         ? `Week ${G.week + 1} of ${WEEKS}`
         : 'Season over';
   $('#chipRec').textContent = `${r.w}W ${r.d}D ${r.l}L`;
+  const nOff = (G.offers || []).filter(o => US().squad.some(p => p.id === o.id)).length,
+    tb = document.querySelector('#tabs [data-t="mkt"]');
+  if (tb)
+    tb.textContent = `Transfers${nOff ? ` (${nOff} bid${nOff > 1 ? 's' : ''})` : winOpen() ? ' · open' : ''}`;
 }
 function renderNext() {
   const el = $('#next');
@@ -88,7 +92,7 @@ function renderNext() {
     ru = rating(US());
   const pos = table().findIndex(x => x.i !== 0 && x.t === opp) + 1;
   const inj = US().squad.filter(p => p.inj > 0).length;
-  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? 'Home' : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
+  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${Math.round(crowdShare(0) * G.club.cap).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
  <div class="vs"><svg class="badge" viewBox="0 0 30 34"><path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="${opp.col2}"/><path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="${opp.col}"/></svg><h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
@@ -262,7 +266,9 @@ function renderPanel() {
           ? tacticsHTML(false)
           : tab === 'club'
             ? renderClub()
-            : renderLeague();
+            : tab === 'mkt'
+              ? renderTransfers()
+              : renderLeague();
 }
 function renderHub() {
   clubInit();
@@ -329,6 +335,7 @@ $('#tabs').addEventListener('click', e => {
 $('#panel').addEventListener('click', e => {
   const T = US();
   if (tab === 'club' && clubClick(e)) return;
+  if (tab === 'mkt' && transfersClick(e)) return;
   if (tab === 'squad') {
     const ib = e.target.closest('[data-card]');
     if (ib) {
