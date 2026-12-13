@@ -30,7 +30,10 @@ function boardTarget() {
 }
 /* first time a save sees the club: wages, contracts, cash. Old saves are filled in too */
 function clubInit() {
-  if (G.club) return;
+  if (G.club) {
+    facInit();
+    return;
+  }
   const fresh = G.week === 0 && G.day === 0 && G.season === 1 && !G.last;
   for (const T of G.teams)
     for (const p of T.squad) {
@@ -39,6 +42,7 @@ function clubInit() {
     }
   G.club = { cash: 2000, fans: 50, cap: 9000, log: [], mood: 1 };
   G.pre = fresh ? PRE_WEEKS : 0;
+  facInit();
   boardTarget();
   save();
 }
@@ -57,15 +61,18 @@ function clubWeek(home, us, them, opp) {
   let gate = 0,
     att = 0;
   if (home) {
-    const big = opp && rankOf(opp) <= 3 ? 0.08 : 0;
-    att = Math.round(C.cap * clamp(0.35 + (0.55 * f0) / 100 + big, 0.2, 1));
+    att = crowd(opp && rankOf(opp) <= 3);
     gate = Math.round(att * TICKET);
     C.att = att;
     book(`Gate: ${att.toLocaleString('en-GB')} fans`, gate);
   }
   const w = wages(US());
   book('Wages', -w);
-  return { gate, att, w };
+  /* a goal from one of your own academy lads: the fans love it */
+  for (const s of (M && M.scorers) || [])
+    if (s.ti === 0 && US().squad.some(p => p.acad && p.name === s.name)) C.sup = Math.round(C.sup * 1.01);
+  const notes = facWeek(us, them, true);
+  return { gate, att, w, notes };
 }
 /* season end: prize money and the board's verdict */
 function clubSeasonEnd(pos) {
@@ -73,6 +80,7 @@ function clubSeasonEnd(pos) {
   if (!C || C.doneS === G.season) return '';
   C.doneS = G.season;
   const prize = 3000 - (pos - 1) * 300;
+  if (C.sup) C.sup = Math.round(C.sup * (pos <= 3 ? 1.05 : pos >= 7 ? 0.96 : 1));
   book(`Prize money (${ord(pos)})`, prize);
   const d = pos - C.target;
   const [face, txt, m] =
@@ -175,6 +183,7 @@ function preOver(played) {
     book('Friendly gate', 60);
   } else for (const p of T.squad) p.fit = Math.min(100, p.fit + 12);
   book('Wages', -wages(T));
+  facWeek(0, 0, false);
   otherClubsTrain();
   passDays(2);
   G.pre--;
@@ -194,10 +203,12 @@ function renderClub() {
  <div class="kpi"><span>Cash</span><b>${money(C.cash)}</b></div>
  <div class="kpi"><span>Wages / week</span><b>${money(w)}</b><small>limit ${money(C.wageCap)}${w > C.wageCap ? ' · <span style="color:#e2574c">over!</span>' : ''}</small></div>
  <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>${winOpen() ? 'window open: see Transfers' : 'window closed'}</small></div>
- <div class="kpi"><span>Fans</span><b>${C.fans}%</b><small>${C.att ? `last gate ${C.att.toLocaleString('en-GB')} of ${C.cap.toLocaleString('en-GB')}` : `stadium ${C.cap.toLocaleString('en-GB')}`}</small></div>
+ <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · ${C.att ? `last gate ${C.att.toLocaleString('en-GB')} of ${capNow().toLocaleString('en-GB')}` : `stadium ${capNow().toLocaleString('en-GB')}`}</small></div>
  </div>
  ${C.left && C.left.length && G.pre > 0 ? `<div class="res">👋 Left when their contracts ran out: ${C.left.map(esc).join(', ')}.</div>` : ''}
+${C.cash < 0 ? `<div class="res" style="background:#fde2df">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
  <h3>The board</h3><p class="note">Target this season: finish <b>${ord(C.target)}</b> or better. ${C.verdict ? esc(C.verdict) : ''}</p>
+ ${facHTML()}
  <h3>Contracts</h3>${
    last.length
      ? `<p class="note">These players are in the last season of their contract. Agree a new deal or they leave when the season ends.</p>${last
@@ -226,6 +237,12 @@ function renderClub() {
  <h3>Money in and out</h3>${C.log.length ? C.log.map(l => `<div class="rowl"><span>${l.wk} · ${esc(l.txt)}</span><span style="color:${l.amt < 0 ? '#e2574c' : '#2fb35a'}">${l.amt < 0 ? '' : '+'}${money(l.amt)}</span></div>`).join('') : '<p class="note">Nothing yet.</p>'}`;
 }
 function clubClick(e) {
+  const bb = e.target.closest('[data-bld]');
+  if (bb) {
+    startBuild(bb.dataset.bld);
+    renderPanel();
+    return true;
+  }
   const b = e.target.closest('[data-ren]');
   if (!b) return false;
   const p = US().squad.find(q => q.id === b.dataset.ren),

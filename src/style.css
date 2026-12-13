@@ -727,3 +727,7 @@ h3 {
 .mkd { background: #eef4ef; border-radius: 12px; padding: 10px; margin: 4px 0 8px; }
 .opt.on { outline: 2px solid #ffd84a; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1d2a44; color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 99; font-size: 14px; }
+.facg { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.fac { background: #eef4ef; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.fac.bld { background: #fff3d6; }
+.fac small { color: var(--mute); }

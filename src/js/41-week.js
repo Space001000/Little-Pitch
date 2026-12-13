@@ -83,7 +83,7 @@ function runSession() {
     addGrowth(p);
     if (p.inj > 0) continue;
     const pf = plan.pf.find(x => x.id === p.id),
-      base = 0.22 * mul * ageF(p.age) * (0.7 + 0.6 * p.ps.pro);
+      base = 0.22 * mul * ageF(p.age) * (0.7 + 0.6 * p.ps.pro) * trainMul();
     if (p.pos === 'GK') {
       grow(p, 'gk', base * 0.9 * GR[p.pot.gk], pops);
       study(p, 'gk', 1, notes);
@@ -105,7 +105,7 @@ function runSession() {
       !hurt &&
       !G.wkInj &&
       injured(T) < MAX_INJ &&
-      R() < 0.006 * (1 + (100 - p.fit) / 40)
+      R() < 0.006 * (1 + (100 - p.fit) / 40) * hardRisk()
     )
       hurt = p;
   }
@@ -117,7 +117,7 @@ function runSession() {
     notes.push(`${STYLES[k].name} familiarity ${Math.round(b)} → ${Math.round(T.fam[k])}.`);
   }
   if (hurt) {
-    hurt.inj = injDays();
+    hurt.inj = medDays(injDays());
     G.wkInj = true;
     notes.push(`🩹 ${hurt.first[0]}. ${hurt.name} pulled up in training: out for ${hurt.inj} days.`);
   }
@@ -202,7 +202,7 @@ function matchInjury(m) {
 function settleInjuries() {
   for (const m of M.ms.concat(M.sent || []))
     if (m.inj) {
-      m.p.inj = injDays() + 2;
+      m.p.inj = m.ti === 0 ? medDays(injDays() + 2) : injDays() + 2;
       if (m.ti === 0)
         (M.disc2 = M.disc2 || []).push(`🩹 ${m.p.first[0]}. ${m.p.name} is out for ${m.p.inj} days.`);
     }

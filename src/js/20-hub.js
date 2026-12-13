@@ -69,7 +69,8 @@ function renderTop() {
 function renderNext() {
   const el = $('#next');
   if (G.pre > 0) {
-    if (G.day < 2) renderDay(el);
+    if (youthToday()) youthDay(el);
+    else if (G.day < 2) renderDay(el);
     else preDay(el);
     return;
   }
@@ -92,7 +93,7 @@ function renderNext() {
     ru = rating(US());
   const pos = table().findIndex(x => x.i !== 0 && x.t === opp) + 1;
   const inj = US().squad.filter(p => p.inj > 0).length;
-  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${Math.round(crowdShare(0) * G.club.cap).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
+  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
  <div class="vs"><svg class="badge" viewBox="0 0 30 34"><path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="${opp.col2}"/><path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="${opp.col}"/></svg><h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
@@ -385,6 +386,7 @@ $('#panel').addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('tr.pick')) e.target.click();
 });
 $('#next').addEventListener('click', e => {
+  if (G.youth && !G.youth.done && youthClick(e)) return;
   if (e.target.closest('#kick')) startMatch();
   if (e.target.closest('#kickF')) startMatch(G.fr.team);
   if (e.target.closest('#kickP')) startMatch(preOpp());

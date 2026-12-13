@@ -744,6 +744,10 @@ h3 {
 .mkd { background: #eef4ef; border-radius: 12px; padding: 10px; margin: 4px 0 8px; }
 .opt.on { outline: 2px solid #ffd84a; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1d2a44; color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 99; font-size: 14px; }
+.facg { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.fac { background: #eef4ef; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.fac.bld { background: #fff3d6; }
+.fac small { color: var(--mute); }
       @media (prefers-reduced-motion: reduce) {
         .go:active {
           transform: none;
@@ -2195,7 +2199,8 @@ function renderTop() {
 function renderNext() {
   const el = $('#next');
   if (G.pre > 0) {
-    if (G.day < 2) renderDay(el);
+    if (youthToday()) youthDay(el);
+    else if (G.day < 2) renderDay(el);
     else preDay(el);
     return;
   }
@@ -2218,7 +2223,7 @@ function renderNext() {
     ru = rating(US());
   const pos = table().findIndex(x => x.i !== 0 && x.t === opp) + 1;
   const inj = US().squad.filter(p => p.inj > 0).length;
-  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${Math.round(crowdShare(0) * G.club.cap).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
+  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
  <div class="vs"><svg class="badge" viewBox="0 0 30 34"><path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="${opp.col2}"/><path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="${opp.col}"/></svg><h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
@@ -2511,6 +2516,7 @@ $('#panel').addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('tr.pick')) e.target.click();
 });
 $('#next').addEventListener('click', e => {
+  if (G.youth && !G.youth.done && youthClick(e)) return;
   if (e.target.closest('#kick')) startMatch();
   if (e.target.closest('#kickF')) startMatch(G.fr.team);
   if (e.target.closest('#kickP')) startMatch(preOpp());
@@ -6234,7 +6240,7 @@ function scorersHTML(ti) {
 function ftLeagueHTML(sc, us, th, w, res) {
   return `<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
   <div class="big">${us} – ${th}</div><div class="rowl"><span>${sc(0)}</span><span style="text-align:right">${sc(1)}</span></div>
-  ${statsHTML()}${M.fin ? `<div class="res">💰 ${M.fin.gate ? `Gate: ${M.fin.att.toLocaleString('en-GB')} fans, +${money(M.fin.gate)}. ` : ''}Wages: −${money(M.fin.w)}. Cash now ${money(G.club.cash)}.</div>` : ''}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+  ${statsHTML()}${M.fin ? `<div class="res">💰 ${M.fin.gate ? `Gate: ${M.fin.att.toLocaleString('en-GB')} fans, +${money(M.fin.gate)}. ` : ''}Wages: −${money(M.fin.w)}. Cash now ${money(G.club.cash)}.${(M.fin.notes || []).map(t => `<br>${esc(t)}`).join('')}</div>` : ''}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
 }
 const cardsOf = ti =>
   (M.cards || [])
@@ -7140,7 +7146,7 @@ function runSession() {
     addGrowth(p);
     if (p.inj > 0) continue;
     const pf = plan.pf.find(x => x.id === p.id),
-      base = 0.22 * mul * ageF(p.age) * (0.7 + 0.6 * p.ps.pro);
+      base = 0.22 * mul * ageF(p.age) * (0.7 + 0.6 * p.ps.pro) * trainMul();
     if (p.pos === 'GK') {
       grow(p, 'gk', base * 0.9 * GR[p.pot.gk], pops);
       study(p, 'gk', 1, notes);
@@ -7162,7 +7168,7 @@ function runSession() {
       !hurt &&
       !G.wkInj &&
       injured(T) < MAX_INJ &&
-      R() < 0.006 * (1 + (100 - p.fit) / 40)
+      R() < 0.006 * (1 + (100 - p.fit) / 40) * hardRisk()
     )
       hurt = p;
   }
@@ -7174,7 +7180,7 @@ function runSession() {
     notes.push(`${STYLES[k].name} familiarity ${Math.round(b)} → ${Math.round(T.fam[k])}.`);
   }
   if (hurt) {
-    hurt.inj = injDays();
+    hurt.inj = medDays(injDays());
     G.wkInj = true;
     notes.push(`🩹 ${hurt.first[0]}. ${hurt.name} pulled up in training: out for ${hurt.inj} days.`);
   }
@@ -7259,7 +7265,7 @@ function matchInjury(m) {
 function settleInjuries() {
   for (const m of M.ms.concat(M.sent || []))
     if (m.inj) {
-      m.p.inj = injDays() + 2;
+      m.p.inj = m.ti === 0 ? medDays(injDays() + 2) : injDays() + 2;
       if (m.ti === 0)
         (M.disc2 = M.disc2 || []).push(`🩹 ${m.p.first[0]}. ${m.p.name} is out for ${m.p.inj} days.`);
     }
@@ -7374,7 +7380,10 @@ function boardTarget() {
 }
 /* first time a save sees the club: wages, contracts, cash. Old saves are filled in too */
 function clubInit() {
-  if (G.club) return;
+  if (G.club) {
+    facInit();
+    return;
+  }
   const fresh = G.week === 0 && G.day === 0 && G.season === 1 && !G.last;
   for (const T of G.teams)
     for (const p of T.squad) {
@@ -7383,6 +7392,7 @@ function clubInit() {
     }
   G.club = { cash: 2000, fans: 50, cap: 9000, log: [], mood: 1 };
   G.pre = fresh ? PRE_WEEKS : 0;
+  facInit();
   boardTarget();
   save();
 }
@@ -7401,15 +7411,18 @@ function clubWeek(home, us, them, opp) {
   let gate = 0,
     att = 0;
   if (home) {
-    const big = opp && rankOf(opp) <= 3 ? 0.08 : 0;
-    att = Math.round(C.cap * clamp(0.35 + (0.55 * f0) / 100 + big, 0.2, 1));
+    att = crowd(opp && rankOf(opp) <= 3);
     gate = Math.round(att * TICKET);
     C.att = att;
     book(`Gate: ${att.toLocaleString('en-GB')} fans`, gate);
   }
   const w = wages(US());
   book('Wages', -w);
-  return { gate, att, w };
+  /* a goal from one of your own academy lads: the fans love it */
+  for (const s of (M && M.scorers) || [])
+    if (s.ti === 0 && US().squad.some(p => p.acad && p.name === s.name)) C.sup = Math.round(C.sup * 1.01);
+  const notes = facWeek(us, them, true);
+  return { gate, att, w, notes };
 }
 /* season end: prize money and the board's verdict */
 function clubSeasonEnd(pos) {
@@ -7417,6 +7430,7 @@ function clubSeasonEnd(pos) {
   if (!C || C.doneS === G.season) return '';
   C.doneS = G.season;
   const prize = 3000 - (pos - 1) * 300;
+  if (C.sup) C.sup = Math.round(C.sup * (pos <= 3 ? 1.05 : pos >= 7 ? 0.96 : 1));
   book(`Prize money (${ord(pos)})`, prize);
   const d = pos - C.target;
   const [face, txt, m] =
@@ -7519,6 +7533,7 @@ function preOver(played) {
     book('Friendly gate', 60);
   } else for (const p of T.squad) p.fit = Math.min(100, p.fit + 12);
   book('Wages', -wages(T));
+  facWeek(0, 0, false);
   otherClubsTrain();
   passDays(2);
   G.pre--;
@@ -7538,10 +7553,12 @@ function renderClub() {
  <div class="kpi"><span>Cash</span><b>${money(C.cash)}</b></div>
  <div class="kpi"><span>Wages / week</span><b>${money(w)}</b><small>limit ${money(C.wageCap)}${w > C.wageCap ? ' · <span style="color:#e2574c">over!</span>' : ''}</small></div>
  <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>${winOpen() ? 'window open: see Transfers' : 'window closed'}</small></div>
- <div class="kpi"><span>Fans</span><b>${C.fans}%</b><small>${C.att ? `last gate ${C.att.toLocaleString('en-GB')} of ${C.cap.toLocaleString('en-GB')}` : `stadium ${C.cap.toLocaleString('en-GB')}`}</small></div>
+ <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · ${C.att ? `last gate ${C.att.toLocaleString('en-GB')} of ${capNow().toLocaleString('en-GB')}` : `stadium ${capNow().toLocaleString('en-GB')}`}</small></div>
  </div>
  ${C.left && C.left.length && G.pre > 0 ? `<div class="res">👋 Left when their contracts ran out: ${C.left.map(esc).join(', ')}.</div>` : ''}
+${C.cash < 0 ? `<div class="res" style="background:#fde2df">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
  <h3>The board</h3><p class="note">Target this season: finish <b>${ord(C.target)}</b> or better. ${C.verdict ? esc(C.verdict) : ''}</p>
+ ${facHTML()}
  <h3>Contracts</h3>${
    last.length
      ? `<p class="note">These players are in the last season of their contract. Agree a new deal or they leave when the season ends.</p>${last
@@ -7570,6 +7587,12 @@ function renderClub() {
  <h3>Money in and out</h3>${C.log.length ? C.log.map(l => `<div class="rowl"><span>${l.wk} · ${esc(l.txt)}</span><span style="color:${l.amt < 0 ? '#e2574c' : '#2fb35a'}">${l.amt < 0 ? '' : '+'}${money(l.amt)}</span></div>`).join('') : '<p class="note">Nothing yet.</p>'}`;
 }
 function clubClick(e) {
+  const bb = e.target.closest('[data-bld]');
+  if (bb) {
+    startBuild(bb.dataset.bld);
+    renderPanel();
+    return true;
+  }
   const b = e.target.closest('[data-ren]');
   if (!b) return false;
   const p = US().squad.find(q => q.id === b.dataset.ren),
@@ -7592,7 +7615,7 @@ const SQUAD_MAX = 20,
 /* the home crowd: a small lift for the home side, bigger with a full ground */
 function crowdShare(home) {
   const C = G.club;
-  if (home === 0 && C) return clamp(0.35 + (0.55 * C.fans) / 100, 0.2, 1);
+  if (home === 0 && C && C.sup) return clamp(crowd(false) / capNow(), 0.2, 1);
   return 0.6;
 }
 const homeLift = home => 0.008 + 0.022 * crowdShare(home);
@@ -7681,7 +7704,7 @@ function scoutDays(n, notes) {
   if (!G.club) return;
   for (const id of G.watch || []) {
     const p = findAny(id);
-    if (p) learn(id, 0.035 * n, notes, p);
+    if (p) learn(id, 0.035 * n * scoutMul(), notes, p);
   }
   if (!winOpen()) return;
   const T = US();
@@ -7769,6 +7792,7 @@ function canBuy(e, p, fee, wage) {
   const C = G.club,
     T = US();
   if (!winOpen()) return 'The transfer window is closed.';
+  if (C.cash < 0) return "You're in the red: the board has frozen transfers.";
   if (T.squad.length >= SQUAD_MAX) return `Your squad is full (${SQUAD_MAX}). Sell or release someone first.`;
   if (fee > C.budget) return `That's more than your transfer budget (${money(C.budget)}).`;
   if (fee > C.cash) return `You don't have the cash (${money(C.cash)}).`;
@@ -7841,6 +7865,7 @@ let mktSel = null;
 function renderTransfers() {
   clubInit();
   ensureMarket();
+  youthStandout();
   const C = G.club,
     T = US(),
     open = winOpen(),
@@ -7856,7 +7881,7 @@ function renderTransfers() {
  <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>cash ${money(C.cash)}</small></div>
  <div class="kpi"><span>Wage room</span><b>${money(Math.max(0, C.wageCap - wages(T)))}</b><small>per week, under the limit</small></div>
  <div class="kpi"><span>Squad</span><b>${T.squad.length} / ${SQUAD_MAX}</b><small>at least 14</small></div></div>
- ${
+ ${standoutHTML()}${
    offers.length
      ? `<h3>Offers for your players</h3>${offers
          .map(o => {
@@ -7866,7 +7891,7 @@ function renderTransfers() {
          .join('')}`
      : ''
  }
- <h3>Scouting</h3><p class="note">Your scout watches up to ${WATCH_MAX} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
+ <h3>Scouting</h3><p class="note">Your scout watches up to ${watchMax()} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
  ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${esc(p.first[0])}. ${esc(p.name)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
  ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: you're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>.</div>` : ''}
  <h3>On the market</h3>${
@@ -7892,6 +7917,7 @@ function detailHTML(e, p) {
  <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${fee ? `Pay ${money(fee)}` : 'Sign him (free)'}</button>${fee ? `<button class="opt" data-low="${p.id}" ${why ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
 }
 function transfersClick(e) {
+  if (standoutClick(e)) return true;
   const t = e.target.closest(
     '[data-mk],[data-wat],[data-unw],[data-buy],[data-low],[data-acc],[data-dec],[data-lst]'
   );
@@ -7900,7 +7926,7 @@ function transfersClick(e) {
   if (d.mk) mktSel = mktSel === d.mk ? null : d.mk;
   if (d.wat) {
     G.watch = G.watch || [];
-    if (G.watch.length >= WATCH_MAX) G.watch.shift();
+    if (G.watch.length >= watchMax()) G.watch.shift();
     G.watch.push(d.wat);
   }
   if (d.unw) G.watch = (G.watch || []).filter(id => id !== d.unw);
@@ -7944,6 +7970,257 @@ function toast(t) {
   el.textContent = t;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 2600);
+}
+
+/* ===== 44-facilities.js ===== */
+/* ---------- round C: supporters, facilities (with building work) and the youth academy ---------- */
+const FAC = [
+  {
+    k: 'stad',
+    n: 'Stadium',
+    ic: '🏟️',
+    d: 'More seats: bigger gates once you have the supporters.',
+    bd: 'A stand is closed: lower capacity.',
+    cost: [0, 800, 1500, 2500, 4000],
+    wk: [0, 3, 4, 5, 6]
+  },
+  {
+    k: 'fan',
+    n: 'Fan facilities',
+    ic: '🛍️',
+    d: 'Bar, shop and kids club: more income per supporter, and supporters grow faster.',
+    bd: 'The shop is shut: less shop income.',
+    cost: [0, 300, 600, 1000, 1600],
+    wk: [0, 2, 3, 4, 5]
+  },
+  {
+    k: 'train',
+    n: 'Training ground',
+    ic: '🏋️',
+    d: 'Players grow faster in training, and hard sessions are a bit safer.',
+    bd: 'Pitches dug up: training works less well.',
+    cost: [0, 400, 800, 1400, 2200],
+    wk: [0, 3, 4, 5, 6]
+  },
+  {
+    k: 'med',
+    n: 'Medical room',
+    ic: '🩺',
+    d: 'Injured players are back sooner.',
+    bd: 'Physios in a portakabin: injuries heal more slowly.',
+    cost: [0, 300, 600, 1000, 1600],
+    wk: [0, 2, 3, 4, 5]
+  },
+  {
+    k: 'youth',
+    n: 'Youth academy',
+    ic: '🌱',
+    d: 'Better youngsters on youth day, and more often a gem.',
+    bd: 'The academy is in chaos: a weaker intake.',
+    cost: [0, 400, 800, 1300, 2000],
+    wk: [0, 3, 4, 5, 6]
+  },
+  {
+    k: 'scout',
+    n: 'Scouting network',
+    ic: '🔭',
+    d: 'Your scout learns faster and can watch more players.',
+    bd: 'Scouts stuck in the office: they learn more slowly.',
+    cost: [0, 250, 500, 900, 1400],
+    wk: [0, 2, 3, 4, 5]
+  }
+];
+const CAP = [0, 9000, 12000, 16000, 21000, 27000],
+  SHOP = [0, 0.004, 0.006, 0.008, 0.01, 0.012],
+  UPKEEP = 6; /* k per week per level above 1 */
+const fl = k => (G.club && G.club.fac && G.club.fac[k]) || 1;
+const building = k => !!(G.club && G.club.build && G.club.build.k === k);
+/* what each facility does now, with the building work counted in */
+const capNow = () => Math.round(CAP[fl('stad')] * (building('stad') ? 0.8 : 1));
+const trainMul = () => [1, 1, 1.12, 1.25, 1.38, 1.5][fl('train')] * (building('train') ? 0.85 : 1);
+const hardRisk = () => [1, 1, 0.9, 0.8, 0.7, 0.6][fl('train')];
+const medDays = d =>
+  Math.max(1, Math.round(d * [1, 1, 0.8, 0.65, 0.55, 0.45][fl('med')] * (building('med') ? 1.25 : 1)));
+const scoutMul = () => [1, 1, 1.25, 1.5, 1.75, 2][fl('scout')] * (building('scout') ? 0.7 : 1);
+const watchMax = () => [3, 3, 3, 4, 4, 5][fl('scout')];
+const upkeep = () => FAC.reduce((a, f) => a + UPKEEP * (fl(f.k) - 1), 0);
+
+function facInit() {
+  const C = G.club;
+  if (!C || C.fac) return;
+  C.fac = { stad: 1, fan: 1, train: 1, med: 1, youth: 1, scout: 1 };
+  C.sup = 6000;
+  C.cap = CAP[1];
+}
+/* the crowd for a home game: supporters who turn up, depending on the mood, up to the seats there are */
+function crowd(bigGame) {
+  const C = G.club;
+  return Math.min(
+    capNow(),
+    Math.round(C.sup * clamp(0.6 + (0.5 * C.fans) / 100 + (bigGame ? 0.1 : 0), 0.3, 1.2))
+  );
+}
+/* every week: shop income, upkeep, building work, and supporters coming and going */
+function facWeek(us, them, league) {
+  const C = G.club;
+  if (!C || !C.fac) return [];
+  facInit();
+  const out = [];
+  const shop = Math.round(C.sup * SHOP[fl('fan')] * (building('fan') ? 0.5 : 1));
+  if (shop) book('Shop and bar', shop);
+  if (upkeep()) book('Facilities upkeep', -upkeep());
+  if (league) {
+    const g = (us > them ? 0.02 : us < them ? -0.012 : 0.004) + 0.003 * us,
+      grow = 1 + 0.1 * (fl('fan') - 1);
+    C.sup = Math.max(1500, Math.round(C.sup * (1 + (g > 0 ? g * grow : g))));
+  }
+  if (C.build) {
+    C.build.left--;
+    if (C.build.left <= 0) {
+      const f = FAC.find(x => x.k === C.build.k);
+      C.fac[f.k]++;
+      if (f.k === 'stad') C.cap = CAP[C.fac.stad];
+      out.push(`🏗️ ${f.n} level ${C.fac[f.k]} is finished!`);
+      C.build = null;
+    }
+  }
+  return out;
+}
+function startBuild(k) {
+  const C = G.club,
+    f = FAC.find(x => x.k === k),
+    lv = fl(k);
+  if (C.build || lv >= 5 || C.cash < f.cost[lv] || C.cash < 0) return;
+  book(`Building: ${f.n} level ${lv + 1}`, -f.cost[lv]);
+  C.build = { k, left: f.wk[lv] };
+  save();
+}
+function facHTML() {
+  const C = G.club;
+  facInit();
+  return `<h3>Facilities</h3><p class="note">One building project at a time. While it's being built, the thing it improves gets a little worse. Each level above 1 costs ${money(UPKEEP)} a week to run.</p>
+ <div class="facg">${FAC.map(f => {
+   const lv = fl(f.k),
+     b = building(f.k),
+     cost = f.cost[lv];
+   return `<div class="fac${b ? ' bld' : ''}"><div class="rowl"><b>${f.ic} ${f.n}</b><span>Level ${lv}${'★'.repeat(lv)}</span></div><small>${f.d}</small>${
+     b
+       ? `<div class="note" style="color:#c77d00">🏗️ Building level ${lv + 1}: ${C.build.left} week${C.build.left > 1 ? 's' : ''} left. ${f.bd}</div>`
+       : lv >= 5
+         ? '<div class="note">Fully built.</div>'
+         : `<button class="opt" data-bld="${f.k}" ${C.build || C.cash < cost || C.cash < 0 ? 'disabled' : ''}>Build level ${lv + 1} · ${money(cost)} · ${f.wk[lv]} weeks</button>`
+   }</div>`;
+ }).join('')}</div>`;
+}
+
+/* ----- youth day: once a year in pre-season, the academy shows you its best ----- */
+function youthIntake() {
+  const T = US(),
+    lv = fl('youth') - (building('youth') ? 1 : 0),
+    r = Math.round(rating(T)),
+    n = 2 + (R() < 0.3 + 0.1 * lv ? 1 : 0),
+    used = new Set(T.squad.map(p => p.name)),
+    list = [];
+  for (let i = 0; i < n; i++) {
+    const p = mkPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW']), r - 16 + 3 * lv + ri(-4, 4), used);
+    persona(p);
+    p.age = ri(16, 17);
+    if (R() < 0.1 + 0.08 * lv) {
+      for (const s of shuffle([...STATS]).slice(0, ri(1, 2)))
+        p.pot[s] = R() < 0.25 ? 'SSS' : R() < 0.6 ? 'SS' : 'S';
+      p.gem = true;
+    }
+    p.acad = true;
+    p.wage = Math.max(1, Math.round(fairWage(p) * 0.5));
+    p.con = 3;
+    (G.kn = G.kn || {})[p.id] = 0.6;
+    list.push(p);
+  }
+  G.youth = { s: G.season, list, done: false };
+  save();
+}
+const youthToday = () =>
+  G.pre === PRE_WEEKS && G.day === 0 && G.club && (!G.youth || G.youth.s !== G.season || !G.youth.done);
+function youthDay(el) {
+  if (!G.youth || G.youth.s !== G.season) youthIntake();
+  const T = US(),
+    full = T.squad.length >= SQUAD_MAX;
+  el.innerHTML = `<h2>🌱 Youth day</h2><p class="note">The academy's best are ready for a chance. Sign them on a cheap three-season deal, or let them go. You know them fairly well already: they're your own.</p>
+ ${G.youth.list
+   .map(
+     p => `<div class="mkd"><div class="rowl"><b>${esc(p.first)} ${esc(p.name)}</b><span>${p.np} · age ${p.age}${p.gem ? ' · 💎 the coaches are excited' : ''}</span></div>${scoutHTML(p, null)}
+ <div class="seg">${p.yd ? `<span class="note">${p.yd === 'in' ? '✓ Signed' : 'Let go'}</span>` : `<button class="go" data-yin="${p.id}" ${full ? 'disabled' : ''}>Sign · ${money(p.wage)}/wk</button><button class="opt" data-yout="${p.id}">Let him go</button>`}</div></div>`
+   )
+   .join('')}
+ ${full ? `<p class="note" style="color:#e2574c">Your squad is full (${SQUAD_MAX}).</p>` : ''}
+ <button class="go" id="youthDone" style="margin-top:8px">Done ▶</button>`;
+}
+function youthClick(e) {
+  const a = e.target.closest('[data-yin],[data-yout]');
+  if (a) {
+    const p = G.youth.list.find(q => q.id === (a.dataset.yin || a.dataset.yout));
+    if (p && !p.yd) {
+      if (a.dataset.yin && US().squad.length < SQUAD_MAX) {
+        p.yd = 'in';
+        p.num = Math.max(0, ...US().squad.map(q => q.num || 0)) + 1;
+        US().squad.push(p);
+        G.club.sup += 60;
+        autoPick(US());
+      } else if (a.dataset.yout) p.yd = 'out';
+    }
+    save();
+    renderHub();
+    return true;
+  }
+  if (e.target.closest('#youthDone')) {
+    G.youth.done = true;
+    G.youth.list = G.youth.list.filter(p => p.yd === 'in').map(p => ({ id: p.id }));
+    save();
+    renderHub();
+    return true;
+  }
+  return false;
+}
+/* midseason: now and then the youth coach spots one more */
+function youthStandout() {
+  const C = G.club;
+  if (!C || G.week !== 6 || (G.ystand && G.ystand.s === G.season)) return;
+  G.ystand = { s: G.season, p: null };
+  if (R() < 0.2 + 0.1 * fl('youth')) {
+    const used = new Set(US().squad.map(p => p.name)),
+      p = mkPlayer(pick(['DF', 'MF', 'FW']), Math.round(rating(US())) - 12 + 2 * fl('youth'), used);
+    persona(p);
+    p.age = 16;
+    p.pot[pick(STATS.filter(s => s !== 'gk'))] = R() < 0.4 ? 'SS' : 'S';
+    p.gem = p.acad = true;
+    p.wage = Math.max(1, Math.round(fairWage(p) * 0.5));
+    p.con = 3;
+    (G.kn = G.kn || {})[p.id] = 0.6;
+    G.ystand.p = p;
+  }
+  save();
+}
+function standoutHTML() {
+  const y = G.ystand;
+  if (!y || y.s !== G.season || !y.p || y.p.yd) return '';
+  const p = y.p;
+  return `<div class="mkd"><b>🌱 Youth coach: "You should see this lad..."</b><div class="rowl"><span>${esc(p.first)} ${esc(p.name)} · ${p.np} · age ${p.age}</span></div>${scoutHTML(p, null)}
+ <div class="seg"><button class="go" data-ysin="1" ${US().squad.length >= SQUAD_MAX ? 'disabled' : ''}>Sign · ${money(p.wage)}/wk</button><button class="opt" data-ysout="1">Not now</button></div></div>`;
+}
+function standoutClick(e) {
+  const y = G.ystand;
+  if (!y || !y.p) return false;
+  if (e.target.closest('[data-ysin]') && US().squad.length < SQUAD_MAX) {
+    y.p.yd = 'in';
+    y.p.num = Math.max(0, ...US().squad.map(q => q.num || 0)) + 1;
+    US().squad.push(y.p);
+    autoPick(US());
+    G.ystand.p = { yd: 'in' };
+  } else if (e.target.closest('[data-ysout]')) G.ystand.p = { yd: 'out' };
+  else return false;
+  save();
+  renderPanel();
+  return true;
 }
 
 /* ===== 50-render-match.js ===== */

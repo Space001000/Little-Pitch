@@ -6,7 +6,7 @@ const SQUAD_MAX = 20,
 /* the home crowd: a small lift for the home side, bigger with a full ground */
 function crowdShare(home) {
   const C = G.club;
-  if (home === 0 && C) return clamp(0.35 + (0.55 * C.fans) / 100, 0.2, 1);
+  if (home === 0 && C && C.sup) return clamp(crowd(false) / capNow(), 0.2, 1);
   return 0.6;
 }
 const homeLift = home => 0.008 + 0.022 * crowdShare(home);
@@ -95,7 +95,7 @@ function scoutDays(n, notes) {
   if (!G.club) return;
   for (const id of G.watch || []) {
     const p = findAny(id);
-    if (p) learn(id, 0.035 * n, notes, p);
+    if (p) learn(id, 0.035 * n * scoutMul(), notes, p);
   }
   if (!winOpen()) return;
   const T = US();
@@ -183,6 +183,7 @@ function canBuy(e, p, fee, wage) {
   const C = G.club,
     T = US();
   if (!winOpen()) return 'The transfer window is closed.';
+  if (C.cash < 0) return "You're in the red: the board has frozen transfers.";
   if (T.squad.length >= SQUAD_MAX) return `Your squad is full (${SQUAD_MAX}). Sell or release someone first.`;
   if (fee > C.budget) return `That's more than your transfer budget (${money(C.budget)}).`;
   if (fee > C.cash) return `You don't have the cash (${money(C.cash)}).`;
@@ -255,6 +256,7 @@ let mktSel = null;
 function renderTransfers() {
   clubInit();
   ensureMarket();
+  youthStandout();
   const C = G.club,
     T = US(),
     open = winOpen(),
@@ -270,7 +272,7 @@ function renderTransfers() {
  <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>cash ${money(C.cash)}</small></div>
  <div class="kpi"><span>Wage room</span><b>${money(Math.max(0, C.wageCap - wages(T)))}</b><small>per week, under the limit</small></div>
  <div class="kpi"><span>Squad</span><b>${T.squad.length} / ${SQUAD_MAX}</b><small>at least 14</small></div></div>
- ${
+ ${standoutHTML()}${
    offers.length
      ? `<h3>Offers for your players</h3>${offers
          .map(o => {
@@ -280,7 +282,7 @@ function renderTransfers() {
          .join('')}`
      : ''
  }
- <h3>Scouting</h3><p class="note">Your scout watches up to ${WATCH_MAX} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
+ <h3>Scouting</h3><p class="note">Your scout watches up to ${watchMax()} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
  ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${esc(p.first[0])}. ${esc(p.name)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
  ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: you're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>.</div>` : ''}
  <h3>On the market</h3>${
@@ -306,6 +308,7 @@ function detailHTML(e, p) {
  <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${fee ? `Pay ${money(fee)}` : 'Sign him (free)'}</button>${fee ? `<button class="opt" data-low="${p.id}" ${why ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
 }
 function transfersClick(e) {
+  if (standoutClick(e)) return true;
   const t = e.target.closest(
     '[data-mk],[data-wat],[data-unw],[data-buy],[data-low],[data-acc],[data-dec],[data-lst]'
   );
@@ -314,7 +317,7 @@ function transfersClick(e) {
   if (d.mk) mktSel = mktSel === d.mk ? null : d.mk;
   if (d.wat) {
     G.watch = G.watch || [];
-    if (G.watch.length >= WATCH_MAX) G.watch.shift();
+    if (G.watch.length >= watchMax()) G.watch.shift();
     G.watch.push(d.wat);
   }
   if (d.unw) G.watch = (G.watch || []).filter(id => id !== d.unw);
