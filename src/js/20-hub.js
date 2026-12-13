@@ -59,6 +59,10 @@ function renderTop() {
 }
 function renderNext() {
   const el = $('#next');
+  if (G.week < WEEKS && G.day === 1 && frToday()) {
+    friendlyDay(el);
+    return;
+  }
   if (G.week < WEEKS && G.day < 2) {
     renderDay(el);
     return;
@@ -350,6 +354,16 @@ $('#panel').addEventListener('keydown', e => {
 });
 $('#next').addEventListener('click', e => {
   if (e.target.closest('#kick')) startMatch();
+  if (e.target.closest('#kickF')) startMatch(G.fr.team);
+  if (e.target.closest('#frYes') || e.target.closest('#frNo')) {
+    G.fr.state = e.target.closest('#frYes') ? 'yes' : 'no';
+    save();
+    renderHub();
+  }
+  if (e.target.closest('#frSkip')) {
+    G.fr.state = 'no';
+    dayAction('rest');
+  }
   if (e.target.closest('#dTrain')) dayAction('train');
   if (e.target.closest('#dRest')) dayAction('rest');
   if (e.target.closest('#newSeason')) newSeason();

@@ -94,6 +94,37 @@ $('#mcard').addEventListener('click', e => {
     lastTs = performance.now();
     return;
   }
+  /* substitutions panel */
+  const son = e.target.closest('[data-son]');
+  if (son) {
+    subSel = M.ms[+son.dataset.son];
+    $('#mcard').innerHTML = subsHTML();
+    return;
+  }
+  const sin = e.target.closest('[data-sin]');
+  if (sin && subSel) {
+    const p = benchOf(0).find(q => q.id === sin.dataset.sin);
+    if (p) makeSub(subSel, p);
+    subSel = null;
+    $('#mcard').innerHTML = subsHTML();
+    hud(true);
+    return;
+  }
+  if (e.target.closest('#subX')) {
+    if (M.state === 'ht') htModal();
+    else {
+      closeModal();
+      M.paused = false;
+      lastTs = performance.now();
+      shoutUI();
+    }
+    return;
+  }
+  if (e.target.closest('#htSubs')) {
+    subSel = null;
+    $('#mcard').innerHTML = subsHTML();
+    return;
+  }
   const gl = e.target.closest('.gl');
   if (gl) {
     postReplay(+gl.dataset.g);

@@ -26,13 +26,14 @@ function segDist(px, py, ax, ay, bx, by) {
   return hyp(px - ax - t * dx, py - ay - t * dy);
 }
 let nextSeed = null;
-function startMatch() {
+function startMatch(fr) {
+  if (fr && !fr.squad) fr = null;
   const seed = nextSeed ?? newSeed();
   nextSeed = null;
   seedRng(seed);
-  const [h, a] = myFixture(),
+  const [h, a] = fr ? [0, -1] : myFixture(),
     oi = h === 0 ? a : h,
-    opp = G.teams[oi];
+    opp = fr || G.teams[oi];
   autoPick(opp);
   benchInjured(US());
   const mk = (T, ti) => ({
@@ -51,6 +52,9 @@ function startMatch() {
     teams: [mk(US(), 0), mk(opp, 1)],
     home: h === 0 ? 0 : 1,
     oi,
+    friendly: !!fr,
+    oppT: opp,
+    subs: [0, 0],
     ms: [],
     stop: ri(1, 4),
     ball: {
@@ -127,7 +131,7 @@ function startMatch() {
   );
   M.wob = [0, 0];
   kickoff(0);
-  say(`Kick-off! ${US().name} get us under way.`);
+  say(fr ? `Kick-off in the friendly against ${opp.name}!` : `Kick-off! ${US().name} get us under way.`);
   {
     const q = M.ms.filter(m => m.p.sup);
     if (q.length && R() < 0.7) {
@@ -138,6 +142,7 @@ function startMatch() {
   $('#hub').style.display = 'none';
   $('#match').style.display = 'block';
   $('#skip').disabled = false;
+  shoutUI();
   $('#mHome').innerHTML = badgeH(US()) + `<span>${esc(US().name)}${M.home === 0 ? '' : ' (A)'}</span>`;
   $('#mAway').innerHTML = `<span>${esc(opp.name)}${M.home === 1 ? '' : ' (A)'}</span>` + badgeH(opp);
   window.scrollTo({ top: 0 });

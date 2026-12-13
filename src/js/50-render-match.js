@@ -292,6 +292,7 @@ function hud(force) {
       .join('');
     M.dirty = false;
   }
+  shoutUI();
   const st = statsHTML();
   if (st !== hud.st) {
     hud.st = st;
@@ -315,7 +316,7 @@ function frame(ts) {
       R_.i++;
     }
     if (R_.i >= R_.fr.length - 1) endReplay();
-  } else if (M.state === 'play') {
+  } else if (M.state === 'play' && !M.paused) {
     acc += dt * (M.cele || M.walk || M.walkOff ? 1 : speed * TEMPO);
     let n = 0;
     while (acc >= DT && n++ < 40) {

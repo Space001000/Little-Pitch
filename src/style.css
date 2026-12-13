@@ -699,3 +699,13 @@ h3 {
   flex: 1;
   min-width: 0;
 }
+.ctl2 { margin: 4px 0 8px; font-size: 12px; }
+.ctl2 .shl { opacity: 0.7; }
+.ctl2 button.on { outline: 2px solid #ffd84a; }
+.ctl2 button:disabled { opacity: 0.45; }
+.subcols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.subcols button { display: block; width: 100%; text-align: left; margin: 2px 0; }
+.subp.on { outline: 2px solid #ffd84a; }
+.res.fr { background: #2d5a3a; }
+.subp b { display: block; }
+.subp span { font-size: 11px; opacity: 0.8; margin-right: 6px; }

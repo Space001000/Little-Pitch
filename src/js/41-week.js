@@ -262,6 +262,7 @@ function dayResultHTML(r) {
   return `<div class="res"><b>${r.day}: ${esc(r.title)}</b>${r.pops.length ? `<div class="pops">${r.pops.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}${r.notes.map(n => `<div>${n}</div>`).join('')}</div>`;
 }
 function renderDay(el) {
+  if (G.day === 0) friendlyOffer();
   const T = US(),
     plan = trainPlan(T),
     fo = FOCI.find(f => f.id === plan.focus),
@@ -271,5 +272,5 @@ function renderDay(el) {
  <div class="rowl"><span>${DAYS[G.day]} · Week ${G.week + 1}</span><span>${inj.length ? `🩹 ${inj.length} injured` : ''}</span></div>
  <p class="note" style="margin:6px 0">Plan: <b>${fo.n}</b>${plan.focus === 'tac' ? ` (${STYLES[plan.style].name})` : ''}, ${plan.int}${plan.pf.length ? `, ${plan.pf.length} personal focus` : ''}. Change it under Training.${tired ? ` ${tired} of your XI are below 70 fitness.` : ''}</p>
  <div class="seg"><button class="go" id="dTrain" style="flex:2">Train ▶</button><button id="dRest" style="flex:1">Rest</button></div>
- ${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
+ ${friendlyCard()}${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }

@@ -445,7 +445,7 @@ function decide(m) {
     const dr = opts.filter(o => o.k === 'drib').sort((a, c) => c.v - a.v);
     for (const o of dr.slice(2)) opts.splice(opts.indexOf(o), 1);
   }
-  for (const o of opts) o.v += habit(m, o, D, press);
+  for (const o of opts) o.v += habit(m, o, D, press) + shoutBias(m, o, D);
   /* inspired: the burst wants to run, the passer sees the killer ball, the shooter wants a go */
   if (m.spark && m.spark.t > M.t) {
     const k = m.spark.kind;

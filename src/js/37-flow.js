@@ -268,6 +268,8 @@ function step() {
     return;
   }
   M.t += DT;
+  aiSubs();
+  shoutTick();
   const mn = M.t * MPS;
   if (M.half === 1 && mn >= 45 && !M.ball.shot) {
     halftime();
@@ -333,8 +335,11 @@ function halftime() {
     return;
   }
   M.state = 'ht';
+  htModal();
+}
+function htModal() {
   openModal(
-    `<h2>Half-time · ${M.score[0]}–${M.score[1]}</h2><p class="note">Have a word in the dressing room. Changes apply for the second half.</p><div id="htT">${tacticsHTML(true)}</div><button class="go" id="htGo" style="margin-top:12px">Back out there ▶</button>`
+    `<h2>Half-time · ${M.score[0]}–${M.score[1]}</h2><p class="note">Have a word in the dressing room. Changes apply for the second half.</p><button id="htSubs" style="margin-bottom:10px">🔁 Substitutions (${subsMax() - M.subs[0]} left)</button><div id="htT">${tacticsHTML(true)}</div><button class="go" id="htGo" style="margin-top:12px">Back out there ▶</button>`
   );
 }
 function fulltime() {
@@ -358,6 +363,10 @@ function fulltime() {
     p.form = clamp((p.form || 0) * 0.5 + perf * (1.3 - p.ps.cnf), -1, 1);
     if (m.fit > 72 && has(p, 'engine')) evid(m, 'engine', 1);
   }
+  for (const s of M.subOff || []) {
+    s.p.fit = Math.round(s.fit);
+    s.p.apps++;
+  }
   for (const m of M.ms) {
     m.p.fit = Math.round(m.fit);
     m.p.apps++;
@@ -378,6 +387,15 @@ function fulltime() {
     }
   }
   settleInjuries();
+  if (M.friendly) {
+    friendlyOver();
+    save();
+    ftHTML = `<div class="rowl"><span>Full time · Friendly</span><span>${M.score[0] > M.score[1] ? 'A good run-out' : M.score[0] < M.score[1] ? 'Only a friendly...' : 'Honours even'}</span></div>
+  <div class="big">${M.score[0]} – ${M.score[1]}</div><div class="rowl"><span>${scorersHTML(0)}</span><span style="text-align:right">${scorersHTML(1)}</span></div>
+  ${statsHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+    openModal(ftHTML);
+    return;
+  }
   const [h, a] = myFixture(),
     gh = M.home === 0 ? M.score[0] : M.score[1],
     ga = M.home === 0 ? M.score[1] : M.score[0];
@@ -401,7 +419,12 @@ function fulltime() {
   G.week++;
   weekOver();
   save();
-  const sc = ti =>
+  const sc = scorersHTML;
+  ftHTML = ftLeagueHTML(sc, us, th, w, res);
+  openModal(ftHTML);
+}
+function scorersHTML(ti) {
+  return (
     M.scorers
       .map((s, i) => [s, i])
       .filter(([s]) => s.ti === ti)
@@ -410,11 +433,13 @@ function fulltime() {
           ? `<button class="gl" data-g="${i}" aria-label="Replay goal by ${esc(s.name)}">▶ ${esc(s.name)} ${s.c}</button>`
           : `${esc(s.name)} ${s.c}`
       )
-      .join(' ') || '–';
-  ftHTML = `<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
+      .join(' ') || '–'
+  );
+}
+function ftLeagueHTML(sc, us, th, w, res) {
+  return `<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
   <div class="big">${us} – ${th}</div><div class="rowl"><span>${sc(0)}</span><span style="text-align:right">${sc(1)}</span></div>
   ${statsHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
-  openModal(ftHTML);
 }
 const cardsOf = ti =>
   (M.cards || [])

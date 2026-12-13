@@ -18,10 +18,11 @@ The simulation is in a good place. Further match work only when playing shows a 
 - The taker plays from a dead ball: shoot, cross or pass. No dribbling off a free kick.
 - Direct free kicks use shooting; crosses and corners use passing. New trait **Dead-ball specialist** makes both better.
 
-## 2. The week, training and growth 🔨
+## 2. The week, training and growth ✅
 Done: the week strip (Mon/Wed/Sat, day by day), fitness carrying over, training sessions (focus, intensity, personal focus),
 ages, hidden growth grades with discovery, learning traits in training, basic injuries (max 3 at once per squad).
-Still to do here: friendlies, match-day management (subs, shouts).
+Also done: friendlies (offers in weeks 3, 7 and 11, on the Wednesday), match-day management (subs, shouts, AI subs).
+Later: friendlies on cup days once the cup exists.
 
 **The week has three moments: Monday, Wednesday, Saturday.**
 - Saturday is the league match. Monday and Wednesday are yours: training, rest, a friendly, or a cup match.
@@ -62,6 +63,8 @@ A middle ground: about five numbers to watch, real trade-offs, no ticket prices 
 - Morale and form across matches, injuries, suspensions from cards.
 
 ## Smaller items 💭
+- 📋 Set-piece goals: only ~8% of goals come from set pieces (real football ~25–30%). Crosses that find a head, near- and far-post runs at corners.
+- 💭 Built-up attacks: most goals come from mistakes punished within seconds. Revisit only if it still feels stale after playing.
 - Keeper stat split: reflexes, reach (with height), handling, distribution.
 - A Counter play style (sits deep, breaks fast).
 - Save the best goals: goal of the season, highlights on the player card.
