@@ -8,9 +8,11 @@ function phys(b) {
     if (b.h <= 0) {
       b.h = 0;
       if (b.vh < -1.5) {
+        /* a lofted pass dies on the grass at its first bounce and sits up for whoever gets there */
+        const dead = b.land && !b.land.b ? ((b.land.b = 1), 0.55) : 0.85;
         b.vh = -b.vh * 0.5;
-        b.vx *= 0.85;
-        b.vy *= 0.85;
+        b.vx *= dead;
+        b.vy *= dead;
       } else b.vh = 0;
     }
   }
@@ -58,17 +60,17 @@ function kick(m, tx, ty, recv, kind, va) {
   const sk = m.sparkKick ? 0.8 - (0.4 * m.p.pas) / 100 : 1;
   m.sparkKick = false;
   const err =
-    sk * Math.pow(1 - m.p.pas / 100, 1.3) * 0.7 +
+    sk * Math.pow(1 - m.p.pas / 100, 1.3) * 0.4 +
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
-    (kind === 'long' || kind === 'cross' ? 0.05 : kind === 'clear' ? 0.25 : 0) +
+    (kind === 'long' || kind === 'cross' ? 0.03 : kind === 'clear' ? 0.25 : 0) +
     (m.fit < 45 ? 0.03 : 0) -
     (kind === 'cross' && has(m.p, 'crosser') ? 0.03 : 0) -
     (m.setKick && has(m.p, 'dead') ? 0.05 : 0);
   m.setKick = false;
   const D = hyp(tx - b.x, ty - b.y),
     an = Math.atan2(ty - b.y, tx - b.x) + rnd(-err, err),
-    pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.35;
+    pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.2;
   tx = b.x + Math.cos(an) * D;
   ty = b.y + Math.sin(an) * D;
   b.cross = kind === 'cross';
@@ -77,11 +79,13 @@ function kick(m, tx, ty, recv, kind, va) {
   b.cut = kind === 'cutback';
   if (b.cross) M.lastCross = { m, t: M.t };
   if (kind === 'cross' || kind === 'long' || kind === 'clear') {
-    const land = D * (kind === 'cross' ? 1 : 0.85),
-      vh = clamp(land * 0.26, 5, 10.5),
-      T = (2 * vh) / 9.8;
+    /* crosses are floated: a higher, slower arc. Air drag is counted, so the ball comes down where it was aimed */
+    const land = D * (kind === 'cross' ? 1 : 0.92),
+      vh = kind === 'cross' ? clamp(land * 0.32, 7, 12.5) : clamp(land * 0.26, 5, 10.5),
+      T = (2 * vh) / 9.8,
+      vFly = (Math.exp(KA * land) - 1) / (KA * T);
     const sgn = kind === 'cross' ? Math.sign(PH / 2 - b.y) * -dir(m.ti) || 1 : 0;
-    launch(b, b.x, b.y, tx, ty, (land / T) * 1.07 * pw, vh, kind === 'cross' ? sgn * rnd(1, 2.2) : 0);
+    launch(b, b.x, b.y, tx, ty, vFly * pw, vh, kind === 'cross' ? sgn * rnd(1, 2.2) : 0);
   } else
     launch(
       b,

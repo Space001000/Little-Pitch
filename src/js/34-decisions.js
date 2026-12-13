@@ -7,6 +7,11 @@ const fx = (x, ti) => (ti ? PW - x : x);
 const val = (x, y, ti) => 0.03 + 0.2 * clamp(fx(x, ti) / PW, 0, 1) + threat(x, y, ti) + wingV(x, y, ti);
 const loss = (x, y, ti) => 0.02 + threat(x, y, 1 - ti);
 const runSpd = p => 4 + (p.pac / 100) * 4.8;
+/* a ball into space is weighted for the runner: it should arrive about when he does, at a speed he can take */
+const weighted = (dist, tRun) => {
+  const t = Math.max(tRun, 0.6);
+  return clamp(dist / t - (GF * t) / 2, 1.5, 6);
+};
 const offsidePos = (t, ti, bx) => {
   const px = fx(t.x, ti);
   return px > PW / 2 && px > lastLine(ti) + 0.3 && px > fx(bx, ti);
@@ -346,7 +351,7 @@ function decide(m) {
       let lane = 9;
       for (const o of M.ms) if (o.ti !== ti) lane = Math.min(lane, segDist(o.x, o.y, b.x, b.y, tx, ty));
       const lofted = lane < 2.5 && dist > 18,
-        va = firm + 1,
+        va = weighted(dist, hyp(tx - t.x, ty - t.y) / runSpd(t.p)),
         v0 = lofted ? dist * 0.9 : groundV(dist, va),
         succ = passOdds(m, tx, ty, v0, va, t, lofted) * (lofted ? (press < 3 ? 0.62 : 0.78) : 1);
       /* a ball over the top that fails mostly just runs to the keeper: losing it high up costs little */
@@ -387,7 +392,7 @@ function decide(m) {
       let lane = 9;
       for (const o of M.ms) if (o.ti !== ti) lane = Math.min(lane, segDist(o.x, o.y, b.x, b.y, tx, ty));
       const lofted = lane < 2 && dist > 16,
-        va = firm + 1,
+        va = weighted(dist, hyp(tx - t.x, ty - t.y) / runSpd(t.p)),
         v0 = lofted ? dist * 0.9 : groundV(dist, va),
         succ = passOdds(m, tx, ty, v0, va, t, lofted) * clamp(0.55 + (oT - tT) * 0.3, 0.3, 1);
       const v = (succ * val(tx, ty, ti) - (1 - succ) * (0.5 * here + 0.5 * loss(tx, ty, ti))) * noise();
