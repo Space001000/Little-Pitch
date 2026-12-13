@@ -45,20 +45,24 @@
         ><span class="chip" id="chipRec">0W 0D 0L</span>
       </div>
 
-      <section id="hub">
-        <div class="hero">
-          <div class="fig" id="prevFig"><canvas id="prev"></canvas></div>
-          <div class="card" id="next"></div>
+      <section id="hub" data-tab="today">
+        <div class="hubg">
+          <aside class="side">
+            <div class="fig" id="prevFig"><canvas id="prev"></canvas></div>
+            <div class="card" id="next"></div>
+            <div id="attn"></div>
+          </aside>
+          <div class="main">
+            <nav class="tabs" role="tablist" id="tabs">
+              <button role="tab" data-t="today" aria-selected="true"><i>🏠</i><span>Today</span></button>
+              <button role="tab" data-t="squad" aria-selected="false"><i>👥</i><span>Squad</span></button>
+              <button role="tab" data-t="train" aria-selected="false"><i>🏋️</i><span>Training</span></button>
+              <button role="tab" data-t="tactics" aria-selected="false"><i>📋</i><span>Tactics</span></button>
+              <button role="tab" data-t="club" aria-selected="false"><i>🏟️</i><span>Club</span></button>
+            </nav>
+            <div id="panel"></div>
+          </div>
         </div>
-        <div class="tabs" role="tablist" id="tabs">
-          <button role="tab" data-t="squad" aria-selected="true">Squad</button>
-          <button role="tab" data-t="train" aria-selected="false">Training</button>
-          <button role="tab" data-t="tactics" aria-selected="false">Tactics</button>
-          <button role="tab" data-t="league" aria-selected="false">League</button>
-          <button role="tab" data-t="mkt" aria-selected="false">Transfers</button>
-          <button role="tab" data-t="club" aria-selected="false">Club</button>
-        </div>
-        <div id="panel"></div>
       </section>
 
       <section id="match">

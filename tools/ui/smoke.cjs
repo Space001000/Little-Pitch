@@ -1,0 +1,93 @@
+/* UI smoke test: opens the built index.html on a phone and a desktop viewport, visits every
+   tab and Club section, swaps two players, opens the extra-work sheet, plays a match to full time.
+   Fails on any page error or horizontal overflow. Screenshots go to tools/ui/out/ (not committed).
+   Keep this in step with the UI: when a screen, id or data attribute changes, change it here too. */
+const { chromium, devices } = require('playwright');
+const path = require('path');
+const fs = require('fs');
+const OUT = path.join(__dirname, 'out');
+fs.mkdirSync(OUT, { recursive: true });
+const URL = 'file://' + path.resolve(__dirname, '../../index.html');
+(async () => {
+  const b = await chromium.launch();
+  let bad = 0;
+  for (const [tag, ctx] of [
+    ['phone', { ...devices['iPhone 13'] }],
+    ['desktop', { viewport: { width: 1280, height: 860 } }]
+  ]) {
+    const c = await b.newContext(ctx),
+      p = await c.newPage(),
+      errs = [],
+      over = [];
+    p.on('pageerror', e => errs.push(e.message));
+    const shot = n => p.screenshot({ path: `${OUT}/${tag}-${n}.png`, fullPage: true });
+    const overflow = async n => {
+      const k = await p.evaluate(
+        () =>
+          [...document.querySelectorAll('body *')].filter(e => {
+            const r = e.getBoundingClientRect();
+            if (!r.width || r.right <= innerWidth + 1) return false;
+            for (let a = e.parentElement; a; a = a.parentElement) {
+              const o = getComputedStyle(a).overflowX;
+              if (o === 'auto' || o === 'scroll' || o === 'hidden') return false;
+            }
+            return true;
+          }).length
+      );
+      if (k) over.push(`${n}: ${k}`);
+    };
+    const tab = t => p.click(`#tabs [data-t="${t}"]`);
+    await p.goto(URL);
+    await p.evaluate(() => localStorage.clear());
+    await p.reload();
+    await p.waitForTimeout(400);
+    if (await p.$('#youthDone')) await p.click('#youthDone');
+    for (let k = 0; k < 3 && (await p.evaluate(() => __lp.G.pre > 0)); k++) {
+      await p.click('#dRest');
+      await p.click('#dRest');
+      await p.click('#preSkip');
+    }
+    await shot('today');
+    await overflow('today');
+    await tab('squad');
+    await p.click('.lpitch .dot[data-i="3"]');
+    await p.click('.bench [data-i="11"]');
+    await p.click('[data-sqf="MF"]');
+    await shot('squad');
+    await overflow('squad');
+    await p.click('.pc >> nth=0');
+    await p.click('#cardX');
+    await tab('train');
+    await p.click('[data-fo="drib"]');
+    await p.click('.xbtn >> nth=1');
+    await p.click('#mcard [data-pfset="sho"]');
+    await shot('train');
+    await overflow('train');
+    await tab('tactics');
+    await p.click('[data-f="4-3-3"]');
+    await shot('tactics');
+    await overflow('tactics');
+    await tab('club');
+    for (const s of ['over', 'mkt', 'league', 'fac', 'con', 'money']) {
+      await p.click(`[data-cs="${s}"]`);
+      await shot('club-' + s);
+      await overflow('club-' + s);
+    }
+    if (tag === 'phone') await tab('today');
+    await p.click('#dTrain');
+    await p.click('#dRest');
+    await p.click('#kick');
+    await p.waitForTimeout(1500);
+    await shot('match');
+    await overflow('match');
+    await p.click('#skip');
+    await p.waitForSelector('#modal.on #ftGo', { timeout: 60000 });
+    await shot('fulltime');
+    await p.click('#ftGo');
+    console.log(tag, errs.length || over.length ? 'FAIL' : 'ok', errs, over);
+    if (errs.length || over.length) bad++;
+    await c.close();
+  }
+  await b.close();
+  process.exit(bad ? 1 : 0);
+})();

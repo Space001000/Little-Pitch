@@ -49,7 +49,7 @@ function drawPrev() {
 const roPrev = new ResizeObserver(drawPrev);
 roPrev.observe(prev);
 /* ---------- hub UI ---------- */
-let tab = 'squad',
+let tab = 'today',
   sel = null;
 function renderTop() {
   const r = US().row;
@@ -62,9 +62,8 @@ function renderTop() {
         : 'Season over';
   $('#chipRec').textContent = `${r.w}W ${r.d}D ${r.l}L`;
   const nOff = (G.offers || []).filter(o => US().squad.some(p => p.id === o.id)).length,
-    tb = document.querySelector('#tabs [data-t="mkt"]');
-  if (tb)
-    tb.textContent = `Transfers${nOff ? ` (${nOff} bid${nOff > 1 ? 's' : ''})` : winOpen() ? ' · open' : ''}`;
+    tb = document.querySelector('#tabs [data-t="club"] span');
+  if (tb) tb.innerHTML = `Club${nOff ? `<sup>${nOff}</sup>` : ''}`;
 }
 function renderNext() {
   const el = $('#next');
@@ -102,81 +101,188 @@ function renderNext() {
  <button class="go" id="kick">Kick off ▶</button>${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }
 const fitCol = f => (f > 75 ? '#2fb35a' : f > 50 ? '#e9b42d' : '#e2574c');
+/* growth potential as a badge: the grade once known, an arrow once hinted, else a question mark */
+function potBadge(p, k) {
+  const g = p.pot && p.pot[k],
+    s = (p.seen && p.seen[k]) || 0;
+  if (!g) return '';
+  if (s >= knowAt(p, k)) return `<em class="pot g${g}" title="Growth potential ${g}">${g}</em>`;
+  if (s >= hintAt(p, k))
+    return `<em class="pot${GR[g] >= 1.8 ? ' gS' : g === 'A' ? ' gA' : ''}" title="${gradeHint(g)}">${GR[g] >= 1.8 ? '↑↑' : g === 'A' ? '↑' : g === 'B' ? '–' : '↓'}</em>`;
+  return `<em class="pot" title="Train this stat to find out how fast he grows">?</em>`;
+}
+/* the three numbers that matter most for a natural position */
+const KEY_STATS = {
+  GK: ['gk', 'str', 'pas'],
+  CB: ['tac', 'str', 'pac'],
+  FB: ['pac', 'tac', 'sta'],
+  DM: ['tac', 'pas', 'sta'],
+  CM: ['pas', 'sta', 'drb'],
+  W: ['pac', 'drb', 'pas'],
+  ST: ['sho', 'pac', 'str']
+};
+const AB = { pac: 'PAC', sho: 'SHO', pas: 'PAS', tac: 'TAC', sta: 'STA', drb: 'DRB', str: 'STR', gk: 'GK' };
+const Cap = s => s[0].toUpperCase() + s.slice(1);
+const pName = p => `${esc(p.first[0])}. ${esc(p.name)}`;
+let sqF = 'all',
+  sqS = 'ovr';
 function renderSquad() {
   const T = US(),
-    sl = FORM[T.tactic.form];
-  return `<p class="note">Your first eleven line up in the slots below. Tap one player, then another, to swap them. Next to each name is his natural position: grey when he plays it, amber when he is near it, red when he is out of position (he plays a bit worse there).</p>
- <div class="seg" style="margin-bottom:10px"><button id="auto">Auto-pick best XI</button></div>
- <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Age</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>DRB</th><th>STR</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
- ${T.squad
-   .map((p, i) => {
-     const r = i < 11 ? sl[i][2] : null,
-       nf = i < 11 ? npFit(p.np, sl[i]) : 1;
-     return `<tr class="pick${sel === i ? ' sel' : ''}${i === 11 ? ' benchgap' : ''}" data-i="${i}" tabindex="0"><td><span class="role ${r || 'BN'}">${r || 'SUB'}</span></td><td>${p.num}</td><td><button class="info" data-card="${i}" aria-label="Player card for ${esc(p.name)}">i</button> ${esc(p.first[0])}. ${esc(p.name)}${p.inj > 0 ? ` <span class="injb" title="Injured: out for ${p.inj} more days">🩹${p.inj}d</span>` : ''} <span class="${nf === 0 ? 'oop' : ''}" title="${NP_NAME[p.np]}${nf === 0 ? ', out of position' : nf === 0.5 ? ', near his position' : ''}" style="font-size:12px;color:${nf === 0 ? '' : nf === 0.5 ? '#e9b42d' : 'var(--mute)'}">${p.np}</span>${(
-       p.tr || []
-     )
-       .filter(t => t.found)
-       .map(
-         t =>
-           `<span class="tb${TRAITS[t.id].flaw ? ' fl' : ''}" title="${TRAITS[t.id].n}">${TRAITS[t.id].flaw ? '⚠' : '★'}</span>`
-       )
-       .join(
-         ''
-       )}</td><td>${p.age}</td><td><b>${ovr(p, r || p.pos)}</b></td><td>${p.pac}</td><td>${p.sho}</td><td>${p.pas}</td><td>${p.tac}</td><td>${p.drb}</td><td>${p.str}</td><td>${p.sta}</td><td>${p.gk}</td><td><span class="fit"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span> ${Math.round(p.fit)}</td><td>${p.goals}</td></tr>`;
+    sl = FORM[T.tactic.form],
+    ring = i => (i < 11 ? ['bad', 'near', 'ok'][npFit(T.squad[i].np, sl[i]) * 2] : ''),
+    dots = T.squad
+      .slice(0, 11)
+      .map((p, i) => {
+        const top = clamp(100 - sl[i][0] * 1.25 * 100, 7, 90),
+          left = clamp(sl[i][1] * 100, 9, 91);
+        return `<button class="dot ${ring(i)}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${sl[i][2]}"><b>${p.num}</b><span>${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span></button>`;
+      })
+      .join(''),
+    bench = T.squad
+      .slice(11)
+      .map(
+        (p, j) =>
+          `<button class="btile${sel === j + 11 ? ' sel' : ''}" data-i="${j + 11}"><span class="np">${p.np}</span><b>${esc(p.name)}</b><small>${best(p)}${p.inj > 0 ? ' · 🩹' : ''}</small></button>`
+      )
+      .join(''),
+    hint =
+      sel === null
+        ? 'Tap a player, on the pitch or the bench, then another to swap them.'
+        : `<b>${esc(T.squad[sel].name)}</b> picked: tap another player to swap, or tap him again to cancel.`;
+  const list = T.squad
+    .map((p, i) => ({ p, i }))
+    .filter(
+      ({ p }) =>
+        sqF === 'all' ||
+        (sqF === 'GK'
+          ? p.np === 'GK'
+          : sqF === 'DF'
+            ? ['CB', 'FB'].includes(p.np)
+            : sqF === 'MF'
+              ? ['DM', 'CM', 'W'].includes(p.np)
+              : p.np === 'ST')
+    )
+    .sort((a, b) =>
+      sqS === 'ovr'
+        ? best(b.p) - best(a.p)
+        : sqS === 'age'
+          ? a.p.age - b.p.age
+          : sqS === 'fit'
+            ? a.p.fit - b.p.fit
+            : a.i - b.i
+    );
+  return `<div class="phead"><h3>Line-up · ${T.tactic.form}</h3><button id="auto">Auto-pick best XI</button></div>
+ <div class="sqtop"><div class="lpitch"><i class="box b1"></i><i class="box b2"></i><i class="half"></i>${dots}</div>
+ <div class="bwrap"><p class="note hintl">${hint}</p><h3 class="sm">Bench</h3><div class="bench">${bench}</div>
+ <p class="note">Ring colour: white in his natural position, amber near it, red out of position.</p></div></div>
+ <div class="phead" style="margin-top:16px"><h3>Squad · ${T.squad.length}</h3><span class="sp"></span>
+ <div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-sqf="${f}" aria-pressed="${sqF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
+ <select id="sqS" aria-label="Sort by">${[
+   ['ovr', 'Best first'],
+   ['num', 'Line-up order'],
+   ['age', 'Youngest first'],
+   ['fit', 'Most tired first']
+ ]
+   .map(([k, n]) => `<option value="${k}"${sqS === k ? ' selected' : ''}>${n}</option>`)
+   .join('')}</select></div>
+ <div class="pcards">${list
+   .map(({ p, i }) => {
+     const nf = i < 11 ? npFit(p.np, sl[i]) : 1,
+       tags = [
+         i < 11 ? `<span class="tg">${sl[i][2]}</span>` : '<span class="tg mute">bench</span>',
+         nf === 0 ? '<span class="tg bad">off position</span>' : '',
+         p.inj > 0 ? `<span class="tg bad">injured ${p.inj}d</span>` : '',
+         p.con <= 1 && p.renew !== 'yes' ? '<span class="tg warn">contract ends</span>' : '',
+         ...(p.tr || [])
+           .filter(t => t.found)
+           .map(
+             t =>
+               `<span class="tg ${TRAITS[t.id].flaw ? 'warn' : 'star'}">${TRAITS[t.id].flaw ? '⚠' : '★'} ${TRAITS[t.id].n}</span>`
+           )
+       ].join('');
+     return `<button class="pc" data-card="${i}"><span class="ov"><b>${best(p)}</b><small>${p.np}</small></span><span class="pcm"><span class="pcn"><b>${pName(p)}</b> <small>#${p.num} · ${p.age}</small></span><span class="ks">${KEY_STATS[p.np].map(k => `<span>${AB[k]} <b>${p[k]}</b></span>`).join('')}</span><span class="tgs">${tags}</span><span class="fit" title="Fitness ${Math.round(p.fit)}"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span></span></button>`;
    })
-   .join('')}
- </tbody></table></div>`;
+   .join('')}</div>`;
 }
+/* how strongly a drill trains a stat */
+const plus = w => (w >= 1 ? '+++' : w >= 0.5 ? '++' : '+');
 function renderTrain() {
   const T = US(),
     plan = trainPlan(T),
-    pfSel = (x, i) => {
-      const gk = x && T.squad.some(p => p.id === x.id && p.pos === 'GK');
-      const pl = `<select data-pfp="${i}" aria-label="Personal focus player ${i + 1}"><option value="">Nobody</option>${T.squad
-        .map(
-          p =>
-            `<option value="${p.id}"${x && x.id === p.id ? ' selected' : ''}>${esc(p.first[0])}. ${esc(p.name)} · ${p.np} · age ${p.age}</option>`
-        )
-        .join('')}</select>`;
-      const st = `<select data-pfk="${i}" aria-label="Personal focus stat ${i + 1}">${(gk
-        ? ['gk', ...PF_STATS]
-        : PF_STATS
-      )
-        .map(k => `<option value="${k}"${x && x.k === k ? ' selected' : ''}>${SN[k]}</option>`)
-        .join('')}</select>`;
-      return `<div class="pfrow">${pl}${st}</div>`;
-    };
-  return `<p class="note">Monday and Wednesday are training days: set the plan here, then train or rest from the week panel. How fast a player grows depends on his age, his professionalism and a hidden potential per stat, which shows itself the more he trains it.</p>
- <h3 style="margin-top:0">Squad focus</h3><div class="grid">${FOCI.map(
+    fo = FOCI.find(f => f.id === plan.focus),
+    ks = Object.keys(fo.st).sort((a, b) => fo.st[b] - fo.st[a]),
+    pf = id => plan.pf.find(x => x.id === id);
+  /* best learners: the highest grades he has shown in this drill's stats */
+  const score = (p, k) => {
+    const s = (p.seen && p.seen[k]) || 0;
+    return s >= hintAt(p, k) ? GR[p.pot[k]] : 0;
+  };
+  const learners = ks.length
+    ? T.squad
+        .flatMap(p => ks.map(k => ({ p, k, g: score(p, k) })))
+        .filter(x => x.g >= 1.35)
+        .sort((a, b) => b.g - a.g)
+        .slice(0, 4)
+    : [];
+  return `<div class="phead"><h3>Squad drill</h3><span class="note" style="margin:0">Mon and Wed are training days</span></div>
+ <div class="drills">${FOCI.map(
    f =>
-     `<button class="opt" data-fo="${f.id}" aria-pressed="${plan.focus === f.id}"><b>${f.n}</b><span>${f.txt}</span><span>${
-       Object.keys(f.st)
-         .map(k => SN[k])
-         .join(' · ') || 'Familiarity'
+     `<button class="drill" data-fo="${f.id}" aria-pressed="${plan.focus === f.id}"><b>${f.n}</b><span>${
+       Object.entries(f.st)
+         .sort((a, b) => b[1] - a[1])
+         .map(([k, w]) => `${Cap(SN[k])} <em>${plus(w)}</em>`)
+         .join('<br>') || 'Style familiarity <em>+++</em>'
      }</span></button>`
  ).join('')}</div>
  ${
    plan.focus === 'tac'
-     ? `<h3>Which style</h3><div class="seg">${Object.entries(STYLES)
+     ? `<div class="segs wide">${Object.entries(STYLES)
          .map(
            ([k, st]) =>
-             `<button class="opt" style="flex:1;min-width:110px" data-sty="${k}" aria-pressed="${plan.style === k}"><b>${st.name}</b><span>Familiarity ${Math.round(T.fam[k])}</span></button>`
+             `<button data-sty="${k}" aria-pressed="${plan.style === k}">${st.name} <small>${Math.round(T.fam[k])}</small></button>`
          )
          .join('')}</div>`
      : ''
  }
- <h3>Intensity</h3><div class="seg">${INTENS.map(
+ <div class="segs wide">${INTENS.map(
    ([k, n, mul, cost]) =>
-     `<button class="opt" style="flex:1;min-width:110px" data-int="${k}" aria-pressed="${plan.int === k}"><b>${n}</b><span>${mul}× growth · −${cost} fitness${k === 'hard' ? ' · injury risk' : ''}</span></button>`
+     `<button data-int="${k}" aria-pressed="${plan.int === k}">${n} <small>${mul}× · −${cost} fit${k === 'hard' ? ' · risk' : ''}</small></button>`
  ).join('')}</div>
- <h3>Personal focus</h3><p class="note" style="margin-top:0">Up to three players get extra work on one stat, on top of the squad session. A little more tiring for them.</p>
- ${[0, 1, 2].map(i => pfSel(plan.pf[i], i)).join('')}
- <h3>Style familiarity</h3>${Object.entries(STYLES)
+ ${learners.length ? `<div class="res">⭐ Best learners here: ${learners.map(x => `<b>${esc(x.p.name)}</b> ${SN[x.k].toLowerCase()} ${potBadge(x.p, x.k)}`).join(' · ')}</div>` : ''}
+ <div class="phead" style="margin-top:12px"><h3 class="sm">Players</h3><span class="note" style="margin:0">Extra work: ${plan.pf.length} of 3 used</span></div>
+ <div class="trows">${T.squad
+   .map(p => {
+     const x = pf(p.id);
+     return `<div class="trow"><span class="tn"><span class="np">${p.np}</span><b>${pName(p)}</b><small>${p.age}${p.inj > 0 ? ' · 🩹' : ''}</small></span>${(ks.length
+       ? ks
+       : []
+     )
+       .slice(0, 2)
+       .map(k => `<span class="ts"><small>${AB[k]}</small><b>${p[k]}</b>${potBadge(p, k)}</span>`)
+       .join(
+         ''
+       )}<button class="xbtn${x ? ' on' : ''}" data-pf="${p.id}" ${!x && plan.pf.length >= 3 ? 'disabled' : ''}>${x ? `+ ${Cap(SN[x.k])}` : '+ Extra'}</button></div>`;
+   })
+   .join('')}</div>
+ <p class="note">How fast a player grows depends on his age, his professionalism and a hidden potential per stat. Badges: ? not seen yet, ↓ – ↑ ↑↑ early signs, a letter (D to SSS) once known.</p>`;
+}
+/* the extra-work sheet for one player: every stat with its value and growth badge */
+function pfSheet(id) {
+  const T = US(),
+    p = T.squad.find(q => q.id === id),
+    plan = trainPlan(T),
+    x = plan.pf.find(q => q.id === id);
+  if (!p) return;
+  const ks = p.pos === 'GK' ? ['gk', ...PF_STATS] : PF_STATS;
+  openModal(`<div class="phead"><h2>${pName(p)}</h2><button id="cardX" aria-label="Close">✕</button></div>
+ <p class="note">${NP_NAME[p.np]} · age ${p.age} · extra work on one stat, on top of the squad drill. A little more tiring for him. ${plan.pf.length - (x ? 1 : 0)} of 3 other slots in use.</p>
+ <div class="pfl">${ks
    .map(
-     ([k, st]) =>
-       `<div class="rowl" style="margin-top:8px"><span>${st.name}</span><span>${Math.round(T.fam[k])}</span></div><div class="bar"><i style="width:${T.fam[k]}%"></i></div>`
+     k =>
+       `<button data-pfset="${k}" data-pid="${id}" aria-pressed="${!!x && x.k === k}"><span>${Cap(SN[k])}</span><span class="bar"><i style="width:${p[k]}%"></i></span><b>${p[k]}</b>${potBadge(p, k)}</button>`
    )
-   .join('')}`;
+   .join('')}</div>
+ <button data-pfset="" data-pid="${id}"${x ? '' : ' disabled'}>No extra work</button>`);
 }
 function miniForm(f, on) {
   return `<svg class="mini" viewBox="0 0 105 50" preserveAspectRatio="none"><rect x="1" y="1" width="103" height="48" fill="none" stroke="rgba(255,255,255,.6)"/><line x1="52.5" y1="1" x2="52.5" y2="49" stroke="rgba(255,255,255,.6)"/>${FORM[f].map(([x, y]) => `<circle cx="${x * 1.3 * 105}" cy="${y * 44 + 3}" r="3.2" fill="${on ? '#f2a93b' : '#fff'}" stroke="#1d2a44"/>`).join('')}</svg>`;
@@ -186,20 +292,20 @@ function tacticsHTML(lockForm) {
   return `${
     lockForm
       ? ''
-      : `<h3 style="margin-top:0">Formation</h3><div class="grid">${Object.keys(FORM)
+      : `<h3 style="margin-top:0">Formation</h3><div class="forms">${Object.keys(FORM)
           .map(
             f =>
               `<button class="opt" data-f="${f}" aria-pressed="${T.tactic.form === f}"><b>${f}</b>${miniForm(f, T.tactic.form === f)}</button>`
           )
           .join('')}</div>`
   }
- <h3>Playing style</h3><div class="grid">${Object.entries(STYLES)
+ <h3>Playing style</h3><div class="stys">${Object.entries(STYLES)
    .map(
      ([k, s]) =>
        `<button class="opt" data-s="${k}" aria-pressed="${T.tactic.style === k}"><b>${s.name}</b><span>${s.desc}</span><span>Familiarity ${Math.round(T.fam[k])}</span><div class="bar"><i style="width:${T.fam[k]}%"></i></div></button>`
    )
    .join('')}</div>
- <h3>Mentality</h3><div class="seg">${MENT.map((m, i) => `<button class="opt" style="flex:1;min-width:110px" data-m="${i}" aria-pressed="${T.tactic.ment === i}"><b>${m}</b></button>`).join('')}</div>
+ <h3>Mentality</h3><div class="segs wide">${MENT.map((m, i) => `<button data-m="${i}" aria-pressed="${T.tactic.ment === i}">${m}</button>`).join('')}</div>
  ${setPiecesHTML()}`;
 }
 /* who takes the dead balls. Unset, or not on the pitch: the best man available picks it up */
@@ -232,8 +338,8 @@ function setPiecesHTML() {
         )
         .join('')}</select>`;
   return `<h3>Set pieces</h3><div class="spk">${SP_ROLES.map(([k, n]) => `<label><span>${n}</span>${sel(k)}</label>`).join('')}</div>
- <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="seg">${FK_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:110px" data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>
- <div class="rowl" style="margin-top:10px"><span>Corner routine</span></div><div class="seg">${CRN_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:100px" data-crn="${k}" aria-pressed="${(sp.crn || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>`;
+ <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="segs wide">${FK_MODES.map(([k, n]) => `<button data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}">${n}</button>`).join('')}</div>
+ <div class="rowl" style="margin-top:10px"><span>Corner routine</span></div><div class="segs wide">${CRN_MODES.map(([k, n]) => `<button data-crn="${k}" aria-pressed="${(sp.crn || 'auto') === k}">${n}</button>`).join('')}</div>`;
 }
 function renderLeague() {
   const rows = table();
@@ -254,7 +360,10 @@ const resultsList = res =>
         `<div class="rowl" style="color:var(--ink);${h === 0 || a === 0 ? 'font-weight:800' : ''}"><span style="flex:1">${esc(G.teams[h].name)}</span><span>${gh} – ${ga}</span><span style="flex:1;text-align:right">${esc(G.teams[a].name)}</span></div>`
     )
     .join('');
+const wide = () => typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
 function renderPanel() {
+  if (tab === 'today' && wide()) tab = 'squad';
+  $('#hub').dataset.tab = tab;
   document
     .querySelectorAll('#tabs button')
     .forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
@@ -267,9 +376,16 @@ function renderPanel() {
           ? tacticsHTML(false)
           : tab === 'club'
             ? renderClub()
-            : tab === 'mkt'
-              ? renderTransfers()
-              : renderLeague();
+            : '';
+  renderAttn();
+}
+function goTo(t) {
+  const [a, b] = t.split(':');
+  tab = a;
+  if (b) clubSub = b;
+  sel = null;
+  renderPanel();
+  if (!wide() || a !== 'today') window.scrollTo({ top: 0 });
 }
 function renderHub() {
   clubInit();
@@ -306,20 +422,6 @@ function tacticClick(e) {
 }
 /* set-piece taker dropdowns */
 document.addEventListener('change', e => {
-  /* personal focus: player and stat per row */
-  const pf = e.target.closest && e.target.closest('select[data-pfp],select[data-pfk]');
-  if (pf) {
-    const plan = trainPlan(US()),
-      rows = [0, 1, 2].map(i => plan.pf[i] || null),
-      i = +(pf.dataset.pfp ?? pf.dataset.pfk);
-    if (pf.dataset.pfp != null)
-      rows[i] = pf.value ? { id: pf.value, k: (rows[i] && rows[i].k) || 'sho' } : null;
-    else if (rows[i]) rows[i].k = pf.value;
-    plan.pf = rows.filter(Boolean);
-    save();
-    renderHub();
-    return;
-  }
   const s = e.target.closest && e.target.closest('select[data-sp]');
   if (!s) return;
   const T = US();
@@ -329,21 +431,42 @@ document.addEventListener('change', e => {
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  tab = b.dataset.t;
-  sel = null;
-  renderPanel();
+  goTo(b.dataset.t);
 });
+$('#attn').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if (b) goTo(b.dataset.go);
+});
+if (typeof addEventListener === 'function')
+  addEventListener('resize', () => {
+    if (tab === 'today' && wide()) renderPanel();
+  });
 $('#panel').addEventListener('click', e => {
   const T = US();
-  if (tab === 'club' && clubClick(e)) return;
-  if (tab === 'mkt' && transfersClick(e)) return;
+  if (tab === 'club') {
+    const cs = e.target.closest('[data-cs]');
+    if (cs) {
+      clubSub = cs.dataset.cs;
+      renderPanel();
+      return;
+    }
+    if (clubSub === 'mkt' && transfersClick(e)) return;
+    clubClick(e);
+    return;
+  }
   if (tab === 'squad') {
+    const f = e.target.closest('[data-sqf]');
+    if (f) {
+      sqF = f.dataset.sqf;
+      renderPanel();
+      return;
+    }
     const ib = e.target.closest('[data-card]');
     if (ib) {
       openCard(T.squad[+ib.dataset.card]);
       return;
     }
-    const tr = e.target.closest('tr.pick');
+    const tr = e.target.closest('[data-i]');
     if (e.target.closest('#auto')) {
       autoPick(T);
       sel = null;
@@ -369,6 +492,10 @@ $('#panel').addEventListener('click', e => {
     const b = e.target.closest('button'),
       plan = trainPlan(US());
     if (!b) return;
+    if (b.dataset.pf) {
+      pfSheet(b.dataset.pf);
+      return;
+    }
     if (b.dataset.fo) plan.focus = b.dataset.fo;
     else if (b.dataset.int) plan.int = b.dataset.int;
     else if (b.dataset.sty) plan.style = b.dataset.sty;
@@ -382,8 +509,24 @@ $('#panel').addEventListener('click', e => {
     renderHub();
   }
 });
-$('#panel').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.matches('tr.pick')) e.target.click();
+$('#panel').addEventListener('change', e => {
+  if (e.target.id === 'sqS') {
+    sqS = e.target.value;
+    renderPanel();
+  }
+});
+/* the extra-work sheet */
+$('#mcard').addEventListener('click', e => {
+  const b = e.target.closest('[data-pfset]');
+  if (!b) return;
+  const plan = trainPlan(US()),
+    id = b.dataset.pid,
+    k = b.dataset.pfset;
+  plan.pf = plan.pf.filter(x => x.id !== id);
+  if (k && plan.pf.length < 3) plan.pf.push({ id, k });
+  save();
+  closeModal();
+  renderHub();
 });
 $('#next').addEventListener('click', e => {
   if (G.youth && !G.youth.done && youthClick(e)) return;

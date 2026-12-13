@@ -1,2 +1,3 @@
 node_modules/
 tools/match-lab/db_*.json
+tools/ui/out/

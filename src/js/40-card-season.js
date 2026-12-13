@@ -149,8 +149,13 @@ $('#mcard').addEventListener('click', e => {
     localStorage.removeItem(KEY);
     G = newGame();
     save();
-    tab = 'squad';
+    tab = 'today';
     renderHub();
+    return;
+  }
+  if (e.target.closest('#nsRev')) {
+    closeModal();
+    goTo('club:con');
     return;
   }
   if (e.target.closest('#rsNo')) {
@@ -167,8 +172,9 @@ function seasonEnd() {
     r = US().row;
   if (!G.history.find(h => h.s === G.season)) G.history.push({ s: G.season, pos, pts: r.pts });
   save();
+  const leaving = US().squad.filter(p => p.con <= 1 && p.renew !== 'yes');
   openModal(`<div class="big">${pos === 1 ? '🏆' : pos + (['th', 'st', 'nd', 'rd'][pos] || 'th')}</div><h2 style="text-align:center">${pos === 1 ? 'Champions!' : pos <= 3 ? 'A fine season' : 'Season over'}</h2>
- <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p>${clubSeasonEnd(pos)}<button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
+ <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p>${clubSeasonEnd(pos)}${leaving.length ? `<div class="res bad">📝 Contracts not renewed: <b>${leaving.map(p => esc(p.name)).join(', ')}</b> will leave when the new season starts.</div><button id="nsRev">Review contracts first</button>` : ''}<button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
 }
 function newSeason() {
   G.season++;

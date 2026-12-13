@@ -51,6 +51,12 @@ function book(txt, amt) {
   C.cash += amt;
   C.log.unshift({ s: G.season, wk: G.pre > 0 ? `Pre ${PRE_WEEKS - G.pre + 1}` : `Wk ${G.week}`, txt, amt });
   C.log.length = Math.min(C.log.length, 14);
+  /* one cash snapshot per week, for the trend on the Club page */
+  const h = (C.hist = C.hist || []),
+    k = G.season + C.log[0].wk;
+  if (h.length && h[h.length - 1].k === k) h[h.length - 1].c = C.cash;
+  else h.push({ k, c: C.cash });
+  if (h.length > 12) h.shift();
 }
 /* after a league match: the gate if at home, the wage bill every week, and the fans' mood */
 function clubWeek(home, us, them, opp) {
@@ -194,47 +200,152 @@ function preOver(played) {
 }
 
 /* ----- the Club tab ----- */
-function renderClub() {
+/* ---------- Today: what needs your attention ---------- */
+/* weekly cash snapshots, kept by book() */
+function cashTrend() {
+  const h = (G.club && G.club.hist) || [],
+    d = h
+      .slice(-5)
+      .map((x, i, a) => (i ? x.c - a[i - 1].c : null))
+      .filter(x => x != null),
+    perWk = d.length ? d.reduce((a, b) => a + b, 0) / d.length : 0;
+  return { pts: h.map(x => x.c), perWk };
+}
+function attention() {
+  const T = US(),
+    C = G.club,
+    out = [];
+  if (!C) return out;
+  const { perWk } = cashTrend();
+  if (C.cash < 0) out.push(['bad', '💸', 'In the red: transfers and building are frozen', 'club:money']);
+  else if (perWk < 0 && C.cash / -perWk < 10)
+    out.push([
+      'warn',
+      '💸',
+      `Cash runs out in about ${Math.max(1, Math.round(C.cash / -perWk))} weeks at this rate`,
+      'club:money'
+    ]);
+  const ending = T.squad.filter(p => p.con <= 1 && !p.renew);
+  if (ending.length && (G.week >= 8 || G.week >= WEEKS))
+    out.push([
+      'warn',
+      '📝',
+      `${ending.length} contract${ending.length > 1 ? 's end' : ' ends'} this season: ${ending
+        .slice(0, 3)
+        .map(p => esc(p.name))
+        .join(', ')}${ending.length > 3 ? '…' : ''}`,
+      'club:contracts'
+    ]);
+  const inj = T.squad.filter(p => p.inj > 0);
+  if (inj.length)
+    out.push(['bad', '🩹', `Injured: ${inj.map(p => `${esc(p.name)} (${p.inj}d)`).join(', ')}`, 'squad']);
+  const bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length;
+  if (bids) out.push(['ok', '📨', `${bids} bid${bids > 1 ? 's' : ''} for your players`, 'club:mkt']);
+  else if (winOpen()) out.push(['ok', '🔁', 'The transfer window is open', 'club:mkt']);
+  if (G.youth && !G.youth.done && G.pre > 0) out.push(['ok', '🌱', 'Youth day: meet the academy', 'today']);
+  const tired = T.squad.slice(0, 11).filter(p => p.fit < 60).length;
+  if (tired >= 3) out.push(['warn', '😮‍💨', `${tired} of your XI are below 60 fitness`, 'squad']);
+  return out;
+}
+function renderAttn() {
+  const a = attention();
+  $('#attn').innerHTML = a.length
+    ? `<h3 class="sm">Needs attention</h3>${a.map(([c, ic, t, go]) => `<button class="att ${c}" data-go="${go}"><i>${ic}</i><span>${t}</span><em>›</em></button>`).join('')}`
+    : '';
+}
+/* ---------- Club: sub-sections ---------- */
+let clubSub = 'over';
+const CLUB_SUBS = [
+  ['over', 'Overview'],
+  ['mkt', 'Transfers'],
+  ['league', 'League'],
+  ['fac', 'Facilities'],
+  ['con', 'Contracts'],
+  ['money', 'Money']
+];
+function spark(pts) {
+  if (pts.length < 2) return '';
+  const lo = Math.min(...pts, 0),
+    hi = Math.max(...pts, 1),
+    X = i => (i / (pts.length - 1)) * 200,
+    Y = v => 36 - ((v - lo) / (hi - lo || 1)) * 32;
+  return `<svg class="spark" viewBox="0 0 200 40" preserveAspectRatio="none"><line x1="0" x2="200" y1="${Y(0)}" y2="${Y(0)}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${pts.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}"/></svg>`;
+}
+function renderClubTabs() {
+  const T = US(),
+    bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length,
+    ending = T.squad.filter(p => p.con <= 1 && !p.renew).length,
+    badge = { mkt: bids || (winOpen() ? '•' : 0), con: G.week >= 8 ? ending : 0 };
+  return `<div class="subtabs">${CLUB_SUBS.map(([k, n]) => `<button data-cs="${k}" aria-pressed="${clubSub === k}">${n}${badge[k] ? `<sup>${badge[k]}</sup>` : ''}</button>`).join('')}</div>`;
+}
+function clubOverview() {
   const C = G.club,
     T = US(),
     w = wages(T),
-    last = T.squad.filter(p => p.con <= 1 || p.renew === 'yes').sort((a, b) => best(b) - best(a));
-  return `<div class="clubg">
- <div class="kpi"><span>Cash</span><b>${money(C.cash)}</b></div>
- <div class="kpi"><span>Wages / week</span><b>${money(w)}</b><small>limit ${money(C.wageCap)}${w > C.wageCap ? ' · <span style="color:#e2574c">over!</span>' : ''}</small></div>
- <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>${winOpen() ? 'window open: see Transfers' : 'window closed'}</small></div>
- <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · ${C.att ? `last gate ${C.att.toLocaleString('en-GB')} of ${capNow().toLocaleString('en-GB')}` : `stadium ${capNow().toLocaleString('en-GB')}`}</small></div>
- </div>
+    { pts, perWk } = cashTrend(),
+    runway = perWk < 0 && C.cash > 0 ? Math.round(C.cash / -perWk) : null,
+    pos = table().findIndex(x => x.i === 0) + 1,
+    b = C.build && FAC.find(f => f.k === C.build.k),
+    ending = T.squad.filter(p => p.con <= 1 && !p.renew);
+  return `${C.cash < 0 ? `<div class="res bad">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
  ${C.left && C.left.length && G.pre > 0 ? `<div class="res">👋 Left when their contracts ran out: ${C.left.map(esc).join(', ')}.</div>` : ''}
-${C.cash < 0 ? `<div class="res" style="background:#fde2df">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
- <h3>The board</h3><p class="note">Target this season: finish <b>${ord(C.target)}</b> or better. ${C.verdict ? esc(C.verdict) : ''}</p>
- ${facHTML()}
- <h3>Contracts</h3>${
-   last.length
-     ? `<p class="note">These players are in the last season of their contract. Agree a new deal or they leave when the season ends.</p>${last
-         .map(p => {
-           const a = askWage(p);
-           return `<div class="ctr"><span><b>${esc(p.first[0])}. ${esc(p.name)}</b> ${p.np} · age ${p.age} · Ovr ${best(p)} · now ${money(p.wage)}/wk${p.trial ? ' · trialist' : ''}</span>${
-             p.renew === 'yes'
-               ? `<span class="ok">✓ Signed, ${money(p.wage)}/wk</span>`
-               : p.renew === 'no'
-                 ? `<span class="no">Leaving <button class="lnk" data-ren="${p.id}" data-y="0">undo</button></span>`
-                 : `<span><button class="opt" data-ren="${p.id}" data-y="2">2 yrs · ${money(a)}/wk</button><button class="opt" data-ren="${p.id}" data-y="3">3 yrs · ${money(Math.round(a * 1.1))}/wk</button><button class="opt" data-ren="${p.id}" data-y="-1">Let go</button></span>`
-           }</div>`;
-         })
-         .join('')}`
-     : '<p class="note">Nobody is in the last season of his contract.</p>'
- }
- <h3>Squad wages</h3><div class="scroll"><table><thead><tr><th>Player</th><th>Ovr</th><th>Age</th><th>Wage</th><th>Contract</th><th>Value</th></tr></thead><tbody>${[
-   ...T.squad
- ]
+ <div class="cashc"><div><span class="lbl">Cash</span><b class="px">${money(C.cash)}</b>
+ <small>${pts.length > 1 ? `${perWk >= 0 ? '+' : ''}${money(Math.round(perWk))} a week lately${runway != null ? ` · <span class="${runway < 6 ? 'neg' : ''}">in the red in about ${runway} weeks at this rate</span>` : ''}` : 'The trend shows after a few weeks.'}</small></div>${spark(pts)}</div>
+ <div class="clubg">
+ <div class="kpi"><span>Wages / week</span><b>${money(w)}</b><div class="bar"><i style="width:${clamp((w / C.wageCap) * 100, 0, 100)}%;${w > C.wageCap ? 'background:var(--bad)' : ''}"></i></div><small>limit ${money(C.wageCap)}${w > C.wageCap ? ' · over!' : ''}</small></div>
+ <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>${winOpen() ? 'window open' : 'window closed'}</small></div>
+ <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · stadium ${capNow().toLocaleString('en-GB')}</small></div>
+ <div class="kpi"><span>The board</span><b>${pos && US().row.p ? ord(pos) : '–'} <small>target ${ord(C.target)}</small></b><small>${C.verdict ? esc(C.verdict) : !US().row.p ? 'No matches yet.' : pos <= C.target ? 'On track.' : 'Below target so far.'}</small></div>
+ </div>
+ ${b ? `<button class="att warn" data-cs="fac"><i>🏗️</i><span>Building ${b.n} level ${fl(b.k) + 1}: ${C.build.left} week${C.build.left > 1 ? 's' : ''} left. ${b.bd}</span><em>›</em></button>` : ''}
+ ${ending.length ? `<button class="att warn" data-cs="con"><i>📝</i><span>Last season of contract: ${ending.map(p => esc(p.name)).join(', ')}. Renew them or they leave at season end.</span><em>›</em></button>` : ''}`;
+}
+function clubContracts() {
+  const T = US(),
+    last = T.squad.filter(p => p.con <= 1 || p.renew === 'yes').sort((a, b) => best(b) - best(a));
+  return `${
+    last.length
+      ? `<p class="note">These players are in the last season of their contract. Agree a new deal or they leave when the season ends.</p>${last
+          .map(p => {
+            const a = askWage(p);
+            return `<div class="ctr"><span><b>${pName(p)}</b> ${p.np} · age ${p.age} · Ovr ${best(p)} · now ${money(p.wage)}/wk${p.trial ? ' · trialist' : ''}</span>${
+              p.renew === 'yes'
+                ? `<span class="ok">✓ Signed, ${money(p.wage)}/wk</span>`
+                : p.renew === 'no'
+                  ? `<span class="no">Leaving <button class="lnk" data-ren="${p.id}" data-y="0">undo</button></span>`
+                  : `<span class="cbtn"><button class="opt" data-ren="${p.id}" data-y="2">2 yrs · ${money(a)}/wk</button><button class="opt" data-ren="${p.id}" data-y="3">3 yrs · ${money(Math.round(a * 1.1))}/wk</button><button class="opt" data-ren="${p.id}" data-y="-1">Let go</button></span>`
+            }</div>`;
+          })
+          .join('')}`
+      : '<p class="note">Nobody is in the last season of his contract.</p>'
+  }
+ <h3>Squad wages</h3><div class="wl">${[...T.squad]
    .sort((a, b) => b.wage - a.wage)
    .map(
      p =>
-       `<tr><td>${esc(p.first[0])}. ${esc(p.name)}</td><td>${best(p)}</td><td>${p.age}</td><td>${money(p.wage)}</td><td>${p.con} season${p.con === 1 ? '' : 's'}</td><td>${money(value(p))}</td></tr>`
+       `<div class="rowl"><span><b style="color:var(--ink)">${pName(p)}</b> · ${best(p)} · age ${p.age}</span><span>${money(p.wage)}/wk · ${p.con} season${p.con === 1 ? '' : 's'} · value ${money(value(p))}</span></div>`
    )
-   .join('')}</tbody></table></div>
- <h3>Money in and out</h3>${C.log.length ? C.log.map(l => `<div class="rowl"><span>${l.wk} · ${esc(l.txt)}</span><span style="color:${l.amt < 0 ? '#e2574c' : '#2fb35a'}">${l.amt < 0 ? '' : '+'}${money(l.amt)}</span></div>`).join('') : '<p class="note">Nothing yet.</p>'}`;
+   .join('')}</div>`;
+}
+function clubMoney() {
+  const C = G.club;
+  return `<h3 class="sm">Money in and out</h3>${C.log.length ? C.log.map(l => `<div class="rowl"><span>${l.wk} · ${esc(l.txt)}</span><span style="color:${l.amt < 0 ? 'var(--bad)' : 'var(--good)'}">${l.amt < 0 ? '' : '+'}${money(l.amt)}</span></div>`).join('') : '<p class="note">Nothing yet.</p>'}`;
+}
+function renderClub() {
+  clubInit();
+  const body =
+    clubSub === 'mkt'
+      ? renderTransfers()
+      : clubSub === 'league'
+        ? renderLeague()
+        : clubSub === 'fac'
+          ? facHTML()
+          : clubSub === 'con'
+            ? clubContracts()
+            : clubSub === 'money'
+              ? clubMoney()
+              : clubOverview();
+  return renderClubTabs() + body;
 }
 function clubClick(e) {
   const bb = e.target.closest('[data-bld]');

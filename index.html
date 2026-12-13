@@ -727,7 +727,7 @@ h3 {
 .subp b { display: block; }
 .subp span { font-size: 11px; opacity: 0.8; margin-right: 6px; }
 .clubg { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }
-.kpi { background: var(--card2, #eef4ef); border-radius: 12px; padding: 10px 12px; }
+.kpi { background: var(--chip); border-radius: 12px; padding: 10px 12px; }
 .kpi span { display: block; font-size: 12px; color: var(--mute); }
 .kpi b { font-size: 22px; display: block; }
 .kpi small { font-size: 11px; color: var(--mute); }
@@ -737,17 +737,739 @@ h3 {
 .ctr .no { color: #e2574c; font-weight: 700; }
 .lnk { background: none; border: 0; text-decoration: underline; cursor: pointer; color: inherit; }
 .scg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.scg div { background: #fff8; border-radius: 8px; padding: 6px 8px; }
+.scg div { background: var(--panel); border-radius: 8px; padding: 6px 8px; }
 .scg span { display: block; font-size: 11px; color: var(--mute); }
 .scg b { font-size: 16px; display: block; }
 .scg small { font-size: 11px; color: var(--mute); }
-.mkd { background: #eef4ef; border-radius: 12px; padding: 10px; margin: 4px 0 8px; }
+.mkd { background: var(--chip); border-radius: 12px; padding: 10px; margin: 4px 0 8px; }
 .opt.on { outline: 2px solid #ffd84a; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1d2a44; color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 99; font-size: 14px; }
 .facg { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
-.fac { background: #eef4ef; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-.fac.bld { background: #fff3d6; }
+.fac { background: var(--chip); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.fac.bld { background: color-mix(in srgb, var(--acc) 22%, var(--panel)); }
 .fac small { color: var(--mute); }
+
+/* ===================== phone-first hub (UI rework) ===================== */
+.hubg {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: sticky;
+  top: 12px;
+}
+.main {
+  min-height: 60vh;
+}
+#hub .tabs {
+  margin: 0 0 14px;
+}
+#hub .tabs button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#hub .tabs i {
+  font-style: normal;
+  font-size: 16px;
+}
+#hub .tabs [data-t='today'] {
+  display: none;
+}
+#hub .tabs sup,
+.subtabs sup {
+  background: var(--bad);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 10px;
+  padding: 1px 5px;
+  margin-left: 3px;
+  vertical-align: top;
+}
+@media (max-width: 899px) {
+  .dev {
+    margin: 0;
+    border-radius: 0;
+    min-height: 100vh;
+    padding: 10px 12px 86px;
+  }
+  .top {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .top .sub {
+    display: none;
+  }
+  .top h1 {
+    font-size: 22px;
+  }
+  .top .sp {
+    flex-basis: 100%;
+    height: 0;
+  }
+  .top .chip {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .hubg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    position: static;
+  }
+  #hub[data-tab='today'] .main #panel,
+  #hub:not([data-tab='today']) .side {
+    display: none;
+  }
+  #hub[data-tab='today'] .main {
+    min-height: 0;
+  }
+  #hub .tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    margin: 0;
+    gap: 0;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.12);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    overflow: visible;
+  }
+  #hub .tabs button {
+    flex: 1;
+    flex-direction: column;
+    gap: 0;
+    background: none;
+    font-size: 11px;
+    padding: 4px 2px;
+    min-height: 54px;
+    border-radius: 10px;
+  }
+  #hub .tabs i {
+    font-size: 20px;
+  }
+  #hub .tabs button[aria-selected='true'] {
+    background: var(--chip);
+    color: var(--ink);
+  }
+  #hub .tabs button[aria-selected='true'] span {
+    color: var(--navy);
+  }
+  #hub .tabs [data-t='today'] {
+    display: flex;
+  }
+  .foot {
+    margin-bottom: 8px;
+  }
+}
+@media (max-width: 899px) and (prefers-color-scheme: dark) {
+  #hub .tabs button[aria-selected='true'] span {
+    color: var(--acc);
+  }
+}
+.phead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.phead h3 {
+  margin: 0;
+}
+.phead .sp {
+  flex: 1;
+}
+h3.sm {
+  font-size: 16px;
+  margin: 4px 0 8px;
+}
+.segs {
+  display: flex;
+  gap: 4px;
+  background: var(--chip);
+  border-radius: 12px;
+  padding: 3px;
+}
+.segs button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: none;
+  font-size: 13px;
+}
+.segs button[aria-pressed='true'] {
+  background: var(--navy);
+  color: #fff;
+}
+.segs.wide {
+  margin: 10px 0;
+}
+.segs.wide button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.segs small {
+  font-weight: 600;
+  font-size: 11px;
+  opacity: 0.75;
+}
+select {
+  font: inherit;
+  font-size: 14px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  padding: 4px 8px;
+}
+/* --- Today: attention list --- */
+#attn:empty {
+  display: none;
+}
+.att {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.3;
+  margin-bottom: 6px;
+  border-left: 5px solid var(--good);
+  padding: 10px 12px;
+}
+.att.warn {
+  border-left-color: var(--acc);
+}
+.att.bad {
+  border-left-color: var(--bad);
+}
+.att i {
+  font-style: normal;
+  font-size: 18px;
+}
+.att span {
+  flex: 1;
+}
+.att em {
+  font-style: normal;
+  color: var(--mute);
+  font-size: 20px;
+}
+/* --- Squad --- */
+.sqtop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .sqtop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lpitch {
+  position: relative;
+  aspect-ratio: 68/80;
+  max-height: 520px;
+  width: 100%;
+  margin: 0 auto;
+  border-radius: 14px;
+  background: #3e9447 repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 10%, transparent 10% 20%);
+  border: 3px solid rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+}
+.lpitch .box {
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  height: 14%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+}
+.lpitch .b1 {
+  bottom: -2px;
+  border-bottom: 0;
+}
+.lpitch .b2 {
+  top: -2px;
+  border-top: 0;
+}
+.lpitch .half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  border-top: 2px solid rgba(255, 255, 255, 0.55);
+}
+.dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: none;
+  padding: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 76px;
+}
+.dot b {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--navy);
+  color: #fff;
+  border: 3px solid #fff;
+  font-family: 'Pixelify Sans', sans-serif;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+.dot.near b {
+  border-color: var(--acc);
+}
+.dot.bad b {
+  border-color: #ff6b5b;
+}
+.dot.sel b {
+  background: var(--acc);
+  color: var(--navy);
+  transform: scale(1.15);
+}
+.dot span {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(10, 30, 15, 0.55);
+  border-radius: 6px;
+  padding: 0 5px;
+  max-width: 76px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hintl {
+  min-height: 40px;
+  margin-top: 0;
+}
+.bench {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+}
+.btile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 6px 8px;
+  line-height: 1.2;
+  text-align: left;
+}
+.btile b {
+  font-size: 13px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.btile small,
+.np {
+  font-size: 11px;
+  color: var(--mute);
+  font-weight: 800;
+}
+.btile.sel {
+  background: var(--acc);
+  color: var(--navy);
+}
+.btile.sel small,
+.btile.sel .np {
+  color: var(--navy);
+}
+.pcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 8px;
+}
+.pc {
+  display: flex;
+  gap: 10px;
+  text-align: left;
+  align-items: stretch;
+  padding: 10px;
+  font-weight: 600;
+}
+.pc .ov {
+  flex: none;
+  width: 46px;
+  border-radius: 10px;
+  background: var(--navy);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+.pc .ov b {
+  font-family: 'Pixelify Sans', sans-serif;
+  font-size: 22px;
+}
+.pc .ov small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.pcm {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pcn small {
+  color: var(--mute);
+}
+.ks {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.ks b {
+  color: var(--ink);
+  font-size: 14px;
+}
+.tgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tg {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--panel);
+}
+.tg.mute {
+  color: var(--mute);
+}
+.tg.bad {
+  background: color-mix(in srgb, var(--bad) 18%, transparent);
+  color: var(--bad);
+}
+.tg.warn {
+  background: color-mix(in srgb, var(--acc) 25%, transparent);
+}
+.tg.star {
+  background: color-mix(in srgb, var(--good) 15%, transparent);
+  color: var(--good);
+}
+.pc .fit {
+  width: 100%;
+  margin-top: 2px;
+}
+/* --- Training --- */
+.drills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x mandatory;
+}
+.drill {
+  flex: 0 0 150px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  line-height: 1.25;
+}
+.drill span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.drill em {
+  font-style: normal;
+  color: var(--good);
+  font-weight: 800;
+}
+.drill[aria-pressed='true'] {
+  background: var(--navy);
+  color: #fff;
+}
+.drill[aria-pressed='true'] span {
+  color: #cfd8e8;
+}
+.drill[aria-pressed='true'] em {
+  color: var(--acc);
+}
+.trows {
+  display: flex;
+  flex-direction: column;
+}
+.trow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.trow .tn {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.trow .tn b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trow .tn small {
+  color: var(--mute);
+}
+.trow .np {
+  width: 22px;
+  flex: none;
+}
+.ts {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  width: 78px;
+  flex: none;
+}
+.ts small {
+  font-size: 10px;
+  color: var(--mute);
+  font-weight: 800;
+}
+.xbtn {
+  flex: none;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 12px;
+  width: 96px;
+}
+.xbtn.on {
+  background: var(--acc);
+  color: var(--navy);
+}
+@media (max-width: 480px) {
+  .ts {
+    width: 64px;
+  }
+  .xbtn {
+    width: 74px;
+    padding: 4px 6px;
+  }
+  .trow .tn small {
+    display: none;
+  }
+}
+.pfl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.pfl button {
+  display: grid;
+  grid-template-columns: 100px 1fr 32px 34px;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  min-height: 42px;
+}
+.pfl button[aria-pressed='true'] {
+  background: var(--acc);
+  color: var(--navy);
+}
+/* --- Tactics --- */
+.forms {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.forms .opt {
+  padding: 8px;
+}
+/* --- Club --- */
+.subtabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+  padding-bottom: 2px;
+}
+.subtabs button {
+  flex: none;
+  min-height: 38px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+.subtabs button[aria-pressed='true'] {
+  background: var(--navy);
+  color: #fff;
+}
+.cashc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  background: var(--navy);
+  color: #fff;
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.cashc .lbl {
+  display: block;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.cashc b {
+  font-size: 30px;
+  display: block;
+}
+.cashc small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.cashc .neg {
+  color: #ffb4a8;
+  font-weight: 800;
+}
+.spark {
+  width: 100%;
+  height: 52px;
+  color: #fff;
+}
+.kpi {
+  background: var(--chip);
+}
+.kpi .bar {
+  height: 6px;
+  margin: 4px 0 2px;
+}
+.res.bad {
+  background: color-mix(in srgb, var(--bad) 16%, var(--panel));
+}
+.cbtn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.wl .rowl {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+/* --- modals become bottom sheets on phones --- */
+@media (max-width: 600px) {
+  .modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal .card {
+    width: 100%;
+    max-width: none;
+    border-radius: 18px 18px 0 0;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+.stys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+.stys .opt {
+  padding: 10px 12px;
+  gap: 2px;
+}
+.stys .opt span {
+  font-size: 12px;
+}
+.stys .bar {
+  height: 6px;
+  margin-top: 4px;
+}
+.forms .opt b {
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .forms {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .forms .opt {
+    padding: 6px;
+  }
+  .stys {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cashc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .segs.wide button {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+}
+/* --- the match on a phone: no club header, compact controls, commentary close by --- */
+@media (max-width: 600px) {
+  .dev:has(#hub[style*='none']) > .top {
+    display: none;
+  }
+  .mtop .tn {
+    font-size: 14px;
+  }
+  .ctl {
+    gap: 4px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .ctl button {
+    min-height: 38px;
+    padding: 4px 10px;
+    font-size: 14px;
+    flex: none;
+  }
+  .ctl #mStyle {
+    display: none;
+  }
+  .ctl .sp {
+    flex: 1;
+  }
+  .ctl2 .shl {
+    display: none;
+  }
+  .ctl2 button {
+    font-size: 13px;
+  }
+}
       @media (prefers-reduced-motion: reduce) {
         .go:active {
           transform: none;
@@ -777,20 +1499,24 @@ h3 {
         ><span class="chip" id="chipRec">0W 0D 0L</span>
       </div>
 
-      <section id="hub">
-        <div class="hero">
-          <div class="fig" id="prevFig"><canvas id="prev"></canvas></div>
-          <div class="card" id="next"></div>
+      <section id="hub" data-tab="today">
+        <div class="hubg">
+          <aside class="side">
+            <div class="fig" id="prevFig"><canvas id="prev"></canvas></div>
+            <div class="card" id="next"></div>
+            <div id="attn"></div>
+          </aside>
+          <div class="main">
+            <nav class="tabs" role="tablist" id="tabs">
+              <button role="tab" data-t="today" aria-selected="true"><i>🏠</i><span>Today</span></button>
+              <button role="tab" data-t="squad" aria-selected="false"><i>👥</i><span>Squad</span></button>
+              <button role="tab" data-t="train" aria-selected="false"><i>🏋️</i><span>Training</span></button>
+              <button role="tab" data-t="tactics" aria-selected="false"><i>📋</i><span>Tactics</span></button>
+              <button role="tab" data-t="club" aria-selected="false"><i>🏟️</i><span>Club</span></button>
+            </nav>
+            <div id="panel"></div>
+          </div>
         </div>
-        <div class="tabs" role="tablist" id="tabs">
-          <button role="tab" data-t="squad" aria-selected="true">Squad</button>
-          <button role="tab" data-t="train" aria-selected="false">Training</button>
-          <button role="tab" data-t="tactics" aria-selected="false">Tactics</button>
-          <button role="tab" data-t="league" aria-selected="false">League</button>
-          <button role="tab" data-t="mkt" aria-selected="false">Transfers</button>
-          <button role="tab" data-t="club" aria-selected="false">Club</button>
-        </div>
-        <div id="panel"></div>
       </section>
 
       <section id="match">
@@ -2180,7 +2906,7 @@ function drawPrev() {
 const roPrev = new ResizeObserver(drawPrev);
 roPrev.observe(prev);
 /* ---------- hub UI ---------- */
-let tab = 'squad',
+let tab = 'today',
   sel = null;
 function renderTop() {
   const r = US().row;
@@ -2193,9 +2919,8 @@ function renderTop() {
         : 'Season over';
   $('#chipRec').textContent = `${r.w}W ${r.d}D ${r.l}L`;
   const nOff = (G.offers || []).filter(o => US().squad.some(p => p.id === o.id)).length,
-    tb = document.querySelector('#tabs [data-t="mkt"]');
-  if (tb)
-    tb.textContent = `Transfers${nOff ? ` (${nOff} bid${nOff > 1 ? 's' : ''})` : winOpen() ? ' · open' : ''}`;
+    tb = document.querySelector('#tabs [data-t="club"] span');
+  if (tb) tb.innerHTML = `Club${nOff ? `<sup>${nOff}</sup>` : ''}`;
 }
 function renderNext() {
   const el = $('#next');
@@ -2233,81 +2958,188 @@ function renderNext() {
  <button class="go" id="kick">Kick off ▶</button>${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }
 const fitCol = f => (f > 75 ? '#2fb35a' : f > 50 ? '#e9b42d' : '#e2574c');
+/* growth potential as a badge: the grade once known, an arrow once hinted, else a question mark */
+function potBadge(p, k) {
+  const g = p.pot && p.pot[k],
+    s = (p.seen && p.seen[k]) || 0;
+  if (!g) return '';
+  if (s >= knowAt(p, k)) return `<em class="pot g${g}" title="Growth potential ${g}">${g}</em>`;
+  if (s >= hintAt(p, k))
+    return `<em class="pot${GR[g] >= 1.8 ? ' gS' : g === 'A' ? ' gA' : ''}" title="${gradeHint(g)}">${GR[g] >= 1.8 ? '↑↑' : g === 'A' ? '↑' : g === 'B' ? '–' : '↓'}</em>`;
+  return `<em class="pot" title="Train this stat to find out how fast he grows">?</em>`;
+}
+/* the three numbers that matter most for a natural position */
+const KEY_STATS = {
+  GK: ['gk', 'str', 'pas'],
+  CB: ['tac', 'str', 'pac'],
+  FB: ['pac', 'tac', 'sta'],
+  DM: ['tac', 'pas', 'sta'],
+  CM: ['pas', 'sta', 'drb'],
+  W: ['pac', 'drb', 'pas'],
+  ST: ['sho', 'pac', 'str']
+};
+const AB = { pac: 'PAC', sho: 'SHO', pas: 'PAS', tac: 'TAC', sta: 'STA', drb: 'DRB', str: 'STR', gk: 'GK' };
+const Cap = s => s[0].toUpperCase() + s.slice(1);
+const pName = p => `${esc(p.first[0])}. ${esc(p.name)}`;
+let sqF = 'all',
+  sqS = 'ovr';
 function renderSquad() {
   const T = US(),
-    sl = FORM[T.tactic.form];
-  return `<p class="note">Your first eleven line up in the slots below. Tap one player, then another, to swap them. Next to each name is his natural position: grey when he plays it, amber when he is near it, red when he is out of position (he plays a bit worse there).</p>
- <div class="seg" style="margin-bottom:10px"><button id="auto">Auto-pick best XI</button></div>
- <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Age</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>DRB</th><th>STR</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
- ${T.squad
-   .map((p, i) => {
-     const r = i < 11 ? sl[i][2] : null,
-       nf = i < 11 ? npFit(p.np, sl[i]) : 1;
-     return `<tr class="pick${sel === i ? ' sel' : ''}${i === 11 ? ' benchgap' : ''}" data-i="${i}" tabindex="0"><td><span class="role ${r || 'BN'}">${r || 'SUB'}</span></td><td>${p.num}</td><td><button class="info" data-card="${i}" aria-label="Player card for ${esc(p.name)}">i</button> ${esc(p.first[0])}. ${esc(p.name)}${p.inj > 0 ? ` <span class="injb" title="Injured: out for ${p.inj} more days">🩹${p.inj}d</span>` : ''} <span class="${nf === 0 ? 'oop' : ''}" title="${NP_NAME[p.np]}${nf === 0 ? ', out of position' : nf === 0.5 ? ', near his position' : ''}" style="font-size:12px;color:${nf === 0 ? '' : nf === 0.5 ? '#e9b42d' : 'var(--mute)'}">${p.np}</span>${(
-       p.tr || []
-     )
-       .filter(t => t.found)
-       .map(
-         t =>
-           `<span class="tb${TRAITS[t.id].flaw ? ' fl' : ''}" title="${TRAITS[t.id].n}">${TRAITS[t.id].flaw ? '⚠' : '★'}</span>`
-       )
-       .join(
-         ''
-       )}</td><td>${p.age}</td><td><b>${ovr(p, r || p.pos)}</b></td><td>${p.pac}</td><td>${p.sho}</td><td>${p.pas}</td><td>${p.tac}</td><td>${p.drb}</td><td>${p.str}</td><td>${p.sta}</td><td>${p.gk}</td><td><span class="fit"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span> ${Math.round(p.fit)}</td><td>${p.goals}</td></tr>`;
+    sl = FORM[T.tactic.form],
+    ring = i => (i < 11 ? ['bad', 'near', 'ok'][npFit(T.squad[i].np, sl[i]) * 2] : ''),
+    dots = T.squad
+      .slice(0, 11)
+      .map((p, i) => {
+        const top = clamp(100 - sl[i][0] * 1.25 * 100, 7, 90),
+          left = clamp(sl[i][1] * 100, 9, 91);
+        return `<button class="dot ${ring(i)}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${sl[i][2]}"><b>${p.num}</b><span>${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span></button>`;
+      })
+      .join(''),
+    bench = T.squad
+      .slice(11)
+      .map(
+        (p, j) =>
+          `<button class="btile${sel === j + 11 ? ' sel' : ''}" data-i="${j + 11}"><span class="np">${p.np}</span><b>${esc(p.name)}</b><small>${best(p)}${p.inj > 0 ? ' · 🩹' : ''}</small></button>`
+      )
+      .join(''),
+    hint =
+      sel === null
+        ? 'Tap a player, on the pitch or the bench, then another to swap them.'
+        : `<b>${esc(T.squad[sel].name)}</b> picked: tap another player to swap, or tap him again to cancel.`;
+  const list = T.squad
+    .map((p, i) => ({ p, i }))
+    .filter(
+      ({ p }) =>
+        sqF === 'all' ||
+        (sqF === 'GK'
+          ? p.np === 'GK'
+          : sqF === 'DF'
+            ? ['CB', 'FB'].includes(p.np)
+            : sqF === 'MF'
+              ? ['DM', 'CM', 'W'].includes(p.np)
+              : p.np === 'ST')
+    )
+    .sort((a, b) =>
+      sqS === 'ovr'
+        ? best(b.p) - best(a.p)
+        : sqS === 'age'
+          ? a.p.age - b.p.age
+          : sqS === 'fit'
+            ? a.p.fit - b.p.fit
+            : a.i - b.i
+    );
+  return `<div class="phead"><h3>Line-up · ${T.tactic.form}</h3><button id="auto">Auto-pick best XI</button></div>
+ <div class="sqtop"><div class="lpitch"><i class="box b1"></i><i class="box b2"></i><i class="half"></i>${dots}</div>
+ <div class="bwrap"><p class="note hintl">${hint}</p><h3 class="sm">Bench</h3><div class="bench">${bench}</div>
+ <p class="note">Ring colour: white in his natural position, amber near it, red out of position.</p></div></div>
+ <div class="phead" style="margin-top:16px"><h3>Squad · ${T.squad.length}</h3><span class="sp"></span>
+ <div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-sqf="${f}" aria-pressed="${sqF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
+ <select id="sqS" aria-label="Sort by">${[
+   ['ovr', 'Best first'],
+   ['num', 'Line-up order'],
+   ['age', 'Youngest first'],
+   ['fit', 'Most tired first']
+ ]
+   .map(([k, n]) => `<option value="${k}"${sqS === k ? ' selected' : ''}>${n}</option>`)
+   .join('')}</select></div>
+ <div class="pcards">${list
+   .map(({ p, i }) => {
+     const nf = i < 11 ? npFit(p.np, sl[i]) : 1,
+       tags = [
+         i < 11 ? `<span class="tg">${sl[i][2]}</span>` : '<span class="tg mute">bench</span>',
+         nf === 0 ? '<span class="tg bad">off position</span>' : '',
+         p.inj > 0 ? `<span class="tg bad">injured ${p.inj}d</span>` : '',
+         p.con <= 1 && p.renew !== 'yes' ? '<span class="tg warn">contract ends</span>' : '',
+         ...(p.tr || [])
+           .filter(t => t.found)
+           .map(
+             t =>
+               `<span class="tg ${TRAITS[t.id].flaw ? 'warn' : 'star'}">${TRAITS[t.id].flaw ? '⚠' : '★'} ${TRAITS[t.id].n}</span>`
+           )
+       ].join('');
+     return `<button class="pc" data-card="${i}"><span class="ov"><b>${best(p)}</b><small>${p.np}</small></span><span class="pcm"><span class="pcn"><b>${pName(p)}</b> <small>#${p.num} · ${p.age}</small></span><span class="ks">${KEY_STATS[p.np].map(k => `<span>${AB[k]} <b>${p[k]}</b></span>`).join('')}</span><span class="tgs">${tags}</span><span class="fit" title="Fitness ${Math.round(p.fit)}"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span></span></button>`;
    })
-   .join('')}
- </tbody></table></div>`;
+   .join('')}</div>`;
 }
+/* how strongly a drill trains a stat */
+const plus = w => (w >= 1 ? '+++' : w >= 0.5 ? '++' : '+');
 function renderTrain() {
   const T = US(),
     plan = trainPlan(T),
-    pfSel = (x, i) => {
-      const gk = x && T.squad.some(p => p.id === x.id && p.pos === 'GK');
-      const pl = `<select data-pfp="${i}" aria-label="Personal focus player ${i + 1}"><option value="">Nobody</option>${T.squad
-        .map(
-          p =>
-            `<option value="${p.id}"${x && x.id === p.id ? ' selected' : ''}>${esc(p.first[0])}. ${esc(p.name)} · ${p.np} · age ${p.age}</option>`
-        )
-        .join('')}</select>`;
-      const st = `<select data-pfk="${i}" aria-label="Personal focus stat ${i + 1}">${(gk
-        ? ['gk', ...PF_STATS]
-        : PF_STATS
-      )
-        .map(k => `<option value="${k}"${x && x.k === k ? ' selected' : ''}>${SN[k]}</option>`)
-        .join('')}</select>`;
-      return `<div class="pfrow">${pl}${st}</div>`;
-    };
-  return `<p class="note">Monday and Wednesday are training days: set the plan here, then train or rest from the week panel. How fast a player grows depends on his age, his professionalism and a hidden potential per stat, which shows itself the more he trains it.</p>
- <h3 style="margin-top:0">Squad focus</h3><div class="grid">${FOCI.map(
+    fo = FOCI.find(f => f.id === plan.focus),
+    ks = Object.keys(fo.st).sort((a, b) => fo.st[b] - fo.st[a]),
+    pf = id => plan.pf.find(x => x.id === id);
+  /* best learners: the highest grades he has shown in this drill's stats */
+  const score = (p, k) => {
+    const s = (p.seen && p.seen[k]) || 0;
+    return s >= hintAt(p, k) ? GR[p.pot[k]] : 0;
+  };
+  const learners = ks.length
+    ? T.squad
+        .flatMap(p => ks.map(k => ({ p, k, g: score(p, k) })))
+        .filter(x => x.g >= 1.35)
+        .sort((a, b) => b.g - a.g)
+        .slice(0, 4)
+    : [];
+  return `<div class="phead"><h3>Squad drill</h3><span class="note" style="margin:0">Mon and Wed are training days</span></div>
+ <div class="drills">${FOCI.map(
    f =>
-     `<button class="opt" data-fo="${f.id}" aria-pressed="${plan.focus === f.id}"><b>${f.n}</b><span>${f.txt}</span><span>${
-       Object.keys(f.st)
-         .map(k => SN[k])
-         .join(' · ') || 'Familiarity'
+     `<button class="drill" data-fo="${f.id}" aria-pressed="${plan.focus === f.id}"><b>${f.n}</b><span>${
+       Object.entries(f.st)
+         .sort((a, b) => b[1] - a[1])
+         .map(([k, w]) => `${Cap(SN[k])} <em>${plus(w)}</em>`)
+         .join('<br>') || 'Style familiarity <em>+++</em>'
      }</span></button>`
  ).join('')}</div>
  ${
    plan.focus === 'tac'
-     ? `<h3>Which style</h3><div class="seg">${Object.entries(STYLES)
+     ? `<div class="segs wide">${Object.entries(STYLES)
          .map(
            ([k, st]) =>
-             `<button class="opt" style="flex:1;min-width:110px" data-sty="${k}" aria-pressed="${plan.style === k}"><b>${st.name}</b><span>Familiarity ${Math.round(T.fam[k])}</span></button>`
+             `<button data-sty="${k}" aria-pressed="${plan.style === k}">${st.name} <small>${Math.round(T.fam[k])}</small></button>`
          )
          .join('')}</div>`
      : ''
  }
- <h3>Intensity</h3><div class="seg">${INTENS.map(
+ <div class="segs wide">${INTENS.map(
    ([k, n, mul, cost]) =>
-     `<button class="opt" style="flex:1;min-width:110px" data-int="${k}" aria-pressed="${plan.int === k}"><b>${n}</b><span>${mul}× growth · −${cost} fitness${k === 'hard' ? ' · injury risk' : ''}</span></button>`
+     `<button data-int="${k}" aria-pressed="${plan.int === k}">${n} <small>${mul}× · −${cost} fit${k === 'hard' ? ' · risk' : ''}</small></button>`
  ).join('')}</div>
- <h3>Personal focus</h3><p class="note" style="margin-top:0">Up to three players get extra work on one stat, on top of the squad session. A little more tiring for them.</p>
- ${[0, 1, 2].map(i => pfSel(plan.pf[i], i)).join('')}
- <h3>Style familiarity</h3>${Object.entries(STYLES)
+ ${learners.length ? `<div class="res">⭐ Best learners here: ${learners.map(x => `<b>${esc(x.p.name)}</b> ${SN[x.k].toLowerCase()} ${potBadge(x.p, x.k)}`).join(' · ')}</div>` : ''}
+ <div class="phead" style="margin-top:12px"><h3 class="sm">Players</h3><span class="note" style="margin:0">Extra work: ${plan.pf.length} of 3 used</span></div>
+ <div class="trows">${T.squad
+   .map(p => {
+     const x = pf(p.id);
+     return `<div class="trow"><span class="tn"><span class="np">${p.np}</span><b>${pName(p)}</b><small>${p.age}${p.inj > 0 ? ' · 🩹' : ''}</small></span>${(ks.length
+       ? ks
+       : []
+     )
+       .slice(0, 2)
+       .map(k => `<span class="ts"><small>${AB[k]}</small><b>${p[k]}</b>${potBadge(p, k)}</span>`)
+       .join(
+         ''
+       )}<button class="xbtn${x ? ' on' : ''}" data-pf="${p.id}" ${!x && plan.pf.length >= 3 ? 'disabled' : ''}>${x ? `+ ${Cap(SN[x.k])}` : '+ Extra'}</button></div>`;
+   })
+   .join('')}</div>
+ <p class="note">How fast a player grows depends on his age, his professionalism and a hidden potential per stat. Badges: ? not seen yet, ↓ – ↑ ↑↑ early signs, a letter (D to SSS) once known.</p>`;
+}
+/* the extra-work sheet for one player: every stat with its value and growth badge */
+function pfSheet(id) {
+  const T = US(),
+    p = T.squad.find(q => q.id === id),
+    plan = trainPlan(T),
+    x = plan.pf.find(q => q.id === id);
+  if (!p) return;
+  const ks = p.pos === 'GK' ? ['gk', ...PF_STATS] : PF_STATS;
+  openModal(`<div class="phead"><h2>${pName(p)}</h2><button id="cardX" aria-label="Close">✕</button></div>
+ <p class="note">${NP_NAME[p.np]} · age ${p.age} · extra work on one stat, on top of the squad drill. A little more tiring for him. ${plan.pf.length - (x ? 1 : 0)} of 3 other slots in use.</p>
+ <div class="pfl">${ks
    .map(
-     ([k, st]) =>
-       `<div class="rowl" style="margin-top:8px"><span>${st.name}</span><span>${Math.round(T.fam[k])}</span></div><div class="bar"><i style="width:${T.fam[k]}%"></i></div>`
+     k =>
+       `<button data-pfset="${k}" data-pid="${id}" aria-pressed="${!!x && x.k === k}"><span>${Cap(SN[k])}</span><span class="bar"><i style="width:${p[k]}%"></i></span><b>${p[k]}</b>${potBadge(p, k)}</button>`
    )
-   .join('')}`;
+   .join('')}</div>
+ <button data-pfset="" data-pid="${id}"${x ? '' : ' disabled'}>No extra work</button>`);
 }
 function miniForm(f, on) {
   return `<svg class="mini" viewBox="0 0 105 50" preserveAspectRatio="none"><rect x="1" y="1" width="103" height="48" fill="none" stroke="rgba(255,255,255,.6)"/><line x1="52.5" y1="1" x2="52.5" y2="49" stroke="rgba(255,255,255,.6)"/>${FORM[f].map(([x, y]) => `<circle cx="${x * 1.3 * 105}" cy="${y * 44 + 3}" r="3.2" fill="${on ? '#f2a93b' : '#fff'}" stroke="#1d2a44"/>`).join('')}</svg>`;
@@ -2317,20 +3149,20 @@ function tacticsHTML(lockForm) {
   return `${
     lockForm
       ? ''
-      : `<h3 style="margin-top:0">Formation</h3><div class="grid">${Object.keys(FORM)
+      : `<h3 style="margin-top:0">Formation</h3><div class="forms">${Object.keys(FORM)
           .map(
             f =>
               `<button class="opt" data-f="${f}" aria-pressed="${T.tactic.form === f}"><b>${f}</b>${miniForm(f, T.tactic.form === f)}</button>`
           )
           .join('')}</div>`
   }
- <h3>Playing style</h3><div class="grid">${Object.entries(STYLES)
+ <h3>Playing style</h3><div class="stys">${Object.entries(STYLES)
    .map(
      ([k, s]) =>
        `<button class="opt" data-s="${k}" aria-pressed="${T.tactic.style === k}"><b>${s.name}</b><span>${s.desc}</span><span>Familiarity ${Math.round(T.fam[k])}</span><div class="bar"><i style="width:${T.fam[k]}%"></i></div></button>`
    )
    .join('')}</div>
- <h3>Mentality</h3><div class="seg">${MENT.map((m, i) => `<button class="opt" style="flex:1;min-width:110px" data-m="${i}" aria-pressed="${T.tactic.ment === i}"><b>${m}</b></button>`).join('')}</div>
+ <h3>Mentality</h3><div class="segs wide">${MENT.map((m, i) => `<button data-m="${i}" aria-pressed="${T.tactic.ment === i}">${m}</button>`).join('')}</div>
  ${setPiecesHTML()}`;
 }
 /* who takes the dead balls. Unset, or not on the pitch: the best man available picks it up */
@@ -2363,8 +3195,8 @@ function setPiecesHTML() {
         )
         .join('')}</select>`;
   return `<h3>Set pieces</h3><div class="spk">${SP_ROLES.map(([k, n]) => `<label><span>${n}</span>${sel(k)}</label>`).join('')}</div>
- <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="seg">${FK_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:110px" data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>
- <div class="rowl" style="margin-top:10px"><span>Corner routine</span></div><div class="seg">${CRN_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:100px" data-crn="${k}" aria-pressed="${(sp.crn || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>`;
+ <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="segs wide">${FK_MODES.map(([k, n]) => `<button data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}">${n}</button>`).join('')}</div>
+ <div class="rowl" style="margin-top:10px"><span>Corner routine</span></div><div class="segs wide">${CRN_MODES.map(([k, n]) => `<button data-crn="${k}" aria-pressed="${(sp.crn || 'auto') === k}">${n}</button>`).join('')}</div>`;
 }
 function renderLeague() {
   const rows = table();
@@ -2385,7 +3217,10 @@ const resultsList = res =>
         `<div class="rowl" style="color:var(--ink);${h === 0 || a === 0 ? 'font-weight:800' : ''}"><span style="flex:1">${esc(G.teams[h].name)}</span><span>${gh} – ${ga}</span><span style="flex:1;text-align:right">${esc(G.teams[a].name)}</span></div>`
     )
     .join('');
+const wide = () => typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
 function renderPanel() {
+  if (tab === 'today' && wide()) tab = 'squad';
+  $('#hub').dataset.tab = tab;
   document
     .querySelectorAll('#tabs button')
     .forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
@@ -2398,9 +3233,16 @@ function renderPanel() {
           ? tacticsHTML(false)
           : tab === 'club'
             ? renderClub()
-            : tab === 'mkt'
-              ? renderTransfers()
-              : renderLeague();
+            : '';
+  renderAttn();
+}
+function goTo(t) {
+  const [a, b] = t.split(':');
+  tab = a;
+  if (b) clubSub = b;
+  sel = null;
+  renderPanel();
+  if (!wide() || a !== 'today') window.scrollTo({ top: 0 });
 }
 function renderHub() {
   clubInit();
@@ -2437,20 +3279,6 @@ function tacticClick(e) {
 }
 /* set-piece taker dropdowns */
 document.addEventListener('change', e => {
-  /* personal focus: player and stat per row */
-  const pf = e.target.closest && e.target.closest('select[data-pfp],select[data-pfk]');
-  if (pf) {
-    const plan = trainPlan(US()),
-      rows = [0, 1, 2].map(i => plan.pf[i] || null),
-      i = +(pf.dataset.pfp ?? pf.dataset.pfk);
-    if (pf.dataset.pfp != null)
-      rows[i] = pf.value ? { id: pf.value, k: (rows[i] && rows[i].k) || 'sho' } : null;
-    else if (rows[i]) rows[i].k = pf.value;
-    plan.pf = rows.filter(Boolean);
-    save();
-    renderHub();
-    return;
-  }
   const s = e.target.closest && e.target.closest('select[data-sp]');
   if (!s) return;
   const T = US();
@@ -2460,21 +3288,42 @@ document.addEventListener('change', e => {
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  tab = b.dataset.t;
-  sel = null;
-  renderPanel();
+  goTo(b.dataset.t);
 });
+$('#attn').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if (b) goTo(b.dataset.go);
+});
+if (typeof addEventListener === 'function')
+  addEventListener('resize', () => {
+    if (tab === 'today' && wide()) renderPanel();
+  });
 $('#panel').addEventListener('click', e => {
   const T = US();
-  if (tab === 'club' && clubClick(e)) return;
-  if (tab === 'mkt' && transfersClick(e)) return;
+  if (tab === 'club') {
+    const cs = e.target.closest('[data-cs]');
+    if (cs) {
+      clubSub = cs.dataset.cs;
+      renderPanel();
+      return;
+    }
+    if (clubSub === 'mkt' && transfersClick(e)) return;
+    clubClick(e);
+    return;
+  }
   if (tab === 'squad') {
+    const f = e.target.closest('[data-sqf]');
+    if (f) {
+      sqF = f.dataset.sqf;
+      renderPanel();
+      return;
+    }
     const ib = e.target.closest('[data-card]');
     if (ib) {
       openCard(T.squad[+ib.dataset.card]);
       return;
     }
-    const tr = e.target.closest('tr.pick');
+    const tr = e.target.closest('[data-i]');
     if (e.target.closest('#auto')) {
       autoPick(T);
       sel = null;
@@ -2500,6 +3349,10 @@ $('#panel').addEventListener('click', e => {
     const b = e.target.closest('button'),
       plan = trainPlan(US());
     if (!b) return;
+    if (b.dataset.pf) {
+      pfSheet(b.dataset.pf);
+      return;
+    }
     if (b.dataset.fo) plan.focus = b.dataset.fo;
     else if (b.dataset.int) plan.int = b.dataset.int;
     else if (b.dataset.sty) plan.style = b.dataset.sty;
@@ -2513,8 +3366,24 @@ $('#panel').addEventListener('click', e => {
     renderHub();
   }
 });
-$('#panel').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.matches('tr.pick')) e.target.click();
+$('#panel').addEventListener('change', e => {
+  if (e.target.id === 'sqS') {
+    sqS = e.target.value;
+    renderPanel();
+  }
+});
+/* the extra-work sheet */
+$('#mcard').addEventListener('click', e => {
+  const b = e.target.closest('[data-pfset]');
+  if (!b) return;
+  const plan = trainPlan(US()),
+    id = b.dataset.pid,
+    k = b.dataset.pfset;
+  plan.pf = plan.pf.filter(x => x.id !== id);
+  if (k && plan.pf.length < 3) plan.pf.push({ id, k });
+  save();
+  closeModal();
+  renderHub();
 });
 $('#next').addEventListener('click', e => {
   if (G.youth && !G.youth.done && youthClick(e)) return;
@@ -7026,8 +7895,13 @@ $('#mcard').addEventListener('click', e => {
     localStorage.removeItem(KEY);
     G = newGame();
     save();
-    tab = 'squad';
+    tab = 'today';
     renderHub();
+    return;
+  }
+  if (e.target.closest('#nsRev')) {
+    closeModal();
+    goTo('club:con');
     return;
   }
   if (e.target.closest('#rsNo')) {
@@ -7044,8 +7918,9 @@ function seasonEnd() {
     r = US().row;
   if (!G.history.find(h => h.s === G.season)) G.history.push({ s: G.season, pos, pts: r.pts });
   save();
+  const leaving = US().squad.filter(p => p.con <= 1 && p.renew !== 'yes');
   openModal(`<div class="big">${pos === 1 ? '🏆' : pos + (['th', 'st', 'nd', 'rd'][pos] || 'th')}</div><h2 style="text-align:center">${pos === 1 ? 'Champions!' : pos <= 3 ? 'A fine season' : 'Season over'}</h2>
- <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p>${clubSeasonEnd(pos)}<button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
+ <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p>${clubSeasonEnd(pos)}${leaving.length ? `<div class="res bad">📝 Contracts not renewed: <b>${leaving.map(p => esc(p.name)).join(', ')}</b> will leave when the new season starts.</div><button id="nsRev">Review contracts first</button>` : ''}<button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
 }
 function newSeason() {
   G.season++;
@@ -7434,6 +8309,12 @@ function book(txt, amt) {
   C.cash += amt;
   C.log.unshift({ s: G.season, wk: G.pre > 0 ? `Pre ${PRE_WEEKS - G.pre + 1}` : `Wk ${G.week}`, txt, amt });
   C.log.length = Math.min(C.log.length, 14);
+  /* one cash snapshot per week, for the trend on the Club page */
+  const h = (C.hist = C.hist || []),
+    k = G.season + C.log[0].wk;
+  if (h.length && h[h.length - 1].k === k) h[h.length - 1].c = C.cash;
+  else h.push({ k, c: C.cash });
+  if (h.length > 12) h.shift();
 }
 /* after a league match: the gate if at home, the wage bill every week, and the fans' mood */
 function clubWeek(home, us, them, opp) {
@@ -7577,47 +8458,152 @@ function preOver(played) {
 }
 
 /* ----- the Club tab ----- */
-function renderClub() {
+/* ---------- Today: what needs your attention ---------- */
+/* weekly cash snapshots, kept by book() */
+function cashTrend() {
+  const h = (G.club && G.club.hist) || [],
+    d = h
+      .slice(-5)
+      .map((x, i, a) => (i ? x.c - a[i - 1].c : null))
+      .filter(x => x != null),
+    perWk = d.length ? d.reduce((a, b) => a + b, 0) / d.length : 0;
+  return { pts: h.map(x => x.c), perWk };
+}
+function attention() {
+  const T = US(),
+    C = G.club,
+    out = [];
+  if (!C) return out;
+  const { perWk } = cashTrend();
+  if (C.cash < 0) out.push(['bad', '💸', 'In the red: transfers and building are frozen', 'club:money']);
+  else if (perWk < 0 && C.cash / -perWk < 10)
+    out.push([
+      'warn',
+      '💸',
+      `Cash runs out in about ${Math.max(1, Math.round(C.cash / -perWk))} weeks at this rate`,
+      'club:money'
+    ]);
+  const ending = T.squad.filter(p => p.con <= 1 && !p.renew);
+  if (ending.length && (G.week >= 8 || G.week >= WEEKS))
+    out.push([
+      'warn',
+      '📝',
+      `${ending.length} contract${ending.length > 1 ? 's end' : ' ends'} this season: ${ending
+        .slice(0, 3)
+        .map(p => esc(p.name))
+        .join(', ')}${ending.length > 3 ? '…' : ''}`,
+      'club:contracts'
+    ]);
+  const inj = T.squad.filter(p => p.inj > 0);
+  if (inj.length)
+    out.push(['bad', '🩹', `Injured: ${inj.map(p => `${esc(p.name)} (${p.inj}d)`).join(', ')}`, 'squad']);
+  const bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length;
+  if (bids) out.push(['ok', '📨', `${bids} bid${bids > 1 ? 's' : ''} for your players`, 'club:mkt']);
+  else if (winOpen()) out.push(['ok', '🔁', 'The transfer window is open', 'club:mkt']);
+  if (G.youth && !G.youth.done && G.pre > 0) out.push(['ok', '🌱', 'Youth day: meet the academy', 'today']);
+  const tired = T.squad.slice(0, 11).filter(p => p.fit < 60).length;
+  if (tired >= 3) out.push(['warn', '😮‍💨', `${tired} of your XI are below 60 fitness`, 'squad']);
+  return out;
+}
+function renderAttn() {
+  const a = attention();
+  $('#attn').innerHTML = a.length
+    ? `<h3 class="sm">Needs attention</h3>${a.map(([c, ic, t, go]) => `<button class="att ${c}" data-go="${go}"><i>${ic}</i><span>${t}</span><em>›</em></button>`).join('')}`
+    : '';
+}
+/* ---------- Club: sub-sections ---------- */
+let clubSub = 'over';
+const CLUB_SUBS = [
+  ['over', 'Overview'],
+  ['mkt', 'Transfers'],
+  ['league', 'League'],
+  ['fac', 'Facilities'],
+  ['con', 'Contracts'],
+  ['money', 'Money']
+];
+function spark(pts) {
+  if (pts.length < 2) return '';
+  const lo = Math.min(...pts, 0),
+    hi = Math.max(...pts, 1),
+    X = i => (i / (pts.length - 1)) * 200,
+    Y = v => 36 - ((v - lo) / (hi - lo || 1)) * 32;
+  return `<svg class="spark" viewBox="0 0 200 40" preserveAspectRatio="none"><line x1="0" x2="200" y1="${Y(0)}" y2="${Y(0)}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${pts.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}"/></svg>`;
+}
+function renderClubTabs() {
+  const T = US(),
+    bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length,
+    ending = T.squad.filter(p => p.con <= 1 && !p.renew).length,
+    badge = { mkt: bids || (winOpen() ? '•' : 0), con: G.week >= 8 ? ending : 0 };
+  return `<div class="subtabs">${CLUB_SUBS.map(([k, n]) => `<button data-cs="${k}" aria-pressed="${clubSub === k}">${n}${badge[k] ? `<sup>${badge[k]}</sup>` : ''}</button>`).join('')}</div>`;
+}
+function clubOverview() {
   const C = G.club,
     T = US(),
     w = wages(T),
-    last = T.squad.filter(p => p.con <= 1 || p.renew === 'yes').sort((a, b) => best(b) - best(a));
-  return `<div class="clubg">
- <div class="kpi"><span>Cash</span><b>${money(C.cash)}</b></div>
- <div class="kpi"><span>Wages / week</span><b>${money(w)}</b><small>limit ${money(C.wageCap)}${w > C.wageCap ? ' · <span style="color:#e2574c">over!</span>' : ''}</small></div>
- <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>${winOpen() ? 'window open: see Transfers' : 'window closed'}</small></div>
- <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · ${C.att ? `last gate ${C.att.toLocaleString('en-GB')} of ${capNow().toLocaleString('en-GB')}` : `stadium ${capNow().toLocaleString('en-GB')}`}</small></div>
- </div>
+    { pts, perWk } = cashTrend(),
+    runway = perWk < 0 && C.cash > 0 ? Math.round(C.cash / -perWk) : null,
+    pos = table().findIndex(x => x.i === 0) + 1,
+    b = C.build && FAC.find(f => f.k === C.build.k),
+    ending = T.squad.filter(p => p.con <= 1 && !p.renew);
+  return `${C.cash < 0 ? `<div class="res bad">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
  ${C.left && C.left.length && G.pre > 0 ? `<div class="res">👋 Left when their contracts ran out: ${C.left.map(esc).join(', ')}.</div>` : ''}
-${C.cash < 0 ? `<div class="res" style="background:#fde2df">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
- <h3>The board</h3><p class="note">Target this season: finish <b>${ord(C.target)}</b> or better. ${C.verdict ? esc(C.verdict) : ''}</p>
- ${facHTML()}
- <h3>Contracts</h3>${
-   last.length
-     ? `<p class="note">These players are in the last season of their contract. Agree a new deal or they leave when the season ends.</p>${last
-         .map(p => {
-           const a = askWage(p);
-           return `<div class="ctr"><span><b>${esc(p.first[0])}. ${esc(p.name)}</b> ${p.np} · age ${p.age} · Ovr ${best(p)} · now ${money(p.wage)}/wk${p.trial ? ' · trialist' : ''}</span>${
-             p.renew === 'yes'
-               ? `<span class="ok">✓ Signed, ${money(p.wage)}/wk</span>`
-               : p.renew === 'no'
-                 ? `<span class="no">Leaving <button class="lnk" data-ren="${p.id}" data-y="0">undo</button></span>`
-                 : `<span><button class="opt" data-ren="${p.id}" data-y="2">2 yrs · ${money(a)}/wk</button><button class="opt" data-ren="${p.id}" data-y="3">3 yrs · ${money(Math.round(a * 1.1))}/wk</button><button class="opt" data-ren="${p.id}" data-y="-1">Let go</button></span>`
-           }</div>`;
-         })
-         .join('')}`
-     : '<p class="note">Nobody is in the last season of his contract.</p>'
- }
- <h3>Squad wages</h3><div class="scroll"><table><thead><tr><th>Player</th><th>Ovr</th><th>Age</th><th>Wage</th><th>Contract</th><th>Value</th></tr></thead><tbody>${[
-   ...T.squad
- ]
+ <div class="cashc"><div><span class="lbl">Cash</span><b class="px">${money(C.cash)}</b>
+ <small>${pts.length > 1 ? `${perWk >= 0 ? '+' : ''}${money(Math.round(perWk))} a week lately${runway != null ? ` · <span class="${runway < 6 ? 'neg' : ''}">in the red in about ${runway} weeks at this rate</span>` : ''}` : 'The trend shows after a few weeks.'}</small></div>${spark(pts)}</div>
+ <div class="clubg">
+ <div class="kpi"><span>Wages / week</span><b>${money(w)}</b><div class="bar"><i style="width:${clamp((w / C.wageCap) * 100, 0, 100)}%;${w > C.wageCap ? 'background:var(--bad)' : ''}"></i></div><small>limit ${money(C.wageCap)}${w > C.wageCap ? ' · over!' : ''}</small></div>
+ <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>${winOpen() ? 'window open' : 'window closed'}</small></div>
+ <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · stadium ${capNow().toLocaleString('en-GB')}</small></div>
+ <div class="kpi"><span>The board</span><b>${pos && US().row.p ? ord(pos) : '–'} <small>target ${ord(C.target)}</small></b><small>${C.verdict ? esc(C.verdict) : !US().row.p ? 'No matches yet.' : pos <= C.target ? 'On track.' : 'Below target so far.'}</small></div>
+ </div>
+ ${b ? `<button class="att warn" data-cs="fac"><i>🏗️</i><span>Building ${b.n} level ${fl(b.k) + 1}: ${C.build.left} week${C.build.left > 1 ? 's' : ''} left. ${b.bd}</span><em>›</em></button>` : ''}
+ ${ending.length ? `<button class="att warn" data-cs="con"><i>📝</i><span>Last season of contract: ${ending.map(p => esc(p.name)).join(', ')}. Renew them or they leave at season end.</span><em>›</em></button>` : ''}`;
+}
+function clubContracts() {
+  const T = US(),
+    last = T.squad.filter(p => p.con <= 1 || p.renew === 'yes').sort((a, b) => best(b) - best(a));
+  return `${
+    last.length
+      ? `<p class="note">These players are in the last season of their contract. Agree a new deal or they leave when the season ends.</p>${last
+          .map(p => {
+            const a = askWage(p);
+            return `<div class="ctr"><span><b>${pName(p)}</b> ${p.np} · age ${p.age} · Ovr ${best(p)} · now ${money(p.wage)}/wk${p.trial ? ' · trialist' : ''}</span>${
+              p.renew === 'yes'
+                ? `<span class="ok">✓ Signed, ${money(p.wage)}/wk</span>`
+                : p.renew === 'no'
+                  ? `<span class="no">Leaving <button class="lnk" data-ren="${p.id}" data-y="0">undo</button></span>`
+                  : `<span class="cbtn"><button class="opt" data-ren="${p.id}" data-y="2">2 yrs · ${money(a)}/wk</button><button class="opt" data-ren="${p.id}" data-y="3">3 yrs · ${money(Math.round(a * 1.1))}/wk</button><button class="opt" data-ren="${p.id}" data-y="-1">Let go</button></span>`
+            }</div>`;
+          })
+          .join('')}`
+      : '<p class="note">Nobody is in the last season of his contract.</p>'
+  }
+ <h3>Squad wages</h3><div class="wl">${[...T.squad]
    .sort((a, b) => b.wage - a.wage)
    .map(
      p =>
-       `<tr><td>${esc(p.first[0])}. ${esc(p.name)}</td><td>${best(p)}</td><td>${p.age}</td><td>${money(p.wage)}</td><td>${p.con} season${p.con === 1 ? '' : 's'}</td><td>${money(value(p))}</td></tr>`
+       `<div class="rowl"><span><b style="color:var(--ink)">${pName(p)}</b> · ${best(p)} · age ${p.age}</span><span>${money(p.wage)}/wk · ${p.con} season${p.con === 1 ? '' : 's'} · value ${money(value(p))}</span></div>`
    )
-   .join('')}</tbody></table></div>
- <h3>Money in and out</h3>${C.log.length ? C.log.map(l => `<div class="rowl"><span>${l.wk} · ${esc(l.txt)}</span><span style="color:${l.amt < 0 ? '#e2574c' : '#2fb35a'}">${l.amt < 0 ? '' : '+'}${money(l.amt)}</span></div>`).join('') : '<p class="note">Nothing yet.</p>'}`;
+   .join('')}</div>`;
+}
+function clubMoney() {
+  const C = G.club;
+  return `<h3 class="sm">Money in and out</h3>${C.log.length ? C.log.map(l => `<div class="rowl"><span>${l.wk} · ${esc(l.txt)}</span><span style="color:${l.amt < 0 ? 'var(--bad)' : 'var(--good)'}">${l.amt < 0 ? '' : '+'}${money(l.amt)}</span></div>`).join('') : '<p class="note">Nothing yet.</p>'}`;
+}
+function renderClub() {
+  clubInit();
+  const body =
+    clubSub === 'mkt'
+      ? renderTransfers()
+      : clubSub === 'league'
+        ? renderLeague()
+        : clubSub === 'fac'
+          ? facHTML()
+          : clubSub === 'con'
+            ? clubContracts()
+            : clubSub === 'money'
+              ? clubMoney()
+              : clubOverview();
+  return renderClubTabs() + body;
 }
 function clubClick(e) {
   const bb = e.target.closest('[data-bld]');

@@ -7,7 +7,8 @@
     "format": "prettier --write src",
     "check": "node build.mjs && node tools/sim/check.mjs",
     "lab": "node tools/match-lab/lab.mjs",
-    "browser-check": "node tools/sim/browser-check.cjs"
+    "browser-check": "node tools/sim/browser-check.cjs",
+    "ui": "node build.mjs && node tools/ui/smoke.cjs"
   },
   "devDependencies": { "prettier": "^3.3.0" }
 }

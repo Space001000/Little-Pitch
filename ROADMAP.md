@@ -75,13 +75,18 @@ A middle ground: about five numbers to watch, real trade-offs, no ticket prices 
 
 ## Next: after the audit (see AUDIT.md) 📋
 Order suggested by the audit, to settle after the owner's test season:
-1. Phone-first UI pass. Owner note: the special-training pickers are select boxes with only names, so it's
-   hard to tell who's who; show position, key stats and potential when picking.
-2. Money guardrails: renewals respect the wage limit and red cash, debt has a consequence, expiring-contract warning.
+1. ✅ Phone-first UI pass, from the mockups (https://claude.ai/artifact/3QJ2v1fRrtMfxJJK87gboL):
+   bottom tabs on phone (Today · Squad · Training · Tactics · Club), two columns on desktop; Today with
+   "needs attention" warnings (cash runway, contracts, injuries, bids); Squad as a pitch with tap-to-swap,
+   bench tiles and player cards; Training as drill cards (X+++ · Y+), growth badges per player and an
+   extra-work sheet; Club with sub-tabs (Overview with cash trend and forecast, Transfers, League,
+   Facilities, Contracts, Money); season-end card warns who leaves; compact match screen and bottom-sheet
+   modals on phone. Covered by `npm run ui`.
+2. Money guardrails: renewals respect the wage limit and red cash, debt has a consequence. (The expiring-contract warning is done.)
 3. A living league: AI clubs renew, release, buy and promote youth; players retire.
 4. Saves: version number with upgrades, export and import.
 5. First-time guidance: how to play, a better first screen.
-6. Management tests in the repo.
+6. Management tests in the repo. (A UI smoke test is in: `tools/ui/smoke.cjs`.)
 
 ## 4. Cup, divisions, the long climb 📋
 - A cup alongside the league (midweek ties).
@@ -89,6 +94,7 @@ Order suggested by the audit, to settle after the owner's test season:
 - Morale and form across matches, injuries, suspensions from cards.
 
 ## Smaller items 💭
+- 📋 Formation variants (engine work): 4-4-2 diamond, 4-3-3 with a holding midfielder, 4-2-3-1, 4-1-4-1, 3-4-3. Each needs slots, roles, pressing and runs in the engine; the Tactics screen already has room for a swipeable row.
 - ✅ Set pieces in the box: corner routine (near post, far post, short), box runs while a cross is in the air, aerial duels (height, strength, Aerial threat, keepers coming for it).
 - 💭 Still few corners (~1 a match): the ball rarely gets near the byline. About 30% of corners lead to a shot, which is realistic.
 - 💭 Built-up attacks: most goals come from mistakes punished within seconds. Revisit only if it still feels stale after playing.

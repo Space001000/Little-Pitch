@@ -6,6 +6,7 @@ An original football-manager-lite game (inspired by the feel of handheld pocket 
 - **Talk first.** When the owner describes a problem or an idea, discuss it and propose options. Only build once they say go ("do it", "go", "lets do X").
 - **Small steps.** One topic per round. Ask about real design choices; pick sensible defaults for the rest and say so.
 - After a change: build, run the checks below, publish the artifact, commit and push to `main`.
+- **Keep `tools/ui/smoke.cjs` in step with the UI.** Whenever a screen, id or `data-` attribute changes, update the smoke test in the same commit, and run `npm run ui` before shipping. Throwaway test scripts that click through the UI go stale the moment the layout changes; the one in the repo must not.
 - Report honestly: what was measured, what was only seen in screenshots, what wasn't checked.
 
 ## Plans
@@ -17,6 +18,7 @@ An original football-manager-lite game (inspired by the feel of handheld pocket 
 - `index.html`: **built output**, committed so the game is one file to open or publish. Never edit it by hand: edit `src/`, then `npm run build`.
 - `tools/sim/`: headless runner (`headless.mjs` runs the real source in Node with a stand-in DOM), `check.mjs` and `baseline.txt`, `browser-check.cjs`.
 - `tools/match-lab/`: match statistics over many seeded matches.
+- `tools/ui/smoke.cjs`: UI smoke test (screenshots in `tools/ui/out/`, not committed).
 
 ## Commands
 ```bash
@@ -26,6 +28,7 @@ npm run format       # prettier on src/
 npm run check        # build, then replay 30 seeded matches and compare with tools/sim/baseline.txt
 npm run lab          # 3 seasons (36 matches) with statistics; args: seasons, formation or -, first seed
 npm run browser-check  # same seeded matches in Chromium; must equal the Node baseline
+npm run ui           # UI smoke test, phone and desktop: every tab and Club section, a swap, a match; fails on page errors or overflow
 ```
 
 ## Determinism rules (the checks depend on them)
