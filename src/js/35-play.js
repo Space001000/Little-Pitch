@@ -335,7 +335,10 @@ function contests() {
   for (const m of cs) {
     m.kid = b.kid;
     const mine = b.last && b.last.ti === m.ti;
-    let p = mine ? 0.9 + m.p.pas / 1000 : 0.5 + m.p.tac / 250;
+    const pq = b.pq == null ? 0.6 : b.pq;
+    let p = mine
+      ? 0.86 + (0.08 * (m.p.pas + m.p.drb)) / 100 - Math.max(0, 0.65 - pq) * 0.55
+      : 0.5 + m.p.tac / 250;
     p -= Math.max(0, sp - 15) / 40 + (b.h > 0.5 && !m.gk ? 0.15 : 0);
     if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 16) p = 0.95;
     if (b.h > 0.9 && has(m.p, 'aerial')) p += 0.2;
@@ -344,7 +347,11 @@ function contests() {
         offside(m);
         return;
       }
-      if (!m.gk && sp > 6 && R() < (1 - (0.5 * m.p.pas + 0.5 * m.p.drb) / 100) * 0.22) {
+      if (
+        !m.gk &&
+        sp > 5 &&
+        R() < Math.pow(1 - (0.5 * m.p.pas + 0.5 * m.p.drb) / 100, 1.5) * 0.42 + Math.max(0, 0.6 - pq) * 0.35
+      ) {
         const a = Math.atan2(b.vy, b.vx) + rnd(-1, 1),
           v = rnd(3, 5);
         b.vx = Math.cos(a) * v;

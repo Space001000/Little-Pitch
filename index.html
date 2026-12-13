@@ -1102,7 +1102,8 @@ function mkPlayer(pos, lvl, used) {
     name = pick(LAST);
   } while (used.has(name) && n++ < 60);
   used.add(name);
-  const v = () => clamp(Math.round(lvl + rnd(-8, 8)), 12, 92);
+  /* wide spread: real strengths and real weaknesses */
+  const v = () => clamp(Math.round(lvl + (R() + R() + R() - 1.5) * 24), 12, 92);
   const p = {
     id: uid(),
     first: pick(FIRST),
@@ -1150,7 +1151,7 @@ function mkPlayer(pos, lvl, used) {
     W: { pac: 12, drb: 10, tac: -10, str: -8, sho: pos === 'FW' ? 6 : 0 },
     ST: { sho: 13, str: 4, pac: 2, tac: -14 }
   };
-  for (const [k, d] of Object.entries(PROF[p.np] || {})) b(k, d);
+  for (const [k, d] of Object.entries(PROF[p.np] || {})) b(k, Math.round(d * 1.4));
   /* age: young players start a little lower and have room to grow */
   p.age = Math.round(17 + R() * 8 + R() * 9);
   if (p.age <= 20) for (const k of ['sho', 'pas', 'tac', 'drb']) b(k, -5);
@@ -3097,12 +3098,12 @@ function move(m) {
     return;
   }
   let sMax =
-    (4 + (m.p.pac / 100) * 4.8) *
+    (3.6 + (m.p.pac / 100) * 6) *
     (1 + (m.cf || 0)) *
     (m.inj ? 0.72 : 1) *
     (has(m.p, 'speed') ? 1.07 : 1) *
     (0.72 + (0.28 * m.fit) / 100) *
-    (own ? (sparkOn(m, 'burst') ? 0.97 : 0.78) : 1) *
+    (own ? (sparkOn(m, 'burst') ? 0.97 : 0.64 + (0.24 * m.p.drb) / 100) : 1) *
     (sparkOn(m, 'burst') && !own ? 1.04 : 1) *
     (m.skill && !m.skill.done ? 0.15 : 1);
   if (m.spd === 2) sMax = m.gk ? 9 : 11;
@@ -3124,7 +3125,7 @@ function move(m) {
         wy += ((m.y - q.y) / e) * (2.5 - e) * 1.2;
       }
     }
-  const k = Math.min(1, DT * (m.spd === 2 ? 12 : 2.5 + 3 * m.p.aw + (3 * m.p.pac) / 100));
+  const k = Math.min(1, DT * (m.spd === 2 ? 12 : 2 + 2.5 * m.p.aw + (6 * m.p.pac) / 100));
   m.vx += (wx - m.vx) * k;
   m.vy += (wy - m.vy) * k;
   /* players stay on the pitch, except the one walking out to fetch the ball for a throw-in or corner */
@@ -3206,7 +3207,7 @@ function kick(m, tx, ty, recv, kind, va) {
   const sk = m.sparkKick ? 0.8 - (0.4 * m.p.pas) / 100 : 1;
   m.sparkKick = false;
   const err =
-    sk * (1 - m.p.pas / 100) * 0.2 +
+    sk * Math.pow(1 - m.p.pas / 100, 1.3) * 0.7 +
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.05 : kind === 'clear' ? 0.25 : 0) +
@@ -3216,10 +3217,12 @@ function kick(m, tx, ty, recv, kind, va) {
   m.setKick = false;
   const D = hyp(tx - b.x, ty - b.y),
     an = Math.atan2(ty - b.y, tx - b.x) + rnd(-err, err),
-    pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.2;
+    pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.35;
   tx = b.x + Math.cos(an) * D;
   ty = b.y + Math.sin(an) * D;
   b.cross = kind === 'cross';
+  /* pass quality: a poor passer's ball bobbles and skips, and is harder to control */
+  b.pq = kind === 'clear' ? 0.2 : m.p.pas / 100;
   b.cut = kind === 'cutback';
   if (b.cross) M.lastCross = { m, t: M.t };
   if (kind === 'cross' || kind === 'long' || kind === 'clear') {
@@ -3316,7 +3319,7 @@ function shoot(m) {
     sho = m.p.sho / 100;
   M.shots[ti]++;
   const spread =
-    ((1 - sho) * 2.6 +
+    ((1 - sho) * 3.8 +
       D * 0.075 +
       Math.max(0, D - 20) * 0.15 * (has(m.p, 'rocket') ? 0.35 : 1) +
       (press < 2 ? 0.9 : 0) * (1.3 - 0.6 * m.p.ps.cmp) +
@@ -3328,7 +3331,7 @@ function shoot(m) {
     (m.fk ? (has(m.p, 'dead') ? 1.05 : has(m.p, 'finesse') || has(m.p, 'rocket') ? 1.25 : 1.6) : 1) *
     (m.sparkKick ? 0.85 - (0.3 * m.p.sho) / 100 : 1) *
     /* a good finisher picks his spot better */
-    (1.08 - 0.25 * sho);
+    (1.2 - 0.5 * sho);
   const spk = m.sparkKick,
     wasFk = m.fk;
   m.sparkKick = false;
@@ -3759,7 +3762,8 @@ function decide(m) {
         noise()
     });
   }
-  const firm = 4 + (m.p.pas / 100) * 5;
+  /* good passers ping it in firmly, harder to cut out; poor ones play it soft */
+  const firm = 3 + (m.p.pas / 100) * 8;
   for (const t of M.ms) {
     if (t.ti !== ti || t === m || t.stun > 0) continue;
     const lead = (st === 'direct' ? 0.4 * f : 0) + 0.25,
@@ -4750,7 +4754,10 @@ function contests() {
   for (const m of cs) {
     m.kid = b.kid;
     const mine = b.last && b.last.ti === m.ti;
-    let p = mine ? 0.9 + m.p.pas / 1000 : 0.5 + m.p.tac / 250;
+    const pq = b.pq == null ? 0.6 : b.pq;
+    let p = mine
+      ? 0.86 + (0.08 * (m.p.pas + m.p.drb)) / 100 - Math.max(0, 0.65 - pq) * 0.55
+      : 0.5 + m.p.tac / 250;
     p -= Math.max(0, sp - 15) / 40 + (b.h > 0.5 && !m.gk ? 0.15 : 0);
     if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 16) p = 0.95;
     if (b.h > 0.9 && has(m.p, 'aerial')) p += 0.2;
@@ -4759,7 +4766,11 @@ function contests() {
         offside(m);
         return;
       }
-      if (!m.gk && sp > 6 && R() < (1 - (0.5 * m.p.pas + 0.5 * m.p.drb) / 100) * 0.22) {
+      if (
+        !m.gk &&
+        sp > 5 &&
+        R() < Math.pow(1 - (0.5 * m.p.pas + 0.5 * m.p.drb) / 100, 1.5) * 0.42 + Math.max(0, 0.6 - pq) * 0.35
+      ) {
         const a = Math.atan2(b.vy, b.vx) + rnd(-1, 1),
           v = rnd(3, 5);
         b.vx = Math.cos(a) * v;
@@ -4891,7 +4902,7 @@ function duel(m, own) {
   emit('tackle', { m, own, result: 'try' });
   const wall = has(p, 'wall') ? 0.12 : 0,
     tired = (own.fit < 45 ? 0.05 : 0) - (m.fit < 45 ? 0.05 : 0),
-    skill = (p.tac - q.drb) / 150 + (p.str - q.str) / 450 + 1.5 * ((m.cf || 0) - (own.cf || 0));
+    skill = (p.tac - q.drb) / 100 + (p.str - q.str) / 300 + 1.5 * ((m.cf || 0) - (own.cf || 0));
   /* shoulder to shoulder when running alongside each other */
   if (!m.gk && Math.abs(ang) < 0.45 && osp > 3.5 && msp > 3.5 && R() < 0.6) {
     const pw = clamp(0.38 + (p.str - q.str) / 120 + wall + tired, 0.1, 0.85);
@@ -5262,17 +5273,20 @@ function restartShape() {
     rs.taker.spd = hyp(rs.taker.x - gx, rs.taker.y - gy) > 3 ? 0.9 : 0.5;
     for (const m of M.ms) {
       if (m === rs.taker) continue;
+      /* opponents give the taker room: the wall stands at its 9 metres, markers too */
+      const room =
+        m.ti !== rs.ti ? (rs.type === 'throw' ? 3 : rs.type === 'free' || rs.type === 'corner' ? 9 : 0) : 0;
       const p = rs.pos.get(m) || rs.offer.get(m);
       if (p) {
         m.tx = p[0];
         m.ty = p[1];
-        m.spd = hyp(m.x - p[0], m.y - p[1]) > 4 ? 1 : 0.6;
+        if (room) keepOff(m, rs.x, rs.y, room);
+        m.spd = hyp(m.x - m.tx, m.y - m.ty) > 4 ? 1 : 0.6;
         continue;
       }
       if (m.gk) continue;
       if (m.ti !== rs.ti) {
-        const r = rs.type === 'throw' ? 4 : rs.type === 'free' ? (rs.pos.has(m) ? 0 : 9) : 0;
-        if (r) keepOff(m, rs.x, rs.y, r);
+        if (room) keepOff(m, rs.x, rs.y, room);
         if (rs.type === 'gk') {
           const lim = 17.5;
           if (Math.abs(m.tx - ownGX(rs.ti)) < lim) m.tx = ownGX(rs.ti) + dir(rs.ti) * (lim + rnd(0, 3));
@@ -5315,7 +5329,10 @@ function rsTick() {
   }
   let late = 0;
   for (const [m, p] of rs.pos) if (hyp(m.x - p[0], m.y - p[1]) > 3) late++;
-  if ((rs.t < rs.min || hyp(t.x - rs.x, t.y - rs.y) > 1.2 || late > 2) && rs.t < 9) return;
+  /* the taker waits until the opponents have backed off (a quick throw needs only a little room) */
+  const room = rs.type === 'throw' ? 2 : rs.type === 'free' || rs.type === 'corner' ? 7.5 : 0,
+    crowd = room && M.ms.some(m => m.ti !== rs.ti && !m.gk && hyp(m.x - rs.x, m.y - rs.y) < room);
+  if ((rs.t < rs.min || hyp(t.x - rs.x, t.y - rs.y) > 1.2 || late > 2 || crowd) && rs.t < 9) return;
   t.x = rs.x;
   t.y = rs.y;
   M.rs = null;

@@ -34,7 +34,7 @@ function shoot(m) {
     sho = m.p.sho / 100;
   M.shots[ti]++;
   const spread =
-    ((1 - sho) * 2.6 +
+    ((1 - sho) * 3.8 +
       D * 0.075 +
       Math.max(0, D - 20) * 0.15 * (has(m.p, 'rocket') ? 0.35 : 1) +
       (press < 2 ? 0.9 : 0) * (1.3 - 0.6 * m.p.ps.cmp) +
@@ -46,7 +46,7 @@ function shoot(m) {
     (m.fk ? (has(m.p, 'dead') ? 1.05 : has(m.p, 'finesse') || has(m.p, 'rocket') ? 1.25 : 1.6) : 1) *
     (m.sparkKick ? 0.85 - (0.3 * m.p.sho) / 100 : 1) *
     /* a good finisher picks his spot better */
-    (1.08 - 0.25 * sho);
+    (1.2 - 0.5 * sho);
   const spk = m.sparkKick,
     wasFk = m.fk;
   m.sparkKick = false;

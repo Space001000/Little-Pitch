@@ -126,17 +126,20 @@ function restartShape() {
     rs.taker.spd = hyp(rs.taker.x - gx, rs.taker.y - gy) > 3 ? 0.9 : 0.5;
     for (const m of M.ms) {
       if (m === rs.taker) continue;
+      /* opponents give the taker room: the wall stands at its 9 metres, markers too */
+      const room =
+        m.ti !== rs.ti ? (rs.type === 'throw' ? 3 : rs.type === 'free' || rs.type === 'corner' ? 9 : 0) : 0;
       const p = rs.pos.get(m) || rs.offer.get(m);
       if (p) {
         m.tx = p[0];
         m.ty = p[1];
-        m.spd = hyp(m.x - p[0], m.y - p[1]) > 4 ? 1 : 0.6;
+        if (room) keepOff(m, rs.x, rs.y, room);
+        m.spd = hyp(m.x - m.tx, m.y - m.ty) > 4 ? 1 : 0.6;
         continue;
       }
       if (m.gk) continue;
       if (m.ti !== rs.ti) {
-        const r = rs.type === 'throw' ? 4 : rs.type === 'free' ? (rs.pos.has(m) ? 0 : 9) : 0;
-        if (r) keepOff(m, rs.x, rs.y, r);
+        if (room) keepOff(m, rs.x, rs.y, room);
         if (rs.type === 'gk') {
           const lim = 17.5;
           if (Math.abs(m.tx - ownGX(rs.ti)) < lim) m.tx = ownGX(rs.ti) + dir(rs.ti) * (lim + rnd(0, 3));
@@ -179,7 +182,10 @@ function rsTick() {
   }
   let late = 0;
   for (const [m, p] of rs.pos) if (hyp(m.x - p[0], m.y - p[1]) > 3) late++;
-  if ((rs.t < rs.min || hyp(t.x - rs.x, t.y - rs.y) > 1.2 || late > 2) && rs.t < 9) return;
+  /* the taker waits until the opponents have backed off (a quick throw needs only a little room) */
+  const room = rs.type === 'throw' ? 2 : rs.type === 'free' || rs.type === 'corner' ? 7.5 : 0,
+    crowd = room && M.ms.some(m => m.ti !== rs.ti && !m.gk && hyp(m.x - rs.x, m.y - rs.y) < room);
+  if ((rs.t < rs.min || hyp(t.x - rs.x, t.y - rs.y) > 1.2 || late > 2 || crowd) && rs.t < 9) return;
   t.x = rs.x;
   t.y = rs.y;
   M.rs = null;

@@ -542,12 +542,12 @@ function move(m) {
     return;
   }
   let sMax =
-    (4 + (m.p.pac / 100) * 4.8) *
+    (3.6 + (m.p.pac / 100) * 6) *
     (1 + (m.cf || 0)) *
     (m.inj ? 0.72 : 1) *
     (has(m.p, 'speed') ? 1.07 : 1) *
     (0.72 + (0.28 * m.fit) / 100) *
-    (own ? (sparkOn(m, 'burst') ? 0.97 : 0.78) : 1) *
+    (own ? (sparkOn(m, 'burst') ? 0.97 : 0.64 + (0.24 * m.p.drb) / 100) : 1) *
     (sparkOn(m, 'burst') && !own ? 1.04 : 1) *
     (m.skill && !m.skill.done ? 0.15 : 1);
   if (m.spd === 2) sMax = m.gk ? 9 : 11;
@@ -569,7 +569,7 @@ function move(m) {
         wy += ((m.y - q.y) / e) * (2.5 - e) * 1.2;
       }
     }
-  const k = Math.min(1, DT * (m.spd === 2 ? 12 : 2.5 + 3 * m.p.aw + (3 * m.p.pac) / 100));
+  const k = Math.min(1, DT * (m.spd === 2 ? 12 : 2 + 2.5 * m.p.aw + (6 * m.p.pac) / 100));
   m.vx += (wx - m.vx) * k;
   m.vy += (wy - m.vy) * k;
   /* players stay on the pitch, except the one walking out to fetch the ball for a throw-in or corner */

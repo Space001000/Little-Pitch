@@ -269,7 +269,8 @@ function decide(m) {
         noise()
     });
   }
-  const firm = 4 + (m.p.pas / 100) * 5;
+  /* good passers ping it in firmly, harder to cut out; poor ones play it soft */
+  const firm = 3 + (m.p.pas / 100) * 8;
   for (const t of M.ms) {
     if (t.ti !== ti || t === m || t.stun > 0) continue;
     const lead = (st === 'direct' ? 0.4 * f : 0) + 0.25,

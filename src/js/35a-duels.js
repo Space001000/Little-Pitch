@@ -49,7 +49,7 @@ function duel(m, own) {
   emit('tackle', { m, own, result: 'try' });
   const wall = has(p, 'wall') ? 0.12 : 0,
     tired = (own.fit < 45 ? 0.05 : 0) - (m.fit < 45 ? 0.05 : 0),
-    skill = (p.tac - q.drb) / 150 + (p.str - q.str) / 450 + 1.5 * ((m.cf || 0) - (own.cf || 0));
+    skill = (p.tac - q.drb) / 100 + (p.str - q.str) / 300 + 1.5 * ((m.cf || 0) - (own.cf || 0));
   /* shoulder to shoulder when running alongside each other */
   if (!m.gk && Math.abs(ang) < 0.45 && osp > 3.5 && msp > 3.5 && R() < 0.6) {
     const pw = clamp(0.38 + (p.str - q.str) / 120 + wall + tired, 0.1, 0.85);

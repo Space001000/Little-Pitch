@@ -112,7 +112,8 @@ function mkPlayer(pos, lvl, used) {
     name = pick(LAST);
   } while (used.has(name) && n++ < 60);
   used.add(name);
-  const v = () => clamp(Math.round(lvl + rnd(-8, 8)), 12, 92);
+  /* wide spread: real strengths and real weaknesses */
+  const v = () => clamp(Math.round(lvl + (R() + R() + R() - 1.5) * 24), 12, 92);
   const p = {
     id: uid(),
     first: pick(FIRST),
@@ -160,7 +161,7 @@ function mkPlayer(pos, lvl, used) {
     W: { pac: 12, drb: 10, tac: -10, str: -8, sho: pos === 'FW' ? 6 : 0 },
     ST: { sho: 13, str: 4, pac: 2, tac: -14 }
   };
-  for (const [k, d] of Object.entries(PROF[p.np] || {})) b(k, d);
+  for (const [k, d] of Object.entries(PROF[p.np] || {})) b(k, Math.round(d * 1.4));
   /* age: young players start a little lower and have room to grow */
   p.age = Math.round(17 + R() * 8 + R() * 9);
   if (p.age <= 20) for (const k of ['sho', 'pas', 'tac', 'drb']) b(k, -5);

@@ -58,7 +58,7 @@ function kick(m, tx, ty, recv, kind, va) {
   const sk = m.sparkKick ? 0.8 - (0.4 * m.p.pas) / 100 : 1;
   m.sparkKick = false;
   const err =
-    sk * (1 - m.p.pas / 100) * 0.2 +
+    sk * Math.pow(1 - m.p.pas / 100, 1.3) * 0.7 +
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.05 : kind === 'clear' ? 0.25 : 0) +
@@ -68,10 +68,12 @@ function kick(m, tx, ty, recv, kind, va) {
   m.setKick = false;
   const D = hyp(tx - b.x, ty - b.y),
     an = Math.atan2(ty - b.y, tx - b.x) + rnd(-err, err),
-    pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.2;
+    pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.35;
   tx = b.x + Math.cos(an) * D;
   ty = b.y + Math.sin(an) * D;
   b.cross = kind === 'cross';
+  /* pass quality: a poor passer's ball bobbles and skips, and is harder to control */
+  b.pq = kind === 'clear' ? 0.2 : m.p.pas / 100;
   b.cut = kind === 'cutback';
   if (b.cross) M.lastCross = { m, t: M.t };
   if (kind === 'cross' || kind === 'long' || kind === 'clear') {
