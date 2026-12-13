@@ -214,6 +214,7 @@ function addStats(p) {
 }
 function persona(p) {
   addStats(p);
+  addGrowth(p);
   if (p.ps) {
     /* players from before the winger traits existed: a few pick one up */
     if (p.wv == null) {

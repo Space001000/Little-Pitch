@@ -361,11 +361,23 @@ function fulltime() {
   for (const m of M.ms) {
     m.p.fit = Math.round(m.fit);
     m.p.apps++;
-    if (m.ti === 0 && R() < 0.15 + 0.4 * m.p.ps.pro) {
-      const k = pick(m.gk ? ['gk'] : ['pac', 'sho', 'pas', 'tac', 'sta']);
-      m.p[k] = Math.min(95, m.p[k] + 1);
+    /* match minutes help young players grow */
+    if (m.ti === 0) {
+      const p = m.p,
+        ks = m.gk
+          ? ['gk']
+          : {
+              CB: ['tac', 'str'],
+              FB: ['pac', 'tac'],
+              DM: ['tac', 'pas'],
+              CM: ['pas', 'sta'],
+              W: ['pac', 'drb'],
+              ST: ['sho', 'str']
+            }[p.np] || ['pas'];
+      for (const k of ks) grow(p, k, 0.18 * GR[p.pot[k]] * ageF(p.age) * (p.age <= 23 ? 1 : 0.4));
     }
   }
+  settleInjuries();
   const [h, a] = myFixture(),
     gh = M.home === 0 ? M.score[0] : M.score[1],
     ga = M.home === 0 ? M.score[1] : M.score[0];
@@ -387,10 +399,7 @@ function fulltime() {
     w = us > th ? 'win' : us < th ? 'loss' : 'draw';
   G.last = { week: G.week + 1, res };
   G.week++;
-  G.trained = null;
-  trainMsg = '';
-  for (const t of G.teams)
-    for (const p of t.squad) p.fit = Math.min(100, p.fit + (t === US() ? 14 + 16 * p.ps.pro : 40));
+  weekOver();
   save();
   const sc = ti =>
     M.scorers
@@ -404,7 +413,7 @@ function fulltime() {
       .join(' ') || '–';
   ftHTML = `<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
   <div class="big">${us} – ${th}</div><div class="rowl"><span>${sc(0)}</span><span style="text-align:right">${sc(1)}</span></div>
-  ${statsHTML()}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+  ${statsHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
   openModal(ftHTML);
 }
 const cardsOf = ti =>

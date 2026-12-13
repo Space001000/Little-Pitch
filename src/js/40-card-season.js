@@ -3,8 +3,25 @@ function openCard(p) {
   persona(p);
   const T = US(),
     hl = p.hl || {};
+  const KEY = {
+    Goalkeeping: 'gk',
+    Pace: 'pac',
+    Shooting: 'sho',
+    Passing: 'pas',
+    Tackling: 'tac',
+    Dribbling: 'drb',
+    Strength: 'str',
+    Stamina: 'sta'
+  };
+  /* potential: known grade, a hint after some training, or a question mark */
+  const potOf = k =>
+    p.pk[k]
+      ? `<em class="pot g${p.pot[k]}" title="Growth potential">${p.pot[k]}</em>`
+      : (p.seen[k] || 0) >= 4
+        ? `<em class="pot" title="${gradeHint(p.pot[k])}">${GR[p.pot[k]] >= 1.8 ? '↑↑' : p.pot[k] === 'A' ? '↑' : p.pot[k] === 'B' ? '–' : '↓'}</em>`
+        : `<em class="pot" title="Train this stat to find out how fast he grows">?</em>`;
   const bar = (l, v) =>
-    `<div class="cstat"><span>${l}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b></div>`;
+    `<div class="cstat"><span>${l}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b>${potOf(KEY[l])}</div>`;
   const st =
     p.pos === 'GK'
       ? [
@@ -36,12 +53,12 @@ function openCard(p) {
               : ['Steady form', '–'];
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
-  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos}</span><span>Ovr ${ovr(p, p.pos)}</span></div>
+  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}</span><span>Ovr ${ovr(p, p.pos)}</span></div>
   <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
     .join('')}</div>
-  <div class="note" style="margin:6px 0 0">${fm[1]} ${fm[0]}</div></div></div>
+  <div class="note" style="margin:6px 0 0">${fm[1]} ${fm[0]} · fitness ${Math.round(p.fit)}${p.inj > 0 ? ` · 🩹 injured, ${p.inj} more days` : ''}</div></div></div>
   ${st.map(([l, v]) => bar(l, v)).join('')}
   <h3>Traits</h3>${
     found.length
@@ -126,16 +143,16 @@ function newSeason() {
   G.season++;
   G.week = 0;
   G.last = null;
-  G.trained = null;
+  G.day = 0;
+  G.dayLog = [];
   G.fix = roundRobin(8);
-  G.teams.forEach((t, i) => {
+  ageSquads();
+  G.teams.forEach(t => {
     t.row = blankRow();
     t.squad.forEach(p => {
       p.goals = 0;
       p.fit = 100;
-      if (i)
-        for (const k of ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta', 'gk'])
-          if (R() < 0.5) p[k] = Math.min(95, p[k] + ri(0, 3));
+      p.inj = 0;
     });
   });
   save();

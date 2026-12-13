@@ -43,6 +43,9 @@ document.fonts &&
   });
 /* test handle: lets tools/sim play seeded matches in the real page */
 window.__lp = {
+  get G() {
+    return G;
+  },
   setFormation(f) {
     US().tactic.form = f;
   },

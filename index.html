@@ -532,7 +532,7 @@ h3 {
 }
 .cstat {
   display: grid;
-  grid-template-columns: 96px 1fr 30px;
+  grid-template-columns: 96px 1fr 30px 34px;
   gap: 8px;
   align-items: center;
   font-size: 14px;
@@ -620,6 +620,101 @@ h3 {
   border: 1px solid rgba(0, 0, 0, 0.15);
   background: #fff;
   color: inherit;
+}
+/* potential grade next to a stat on the player card */
+.pot {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 12px;
+  text-align: center;
+  color: var(--mute);
+  border-radius: 5px;
+  padding: 1px 0;
+}
+.pot.gS,
+.pot.gSS,
+.pot.gSSS {
+  color: #fff;
+  background: #e0952a;
+}
+.pot.gA {
+  color: #1f7a3f;
+}
+.pot.gC,
+.pot.gD {
+  color: #b5524a;
+}
+/* the week strip: Monday, Wednesday, Saturday */
+.wk {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.wkd {
+  border-radius: 10px;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.04);
+  font-size: 12px;
+  color: var(--mute);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.wkd span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wkd b {
+  color: var(--ink);
+  font-size: 13px;
+}
+.wkd.on {
+  background: #f2a93b;
+  color: #3b2a10;
+}
+.wkd.done {
+  opacity: 0.6;
+}
+/* gains after a training day */
+.pops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.pops span {
+  background: #2fb35a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.injb {
+  font-size: 11px;
+  font-weight: 700;
+  color: #b5524a;
+}
+.pfrow {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0;
+}
+.pfrow select {
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  background: #fff;
+  color: inherit;
+}
+.pfrow select:first-child {
+  flex: 1;
+  min-width: 0;
 }
       @media (prefers-reduced-motion: reduce) {
         .go:active {
@@ -881,45 +976,6 @@ const STYLES = {
   shoot: { name: 'Shoot on sight', desc: 'Have a go from anywhere.' }
 };
 const MENT = ['Defensive', 'Balanced', 'Attacking'];
-const DRILLS = [
-  { id: 'rondo', name: 'Rondo circles', style: 'short', st: { pas: 1 }, txt: 'Keep-ball in tight squares.' },
-  {
-    id: 'long',
-    name: 'Over the top',
-    style: 'direct',
-    st: { pas: 0.6, pac: 0.6 },
-    txt: 'Long diagonals and runs in behind.'
-  },
-  {
-    id: 'cross',
-    name: 'Crossing & heading',
-    style: 'wing',
-    st: { pac: 0.6, pas: 0.6 },
-    txt: 'Overlaps, crosses, attack the box.'
-  },
-  {
-    id: 'shoot',
-    name: 'Shooting gallery',
-    style: 'shoot',
-    st: { sho: 1 },
-    txt: 'Volleys, finesse, long efforts.'
-  },
-  {
-    id: 'press',
-    name: 'Press & tackle',
-    style: null,
-    st: { tac: 1, str: 0.5 },
-    txt: 'Win it back, all together.'
-  },
-  {
-    id: 'drib',
-    name: 'Cones & gym',
-    style: null,
-    st: { drb: 0.8, str: 0.6 },
-    txt: 'Close control, then the weights room.'
-  },
-  { id: 'rest', name: 'Rest day', style: null, st: {}, txt: 'Ice baths and a team lunch.' }
-];
 const SN = {
   pac: 'pace',
   sho: 'shooting',
@@ -991,6 +1047,54 @@ function npFromStats(p) {
   return p.pac + p.drb > p.sho + p.str + 6 ? 'W' : 'ST';
 }
 
+/* ---------- growth: age and a hidden growth grade per stat (used by training in 41-week.js) ---------- */
+const STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta', 'gk'];
+/* growth grades: how fast a stat grows in training. B is average */
+const GRADES = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+const GR = { D: 0.4, C: 0.7, B: 1, A: 1.35, S: 1.8, SS: 2.3, SSS: 3 };
+const GRADE_W = [10, 30, 39.7, 14, 5, 1.2, 0.12];
+const rollGrade = () => {
+  let x = R() * GRADE_W.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < GRADES.length; i++) if ((x -= GRADE_W[i]) < 0) return GRADES[i];
+  return 'B';
+};
+const gradeHint = g =>
+  GR[g] >= 1.8
+    ? 'picks it up fast'
+    : g === 'A'
+      ? 'a good learner'
+      : g === 'B'
+        ? 'steady progress'
+        : 'a slow learner';
+/* young players grow fast, growth fades after the late twenties */
+const ageF = a => (a <= 20 ? 1.4 : a <= 23 ? 1.2 : a <= 26 ? 1 : a <= 29 ? 0.7 : a <= 32 ? 0.4 : 0.2);
+
+/* old saves and fresh players: age, grades, progress. Old saves get values from a hash of the id, without the match RNG */
+const hashN = s => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0) / 4294967296;
+};
+function addGrowth(p) {
+  if (p.age == null) p.age = 18 + Math.floor(hashN(p.id + 'age') * 15);
+  if (!p.pot) {
+    p.pot = {};
+    for (const k of STATS) {
+      let x = hashN(p.id + k) * 100;
+      p.pot[k] = 'B';
+      for (let i = 0; i < GRADES.length; i++)
+        if ((x -= GRADE_W[i]) < 0) {
+          p.pot[k] = GRADES[i];
+          break;
+        }
+    }
+  }
+  p.xp = p.xp || {};
+  p.seen = p.seen || {};
+  p.pk = p.pk || {};
+  p.inj = p.inj || 0;
+}
+
 function mkPlayer(pos, lvl, used) {
   let name,
     n = 0;
@@ -1047,6 +1151,13 @@ function mkPlayer(pos, lvl, used) {
     ST: { sho: 13, str: 4, pac: 2, tac: -14 }
   };
   for (const [k, d] of Object.entries(PROF[p.np] || {})) b(k, d);
+  /* age: young players start a little lower and have room to grow */
+  p.age = Math.round(17 + R() * 8 + R() * 9);
+  if (p.age <= 20) for (const k of ['sho', 'pas', 'tac', 'drb']) b(k, -5);
+  else if (p.age <= 23) for (const k of ['sho', 'pas', 'tac', 'drb']) b(k, -2);
+  if (p.age >= 31) b('pac', -(p.age - 30) * 2);
+  p.pot = {};
+  for (const k of STATS) p.pot[k] = rollGrade();
   persona(p);
   if (p.tall) b('str', 7);
   return p;
@@ -1269,6 +1380,7 @@ function addStats(p) {
 }
 function persona(p) {
   addStats(p);
+  addGrowth(p);
   if (p.ps) {
     /* players from before the winger traits existed: a few pick one up */
     if (p.wv == null) {
@@ -1384,7 +1496,9 @@ function autoPick(T) {
     let bi = 0,
       bv = -1;
     pool.forEach((p, j) => {
-      const v = ovr(p, sl[i][2]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100);
+      const v =
+        ovr(p, sl[i][2]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100) -
+        (p.inj > 0 ? 1000 : 0);
       if (v > bv) {
         bv = v;
         bi = j;
@@ -1433,13 +1547,17 @@ function newGame() {
     autoPick(T);
     return T;
   });
-  return { v: 1, season: 1, week: 0, teams, fix: roundRobin(8), trained: null, last: null, history: [] };
+  return { v: 1, season: 1, week: 0, day: 0, dayLog: [], teams, fix: roundRobin(8), last: null, history: [] };
 }
 let G;
 try {
   G = JSON.parse(localStorage.getItem(KEY));
 } catch (e) {}
 if (!G || G.v !== 1) G = newGame();
+if (G.day == null) {
+  G.day = 0;
+  G.dayLog = [];
+}
 /* the temporary test superstar is gone: drop him from old saves */
 for (const T of G.teams) {
   const had = T.squad.some(p => p.id === 'teststar');
@@ -1922,8 +2040,7 @@ const roPrev = new ResizeObserver(drawPrev);
 roPrev.observe(prev);
 /* ---------- hub UI ---------- */
 let tab = 'squad',
-  sel = null,
-  trainMsg = '';
+  sel = null;
 function renderTop() {
   const r = US().row;
   $('#chipSeason').textContent = `Season ${G.season}`;
@@ -1932,6 +2049,10 @@ function renderTop() {
 }
 function renderNext() {
   const el = $('#next');
+  if (G.week < WEEKS && G.day < 2) {
+    renderDay(el);
+    return;
+  }
   if (G.week >= WEEKS) {
     el.innerHTML = `<h2>Season complete</h2><p>See the final table under League.</p><button class="go" id="newSeason">Start season ${G.season + 1}</button>`;
     return;
@@ -1942,13 +2063,14 @@ function renderNext() {
   const ro = rating(opp),
     ru = rating(US());
   const pos = table().findIndex(x => x.i !== 0 && x.t === opp) + 1;
-  el.innerHTML = `<div class="rowl"><span>Next match · ${h === 0 ? 'Home' : 'Away'}</span><span>${G.trained ? 'Trained ✓' : 'Not trained yet'}</span></div>
+  const inj = US().squad.filter(p => p.inj > 0).length;
+  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? 'Home' : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
  <div class="vs"><svg class="badge" viewBox="0 0 30 34"><path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="${opp.col2}"/><path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="${opp.col}"/></svg><h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
  <div class="rowl"><span>Plan: ${US().tactic.form}, ${STYLES[US().tactic.style].name}</span><span>Familiarity ${Math.round(US().fam[US().tactic.style])}</span></div>
- <button class="go" id="kick">Kick off ▶</button>`;
+ <button class="go" id="kick">Kick off ▶</button>${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }
 const fitCol = f => (f > 75 ? '#2fb35a' : f > 50 ? '#e9b42d' : '#e2574c');
 function renderSquad() {
@@ -1956,12 +2078,12 @@ function renderSquad() {
     sl = FORM[T.tactic.form];
   return `<p class="note">Your first eleven line up in the slots below. Tap one player, then another, to swap them. Next to each name is his natural position: grey when he plays it, amber when he is near it, red when he is out of position (he plays a bit worse there).</p>
  <div class="seg" style="margin-bottom:10px"><button id="auto">Auto-pick best XI</button></div>
- <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>DRB</th><th>STR</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
+ <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Age</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>DRB</th><th>STR</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
  ${T.squad
    .map((p, i) => {
      const r = i < 11 ? sl[i][2] : null,
        nf = i < 11 ? npFit(p.np, sl[i]) : 1;
-     return `<tr class="pick${sel === i ? ' sel' : ''}${i === 11 ? ' benchgap' : ''}" data-i="${i}" tabindex="0"><td><span class="role ${r || 'BN'}">${r || 'SUB'}</span></td><td>${p.num}</td><td><button class="info" data-card="${i}" aria-label="Player card for ${esc(p.name)}">i</button> ${esc(p.first[0])}. ${esc(p.name)} <span class="${nf === 0 ? 'oop' : ''}" title="${NP_NAME[p.np]}${nf === 0 ? ', out of position' : nf === 0.5 ? ', near his position' : ''}" style="font-size:12px;color:${nf === 0 ? '' : nf === 0.5 ? '#e9b42d' : 'var(--mute)'}">${p.np}</span>${(
+     return `<tr class="pick${sel === i ? ' sel' : ''}${i === 11 ? ' benchgap' : ''}" data-i="${i}" tabindex="0"><td><span class="role ${r || 'BN'}">${r || 'SUB'}</span></td><td>${p.num}</td><td><button class="info" data-card="${i}" aria-label="Player card for ${esc(p.name)}">i</button> ${esc(p.first[0])}. ${esc(p.name)}${p.inj > 0 ? ` <span class="injb" title="Injured: out for ${p.inj} more days">🩹${p.inj}d</span>` : ''} <span class="${nf === 0 ? 'oop' : ''}" title="${NP_NAME[p.np]}${nf === 0 ? ', out of position' : nf === 0.5 ? ', near his position' : ''}" style="font-size:12px;color:${nf === 0 ? '' : nf === 0.5 ? '#e9b42d' : 'var(--mute)'}">${p.np}</span>${(
        p.tr || []
      )
        .filter(t => t.found)
@@ -1971,27 +2093,59 @@ function renderSquad() {
        )
        .join(
          ''
-       )}</td><td><b>${ovr(p, r || p.pos)}</b></td><td>${p.pac}</td><td>${p.sho}</td><td>${p.pas}</td><td>${p.tac}</td><td>${p.drb}</td><td>${p.str}</td><td>${p.sta}</td><td>${p.gk}</td><td><span class="fit"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span> ${Math.round(p.fit)}</td><td>${p.goals}</td></tr>`;
+       )}</td><td>${p.age}</td><td><b>${ovr(p, r || p.pos)}</b></td><td>${p.pac}</td><td>${p.sho}</td><td>${p.pas}</td><td>${p.tac}</td><td>${p.drb}</td><td>${p.str}</td><td>${p.sta}</td><td>${p.gk}</td><td><span class="fit"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span> ${Math.round(p.fit)}</td><td>${p.goals}</td></tr>`;
    })
    .join('')}
  </tbody></table></div>`;
 }
 function renderTrain() {
-  const T = US();
-  return `<p class="note">One session a week. Style drills raise how well the squad understands that way of playing: with low familiarity they forget the plan and improvise.</p>
- <div class="grid">${DRILLS.map(
-   d =>
-     `<button class="opt" data-d="${d.id}" ${G.trained ? 'disabled' : ''} aria-pressed="${G.trained === d.id}"><b>${d.name}</b><span>${d.txt}</span><span>${d.style ? `Teaches ${STYLES[d.style].name} · ` : ''}${
-       Object.keys(d.st)
-         .map(k => '+' + SN[k])
-         .join(', ') || '+fitness'
+  const T = US(),
+    plan = trainPlan(T),
+    pfSel = (x, i) => {
+      const gk = x && T.squad.some(p => p.id === x.id && p.pos === 'GK');
+      const pl = `<select data-pfp="${i}" aria-label="Personal focus player ${i + 1}"><option value="">Nobody</option>${T.squad
+        .map(
+          p =>
+            `<option value="${p.id}"${x && x.id === p.id ? ' selected' : ''}>${esc(p.first[0])}. ${esc(p.name)} · ${p.np} · age ${p.age}</option>`
+        )
+        .join('')}</select>`;
+      const st = `<select data-pfk="${i}" aria-label="Personal focus stat ${i + 1}">${(gk
+        ? ['gk', ...PF_STATS]
+        : PF_STATS
+      )
+        .map(k => `<option value="${k}"${x && x.k === k ? ' selected' : ''}>${SN[k]}</option>`)
+        .join('')}</select>`;
+      return `<div class="pfrow">${pl}${st}</div>`;
+    };
+  return `<p class="note">Monday and Wednesday are training days: set the plan here, then train or rest from the week panel. How fast a player grows depends on his age, his professionalism and a hidden potential per stat, which shows itself the more he trains it.</p>
+ <h3 style="margin-top:0">Squad focus</h3><div class="grid">${FOCI.map(
+   f =>
+     `<button class="opt" data-fo="${f.id}" aria-pressed="${plan.focus === f.id}"><b>${f.n}</b><span>${f.txt}</span><span>${
+       Object.keys(f.st)
+         .map(k => SN[k])
+         .join(' · ') || 'Familiarity'
      }</span></button>`
  ).join('')}</div>
- ${trainMsg ? `<div class="res">${trainMsg}</div>` : G.trained ? `<div class="res">Training's done for this week. Time for the match.</div>` : ''}
+ ${
+   plan.focus === 'tac'
+     ? `<h3>Which style</h3><div class="seg">${Object.entries(STYLES)
+         .map(
+           ([k, st]) =>
+             `<button class="opt" style="flex:1;min-width:110px" data-sty="${k}" aria-pressed="${plan.style === k}"><b>${st.name}</b><span>Familiarity ${Math.round(T.fam[k])}</span></button>`
+         )
+         .join('')}</div>`
+     : ''
+ }
+ <h3>Intensity</h3><div class="seg">${INTENS.map(
+   ([k, n, mul, cost]) =>
+     `<button class="opt" style="flex:1;min-width:110px" data-int="${k}" aria-pressed="${plan.int === k}"><b>${n}</b><span>${mul}× growth · −${cost} fitness${k === 'hard' ? ' · injury risk' : ''}</span></button>`
+ ).join('')}</div>
+ <h3>Personal focus</h3><p class="note" style="margin-top:0">Up to three players get extra work on one stat, on top of the squad session. A little more tiring for them.</p>
+ ${[0, 1, 2].map(i => pfSel(plan.pf[i], i)).join('')}
  <h3>Style familiarity</h3>${Object.entries(STYLES)
    .map(
-     ([k, s]) =>
-       `<div class="rowl" style="margin-top:8px"><span>${s.name}</span><span>${Math.round(T.fam[k])}</span></div><div class="bar"><i style="width:${T.fam[k]}%"></i></div>`
+     ([k, st]) =>
+       `<div class="rowl" style="margin-top:8px"><span>${st.name}</span><span>${Math.round(T.fam[k])}</span></div><div class="bar"><i style="width:${T.fam[k]}%"></i></div>`
    )
    .join('')}`;
 }
@@ -2107,6 +2261,20 @@ function tacticClick(e) {
 }
 /* set-piece taker dropdowns */
 document.addEventListener('change', e => {
+  /* personal focus: player and stat per row */
+  const pf = e.target.closest && e.target.closest('select[data-pfp],select[data-pfk]');
+  if (pf) {
+    const plan = trainPlan(US()),
+      rows = [0, 1, 2].map(i => plan.pf[i] || null),
+      i = +(pf.dataset.pfp ?? pf.dataset.pfk);
+    if (pf.dataset.pfp != null)
+      rows[i] = pf.value ? { id: pf.value, k: (rows[i] && rows[i].k) || 'sho' } : null;
+    else if (rows[i]) rows[i].k = pf.value;
+    plan.pf = rows.filter(Boolean);
+    save();
+    renderHub();
+    return;
+  }
   const s = e.target.closest && e.target.closest('select[data-sp]');
   if (!s) return;
   const T = US();
@@ -2151,8 +2319,15 @@ $('#panel').addEventListener('click', e => {
     return;
   }
   if (tab === 'train') {
-    const b = e.target.closest('[data-d]');
-    if (b && !G.trained) train(b.dataset.d);
+    const b = e.target.closest('button'),
+      plan = trainPlan(US());
+    if (!b) return;
+    if (b.dataset.fo) plan.focus = b.dataset.fo;
+    else if (b.dataset.int) plan.int = b.dataset.int;
+    else if (b.dataset.sty) plan.style = b.dataset.sty;
+    else return;
+    save();
+    renderHub();
     return;
   }
   if (tab === 'tactics' && tacticClick(e)) {
@@ -2165,50 +2340,10 @@ $('#panel').addEventListener('keydown', e => {
 });
 $('#next').addEventListener('click', e => {
   if (e.target.closest('#kick')) startMatch();
+  if (e.target.closest('#dTrain')) dayAction('train');
+  if (e.target.closest('#dRest')) dayAction('rest');
   if (e.target.closest('#newSeason')) newSeason();
 });
-function train(id) {
-  const d = DRILLS.find(x => x.id === id),
-    T = US();
-  const gains = {};
-  for (const p of T.squad) {
-    if (id === 'rest') {
-      p.fit = Math.min(100, p.fit + 25);
-      continue;
-    }
-    p.fit = Math.max(30, p.fit - 6);
-    for (const [k, w] of Object.entries(d.st)) {
-      const roll = R() * w * (p[k] > 75 ? 0.5 : 1) * (0.7 + 0.6 * (p.ps ? p.ps.pro : 0.5));
-      const g = roll > 0.8 ? 2 : roll > 0.35 ? 1 : 0;
-      if (g) {
-        p[k] = Math.min(95, p[k] + g);
-        gains[k] = (gains[k] || 0) + g;
-      }
-    }
-    if (p.pos === 'GK' && R() < 0.45) {
-      p.gk = Math.min(95, p.gk + 1);
-      gains.gk = (gains.gk || 0) + 1;
-    }
-  }
-  let fm = '';
-  if (d.style) {
-    const b = T.fam[d.style];
-    for (const k in T.fam) if (k !== d.style) T.fam[k] = Math.max(10, T.fam[k] - 2);
-    T.fam[d.style] = Math.min(100, b + ri(10, 14));
-    fm = ` ${STYLES[d.style].name} familiarity ${Math.round(b)} → ${Math.round(T.fam[d.style])}.`;
-  }
-  trainMsg =
-    id === 'rest'
-      ? 'The squad put their feet up. Fitness +25 across the board.'
-      : `${d.name} done. Squad gained ${
-          Object.entries(gains)
-            .map(([k, v]) => `+${v} ${SN[k]}`)
-            .join(', ') || 'a little confidence'
-        }.${fm}`;
-  G.trained = id;
-  save();
-  renderHub();
-}
 
 /* ===== 30-match-setup.js ===== */
 /* ---------- match engine ---------- */
@@ -2247,6 +2382,7 @@ function startMatch() {
     oi = h === 0 ? a : h,
     opp = G.teams[oi];
   autoPick(opp);
+  benchInjured(US());
   const mk = (T, ti) => ({
     name: T.name,
     col: T.col,
@@ -2963,6 +3099,7 @@ function move(m) {
   let sMax =
     (4 + (m.p.pac / 100) * 4.8) *
     (1 + (m.cf || 0)) *
+    (m.inj ? 0.72 : 1) *
     (has(m.p, 'speed') ? 1.07 : 1) *
     (0.72 + (0.28 * m.fit) / 100) *
     (own ? (sparkOn(m, 'burst') ? 0.97 : 0.78) : 1) *
@@ -4719,6 +4856,7 @@ function knock(m, t, down) {
   m.stag = down ? 0 : t;
   m.vx *= down ? 0.3 : 0.5;
   m.vy *= down ? 0.3 : 0.5;
+  if (down) matchInjury(m);
 }
 function looseBall(m, v0, v1) {
   const b = M.ball,
@@ -5667,11 +5805,23 @@ function fulltime() {
   for (const m of M.ms) {
     m.p.fit = Math.round(m.fit);
     m.p.apps++;
-    if (m.ti === 0 && R() < 0.15 + 0.4 * m.p.ps.pro) {
-      const k = pick(m.gk ? ['gk'] : ['pac', 'sho', 'pas', 'tac', 'sta']);
-      m.p[k] = Math.min(95, m.p[k] + 1);
+    /* match minutes help young players grow */
+    if (m.ti === 0) {
+      const p = m.p,
+        ks = m.gk
+          ? ['gk']
+          : {
+              CB: ['tac', 'str'],
+              FB: ['pac', 'tac'],
+              DM: ['tac', 'pas'],
+              CM: ['pas', 'sta'],
+              W: ['pac', 'drb'],
+              ST: ['sho', 'str']
+            }[p.np] || ['pas'];
+      for (const k of ks) grow(p, k, 0.18 * GR[p.pot[k]] * ageF(p.age) * (p.age <= 23 ? 1 : 0.4));
     }
   }
+  settleInjuries();
   const [h, a] = myFixture(),
     gh = M.home === 0 ? M.score[0] : M.score[1],
     ga = M.home === 0 ? M.score[1] : M.score[0];
@@ -5693,10 +5843,7 @@ function fulltime() {
     w = us > th ? 'win' : us < th ? 'loss' : 'draw';
   G.last = { week: G.week + 1, res };
   G.week++;
-  G.trained = null;
-  trainMsg = '';
-  for (const t of G.teams)
-    for (const p of t.squad) p.fit = Math.min(100, p.fit + (t === US() ? 14 + 16 * p.ps.pro : 40));
+  weekOver();
   save();
   const sc = ti =>
     M.scorers
@@ -5710,7 +5857,7 @@ function fulltime() {
       .join(' ') || '–';
   ftHTML = `<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
   <div class="big">${us} – ${th}</div><div class="rowl"><span>${sc(0)}</span><span style="text-align:right">${sc(1)}</span></div>
-  ${statsHTML()}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+  ${statsHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
   openModal(ftHTML);
 }
 const cardsOf = ti =>
@@ -6101,8 +6248,25 @@ function openCard(p) {
   persona(p);
   const T = US(),
     hl = p.hl || {};
+  const KEY = {
+    Goalkeeping: 'gk',
+    Pace: 'pac',
+    Shooting: 'sho',
+    Passing: 'pas',
+    Tackling: 'tac',
+    Dribbling: 'drb',
+    Strength: 'str',
+    Stamina: 'sta'
+  };
+  /* potential: known grade, a hint after some training, or a question mark */
+  const potOf = k =>
+    p.pk[k]
+      ? `<em class="pot g${p.pot[k]}" title="Growth potential">${p.pot[k]}</em>`
+      : (p.seen[k] || 0) >= 4
+        ? `<em class="pot" title="${gradeHint(p.pot[k])}">${GR[p.pot[k]] >= 1.8 ? '↑↑' : p.pot[k] === 'A' ? '↑' : p.pot[k] === 'B' ? '–' : '↓'}</em>`
+        : `<em class="pot" title="Train this stat to find out how fast he grows">?</em>`;
   const bar = (l, v) =>
-    `<div class="cstat"><span>${l}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b></div>`;
+    `<div class="cstat"><span>${l}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b>${potOf(KEY[l])}</div>`;
   const st =
     p.pos === 'GK'
       ? [
@@ -6134,12 +6298,12 @@ function openCard(p) {
               : ['Steady form', '–'];
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
-  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos}</span><span>Ovr ${ovr(p, p.pos)}</span></div>
+  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}</span><span>Ovr ${ovr(p, p.pos)}</span></div>
   <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
     .join('')}</div>
-  <div class="note" style="margin:6px 0 0">${fm[1]} ${fm[0]}</div></div></div>
+  <div class="note" style="margin:6px 0 0">${fm[1]} ${fm[0]} · fitness ${Math.round(p.fit)}${p.inj > 0 ? ` · 🩹 injured, ${p.inj} more days` : ''}</div></div></div>
   ${st.map(([l, v]) => bar(l, v)).join('')}
   <h3>Traits</h3>${
     found.length
@@ -6224,16 +6388,16 @@ function newSeason() {
   G.season++;
   G.week = 0;
   G.last = null;
-  G.trained = null;
+  G.day = 0;
+  G.dayLog = [];
   G.fix = roundRobin(8);
-  G.teams.forEach((t, i) => {
+  ageSquads();
+  G.teams.forEach(t => {
     t.row = blankRow();
     t.squad.forEach(p => {
       p.goals = 0;
       p.fit = 100;
-      if (i)
-        for (const k of ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta', 'gk'])
-          if (R() < 0.5) p[k] = Math.min(95, p[k] + ri(0, 3));
+      p.inj = 0;
     });
   });
   save();
@@ -6241,6 +6405,283 @@ function newSeason() {
 }
 const styleChip = () =>
   `${M.teams[0].tactic.form} · ${STYLES[M.teams[0].tactic.style].name} · ${MENT[M.teams[0].tactic.ment]}`;
+
+/* ===== 41-week.js ===== */
+/* ---------- the week: Monday, Wednesday, Saturday. Training, growth, fitness and injuries ---------- */
+const DAYS = ['Monday', 'Wednesday', 'Saturday'];
+
+const capS = t => t[0].toUpperCase() + t.slice(1);
+/* ---------- training sessions ---------- */
+const FOCI = [
+  { id: 'shoot', n: 'Shooting', st: { sho: 1 }, txt: 'Finishing, volleys, long efforts.' },
+  { id: 'pass', n: 'Passing & vision', st: { pas: 1 }, txt: 'Rondos, switches, through balls.' },
+  { id: 'drib', n: 'Dribbling & pace', st: { drb: 1, pac: 0.5 }, txt: 'Cones, one-on-ones, sprints.' },
+  { id: 'def', n: 'Defending', st: { tac: 1, str: 0.4 }, txt: 'Tackling, jockeying, shape.' },
+  { id: 'fit', n: 'Fitness & strength', st: { sta: 1, str: 0.6 }, txt: 'Hard running and the gym. Tiring.' },
+  { id: 'set', n: 'Set pieces', st: { sho: 0.4, pas: 0.4 }, txt: 'Free kicks, corners, penalties.' },
+  { id: 'tac', n: 'Tactics', st: {}, txt: 'Learn a playing style: familiarity goes up.' }
+];
+const INTENS = [
+  ['light', 'Light', 0.5, 3],
+  ['normal', 'Normal', 1, 7],
+  ['hard', 'Hard', 1.5, 12]
+];
+const PF_STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta'];
+const MAX_INJ = 3;
+
+const trainPlan = T => (T.plan = T.plan || { focus: 'pass', int: 'normal', style: T.tactic.style, pf: [] });
+const injured = T => T.squad.filter(p => p.inj > 0).length;
+
+/* progress on one stat; a full bar is +1 */
+function grow(p, k, amt, out) {
+  if (p[k] >= 95 || amt <= 0) return;
+  p.xp[k] = (p.xp[k] || 0) + amt * (p[k] >= 80 ? 0.6 : 1);
+  while (p.xp[k] >= 1 && p[k] < 95) {
+    p.xp[k] -= 1;
+    p[k]++;
+    if (out) out.push([p, k]);
+  }
+}
+/* he has done this stat in training: the grade shows bit by bit */
+function study(p, k, w, notes) {
+  const before = p.seen[k] || 0;
+  p.seen[k] = before + w;
+  if (!p.pk[k] && p.seen[k] >= 10) {
+    p.pk[k] = true;
+    notes.push(`🔎 ${p.first[0]}. ${p.name}: ${capS(SN[k])} potential is <b>${p.pot[k]}</b>.`);
+  } else if (!p.pk[k] && before < 4 && p.seen[k] >= 4)
+    notes.push(`${p.first[0]}. ${p.name} seems ${gradeHint(p.pot[k])} at ${SN[k]}.`);
+  /* a breakthrough: a gifted player shows it straight away */
+  if (!p.pk[k] && GR[p.pot[k]] >= 1.8 && R() < 0.04 * w) {
+    p.pk[k] = true;
+    notes.push(
+      `✨ ${p.first[0]}. ${p.name} is ${k === 'sho' ? 'hitting them sweetly' : k === 'pac' ? 'flying in the sprints' : k === 'pas' ? 'finding every pass' : k === 'tac' ? 'winning every tackle' : k === 'drb' ? 'leaving everyone on the floor' : 'outworking everyone'} in training. ${capS(SN[k])} potential: <b>${p.pot[k]}</b>!`
+    );
+  }
+}
+/* a session can teach a trait when the right focus meets the right player */
+const TRAIN_TRAIT = {
+  set: ['dead', 'sho'],
+  shoot: ['rocket', 'sho'],
+  pass: ['play', 'pas'],
+  drib: ['show', 'drb']
+};
+function learnTrait(p, focus, f, notes) {
+  const tt = TRAIN_TRAIT[focus];
+  if (!tt) return;
+  const [id, k] = tt;
+  p.tr = p.tr || [];
+  if (p.tr.some(t => t.id === id) || !TRAITS[id].ok(p) || p.tr.filter(t => !TRAITS[t.id].flaw).length >= 2)
+    return;
+  /* only after real practice, and mostly for the gifted */
+  if ((p.seen[k] || 0) >= 8 && R() < 0.0015 * GR[p.pot[k]] ** 3 * f) {
+    p.tr.push({ id, ev: TRAITS[id].need, found: { wk: G.week + 1, s: G.season, vs: 'the training ground' } });
+    notes.push(`🌟 ${p.first[0]}. ${p.name} has become a <b>${TRAITS[id].n}</b> through all that work!`);
+  }
+}
+
+function runSession() {
+  const T = US(),
+    plan = trainPlan(T),
+    fo = FOCI.find(f => f.id === plan.focus),
+    [, , mul, cost] = INTENS.find(i => i[0] === plan.int),
+    pops = [],
+    notes = [];
+  let hurt = null;
+  for (const p of T.squad) {
+    addGrowth(p);
+    if (p.inj > 0) continue;
+    const pf = plan.pf.find(x => x.id === p.id),
+      base = 0.22 * mul * ageF(p.age) * (0.7 + 0.6 * p.ps.pro);
+    if (p.pos === 'GK') {
+      grow(p, 'gk', base * 0.9 * GR[p.pot.gk], pops);
+      study(p, 'gk', 1, notes);
+    }
+    for (const [k, w] of Object.entries(fo.st)) {
+      if (p.pos === 'GK' && k !== 'sta') continue;
+      grow(p, k, base * w * GR[p.pot[k]], pops);
+      study(p, k, w, notes);
+    }
+    if (pf && p[pf.k] != null) {
+      grow(p, pf.k, base * 1.2 * GR[p.pot[pf.k]], pops);
+      study(p, pf.k, 1.2, notes);
+    }
+    learnTrait(p, plan.focus, mul, notes);
+    p.fit = Math.max(25, p.fit - cost - (pf ? 3 : 0) - (plan.focus === 'fit' ? 3 : 0));
+    /* hard sessions carry a small risk; tired legs make it bigger. One knock a week at most, never past the cap */
+    if (
+      plan.int === 'hard' &&
+      !hurt &&
+      !G.wkInj &&
+      injured(T) < MAX_INJ &&
+      R() < 0.006 * (1 + (100 - p.fit) / 40)
+    )
+      hurt = p;
+  }
+  if (plan.focus === 'tac') {
+    const k = plan.style,
+      b = T.fam[k];
+    for (const s in T.fam) if (s !== k) T.fam[s] = Math.max(10, T.fam[s] - 1);
+    T.fam[k] = Math.min(100, b + 8 * mul);
+    notes.push(`${STYLES[k].name} familiarity ${Math.round(b)} → ${Math.round(T.fam[k])}.`);
+  }
+  if (hurt) {
+    hurt.inj = injDays();
+    G.wkInj = true;
+    notes.push(`🩹 ${hurt.first[0]}. ${hurt.name} pulled up in training: out for ${hurt.inj} days.`);
+  }
+  return { title: `${fo.n} · ${plan.int}`, pops, notes };
+}
+/* a knock is a few days; sometimes a couple of weeks, rarely longer */
+const injDays = () => {
+  const x = R();
+  return x < 0.6 ? ri(2, 5) : x < 0.9 ? ri(7, 12) : ri(14, 24);
+};
+
+/* ---------- days passing: recovery and injuries healing ---------- */
+/* recovery per day: a share of what he is missing, so tired legs come back quicker than fresh ones */
+const recovShare = p =>
+  clamp(
+    0.11 + (0.06 * p.sta) / 100 + 0.04 * p.ps.pro + (p.age < 24 ? 0.02 : 0) - Math.max(0, p.age - 30) * 0.008,
+    0.06,
+    0.25
+  );
+function passDays(n, notes) {
+  for (const T of G.teams)
+    for (const p of T.squad) {
+      addGrowth(p);
+      for (let d = 0; d < n; d++) p.fit = Math.min(100, p.fit + recovShare(p) * (100 - p.fit) + 1);
+      if (p.inj > 0) {
+        p.inj = Math.max(0, p.inj - n);
+        if (!p.inj && T === US() && notes) notes.push(`💪 ${p.first[0]}. ${p.name} is fit again.`);
+      }
+    }
+}
+/* the other clubs train too: a normal session's tiredness on Monday and Wednesday */
+function otherClubsTrain() {
+  G.teams.forEach((T, i) => {
+    if (i) for (const p of T.squad) if (!p.inj) p.fit = Math.max(25, p.fit - 6);
+  });
+}
+
+/* Monday or Wednesday: train or rest, then the next moment of the week */
+function dayAction(kind) {
+  if (G.day >= 2) return;
+  let res;
+  if (kind === 'rest') {
+    for (const p of US().squad) p.fit = Math.min(100, p.fit + 12);
+    res = { title: 'Rest day', pops: [], notes: ['Feet up. Fitness recovers well.'] };
+  } else res = runSession();
+  otherClubsTrain();
+  passDays(2, res.notes);
+  res.day = DAYS[G.day];
+  G.dayLog = (G.dayLog || []).concat([res2save(res)]);
+  G.day++;
+  save();
+  renderHub();
+}
+/* keep the day's result small in the save: names and stats, not player objects */
+const res2save = r => ({
+  day: r.day,
+  title: r.title,
+  pops: r.pops.map(([p, k]) => `${p.first[0]}. ${p.name} +1 ${SN[k]}`),
+  notes: r.notes
+});
+/* after the match: back to Monday */
+function weekOver() {
+  G.day = 0;
+  G.dayLog = [];
+  G.wkInj = false;
+  passDays(2);
+}
+
+/* ---------- injuries in a match: a hard knock can leave a player limping ---------- */
+function matchInjury(m) {
+  if (m.gk || m.inj || (M.injT && M.injT[m.ti])) return;
+  const T = m.ti === 0 ? US() : G.teams.find(t => t.name === M.teams[m.ti].name);
+  if (!T || injured(T) >= MAX_INJ) return;
+  if (R() < 0.035 * (1 + (100 - m.fit) / 60)) {
+    m.inj = true;
+    (M.injT = M.injT || [0, 0])[m.ti] = 1;
+    say(`🩹 ${m.p.name} is hurt... he'll have to play on, limping.`, m.ti === 0);
+  }
+}
+/* after the final whistle: the limping players are out for a while */
+function settleInjuries() {
+  for (const m of M.ms.concat(M.sent || []))
+    if (m.inj) {
+      m.p.inj = injDays() + 2;
+      if (m.ti === 0)
+        (M.disc2 = M.disc2 || []).push(`🩹 ${m.p.first[0]}. ${m.p.name} is out for ${m.p.inj} days.`);
+    }
+}
+/* before kick-off: an injured player can't start; the best fit from the bench takes his place */
+function benchInjured(T) {
+  const sl = FORM[T.tactic.form];
+  for (let i = 0; i < 11; i++) {
+    if (!(T.squad[i].inj > 0)) continue;
+    let bj = -1,
+      bv = -1;
+    for (let j = 11; j < T.squad.length; j++) {
+      const q = T.squad[j];
+      if (q.inj > 0) continue;
+      const v = ovr(q, sl[i][2]) * (1 + 2 * comfort(npFit(q.np, sl[i])));
+      if (v > bv) {
+        bv = v;
+        bj = j;
+      }
+    }
+    if (bj >= 0) [T.squad[i], T.squad[bj]] = [T.squad[bj], T.squad[i]];
+  }
+}
+
+/* ---------- season's end: everyone a year older; the other clubs' players grow, the old ones fade ---------- */
+function ageSquads() {
+  G.teams.forEach((T, i) =>
+    T.squad.forEach(p => {
+      addGrowth(p);
+      p.age++;
+      if (i)
+        for (const k of STATS) {
+          if (k === 'gk' && p.pos !== 'GK') continue;
+          grow(p, k, 1.6 * GR[p.pot[k]] * ageF(p.age) * (0.6 + 0.8 * R()));
+        }
+      if (p.age >= 31) {
+        const f = p.age - 30;
+        p.pac = Math.max(10, p.pac - ri(1, 1 + f));
+        p.sta = Math.max(10, p.sta - ri(0, 1 + f));
+        for (const k of ['sho', 'pas', 'tac', 'drb', 'str'])
+          if (R() < 0.12 * f) p[k] = Math.max(10, p[k] - 1);
+      }
+    })
+  );
+}
+
+/* ---------- the hub: the week strip and today's moment ---------- */
+function weekStrip() {
+  return `<div class="wk">${DAYS.map(
+    (d, i) =>
+      `<div class="wkd${i === G.day ? ' on' : i < G.day ? ' done' : ''}"><b>${d.slice(0, 3)}</b><span>${
+        i < G.day ? (G.dayLog[i] ? esc(G.dayLog[i].title) : '✓') : i === 2 ? 'Match' : 'Train or rest'
+      }</span></div>`
+  ).join('')}</div>`;
+}
+function dayResultHTML(r) {
+  if (!r) return '';
+  return `<div class="res"><b>${r.day}: ${esc(r.title)}</b>${r.pops.length ? `<div class="pops">${r.pops.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}${r.notes.map(n => `<div>${n}</div>`).join('')}</div>`;
+}
+function renderDay(el) {
+  const T = US(),
+    plan = trainPlan(T),
+    fo = FOCI.find(f => f.id === plan.focus),
+    tired = T.squad.slice(0, 11).filter(p => p.fit < 70).length,
+    inj = T.squad.filter(p => p.inj > 0);
+  el.innerHTML = `${weekStrip()}
+ <div class="rowl"><span>${DAYS[G.day]} · Week ${G.week + 1}</span><span>${inj.length ? `🩹 ${inj.length} injured` : ''}</span></div>
+ <p class="note" style="margin:6px 0">Plan: <b>${fo.n}</b>${plan.focus === 'tac' ? ` (${STYLES[plan.style].name})` : ''}, ${plan.int}${plan.pf.length ? `, ${plan.pf.length} personal focus` : ''}. Change it under Training.${tired ? ` ${tired} of your XI are below 70 fitness.` : ''}</p>
+ <div class="seg"><button class="go" id="dTrain" style="flex:2">Train ▶</button><button id="dRest" style="flex:1">Rest</button></div>
+ ${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
+}
 
 /* ===== 50-render-match.js ===== */
 /* ---------- match render: camera follows the ball ---------- */
@@ -6621,6 +7062,9 @@ document.fonts &&
   });
 /* test handle: lets tools/sim play seeded matches in the real page */
 window.__lp = {
+  get G() {
+    return G;
+  },
   setFormation(f) {
     US().tactic.form = f;
   },

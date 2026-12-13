@@ -57,6 +57,54 @@ function npFromStats(p) {
   return p.pac + p.drb > p.sho + p.str + 6 ? 'W' : 'ST';
 }
 
+/* ---------- growth: age and a hidden growth grade per stat (used by training in 41-week.js) ---------- */
+const STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta', 'gk'];
+/* growth grades: how fast a stat grows in training. B is average */
+const GRADES = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+const GR = { D: 0.4, C: 0.7, B: 1, A: 1.35, S: 1.8, SS: 2.3, SSS: 3 };
+const GRADE_W = [10, 30, 39.7, 14, 5, 1.2, 0.12];
+const rollGrade = () => {
+  let x = R() * GRADE_W.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < GRADES.length; i++) if ((x -= GRADE_W[i]) < 0) return GRADES[i];
+  return 'B';
+};
+const gradeHint = g =>
+  GR[g] >= 1.8
+    ? 'picks it up fast'
+    : g === 'A'
+      ? 'a good learner'
+      : g === 'B'
+        ? 'steady progress'
+        : 'a slow learner';
+/* young players grow fast, growth fades after the late twenties */
+const ageF = a => (a <= 20 ? 1.4 : a <= 23 ? 1.2 : a <= 26 ? 1 : a <= 29 ? 0.7 : a <= 32 ? 0.4 : 0.2);
+
+/* old saves and fresh players: age, grades, progress. Old saves get values from a hash of the id, without the match RNG */
+const hashN = s => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0) / 4294967296;
+};
+function addGrowth(p) {
+  if (p.age == null) p.age = 18 + Math.floor(hashN(p.id + 'age') * 15);
+  if (!p.pot) {
+    p.pot = {};
+    for (const k of STATS) {
+      let x = hashN(p.id + k) * 100;
+      p.pot[k] = 'B';
+      for (let i = 0; i < GRADES.length; i++)
+        if ((x -= GRADE_W[i]) < 0) {
+          p.pot[k] = GRADES[i];
+          break;
+        }
+    }
+  }
+  p.xp = p.xp || {};
+  p.seen = p.seen || {};
+  p.pk = p.pk || {};
+  p.inj = p.inj || 0;
+}
+
 function mkPlayer(pos, lvl, used) {
   let name,
     n = 0;
@@ -113,6 +161,13 @@ function mkPlayer(pos, lvl, used) {
     ST: { sho: 13, str: 4, pac: 2, tac: -14 }
   };
   for (const [k, d] of Object.entries(PROF[p.np] || {})) b(k, d);
+  /* age: young players start a little lower and have room to grow */
+  p.age = Math.round(17 + R() * 8 + R() * 9);
+  if (p.age <= 20) for (const k of ['sho', 'pas', 'tac', 'drb']) b(k, -5);
+  else if (p.age <= 23) for (const k of ['sho', 'pas', 'tac', 'drb']) b(k, -2);
+  if (p.age >= 31) b('pac', -(p.age - 30) * 2);
+  p.pot = {};
+  for (const k of STATS) p.pot[k] = rollGrade();
   persona(p);
   if (p.tall) b('str', 7);
   return p;

@@ -1,0 +1,275 @@
+/* ---------- the week: Monday, Wednesday, Saturday. Training, growth, fitness and injuries ---------- */
+const DAYS = ['Monday', 'Wednesday', 'Saturday'];
+
+const capS = t => t[0].toUpperCase() + t.slice(1);
+/* ---------- training sessions ---------- */
+const FOCI = [
+  { id: 'shoot', n: 'Shooting', st: { sho: 1 }, txt: 'Finishing, volleys, long efforts.' },
+  { id: 'pass', n: 'Passing & vision', st: { pas: 1 }, txt: 'Rondos, switches, through balls.' },
+  { id: 'drib', n: 'Dribbling & pace', st: { drb: 1, pac: 0.5 }, txt: 'Cones, one-on-ones, sprints.' },
+  { id: 'def', n: 'Defending', st: { tac: 1, str: 0.4 }, txt: 'Tackling, jockeying, shape.' },
+  { id: 'fit', n: 'Fitness & strength', st: { sta: 1, str: 0.6 }, txt: 'Hard running and the gym. Tiring.' },
+  { id: 'set', n: 'Set pieces', st: { sho: 0.4, pas: 0.4 }, txt: 'Free kicks, corners, penalties.' },
+  { id: 'tac', n: 'Tactics', st: {}, txt: 'Learn a playing style: familiarity goes up.' }
+];
+const INTENS = [
+  ['light', 'Light', 0.5, 3],
+  ['normal', 'Normal', 1, 7],
+  ['hard', 'Hard', 1.5, 12]
+];
+const PF_STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta'];
+const MAX_INJ = 3;
+
+const trainPlan = T => (T.plan = T.plan || { focus: 'pass', int: 'normal', style: T.tactic.style, pf: [] });
+const injured = T => T.squad.filter(p => p.inj > 0).length;
+
+/* progress on one stat; a full bar is +1 */
+function grow(p, k, amt, out) {
+  if (p[k] >= 95 || amt <= 0) return;
+  p.xp[k] = (p.xp[k] || 0) + amt * (p[k] >= 80 ? 0.6 : 1);
+  while (p.xp[k] >= 1 && p[k] < 95) {
+    p.xp[k] -= 1;
+    p[k]++;
+    if (out) out.push([p, k]);
+  }
+}
+/* he has done this stat in training: the grade shows bit by bit */
+function study(p, k, w, notes) {
+  const before = p.seen[k] || 0;
+  p.seen[k] = before + w;
+  if (!p.pk[k] && p.seen[k] >= 10) {
+    p.pk[k] = true;
+    notes.push(`🔎 ${p.first[0]}. ${p.name}: ${capS(SN[k])} potential is <b>${p.pot[k]}</b>.`);
+  } else if (!p.pk[k] && before < 4 && p.seen[k] >= 4)
+    notes.push(`${p.first[0]}. ${p.name} seems ${gradeHint(p.pot[k])} at ${SN[k]}.`);
+  /* a breakthrough: a gifted player shows it straight away */
+  if (!p.pk[k] && GR[p.pot[k]] >= 1.8 && R() < 0.04 * w) {
+    p.pk[k] = true;
+    notes.push(
+      `✨ ${p.first[0]}. ${p.name} is ${k === 'sho' ? 'hitting them sweetly' : k === 'pac' ? 'flying in the sprints' : k === 'pas' ? 'finding every pass' : k === 'tac' ? 'winning every tackle' : k === 'drb' ? 'leaving everyone on the floor' : 'outworking everyone'} in training. ${capS(SN[k])} potential: <b>${p.pot[k]}</b>!`
+    );
+  }
+}
+/* a session can teach a trait when the right focus meets the right player */
+const TRAIN_TRAIT = {
+  set: ['dead', 'sho'],
+  shoot: ['rocket', 'sho'],
+  pass: ['play', 'pas'],
+  drib: ['show', 'drb']
+};
+function learnTrait(p, focus, f, notes) {
+  const tt = TRAIN_TRAIT[focus];
+  if (!tt) return;
+  const [id, k] = tt;
+  p.tr = p.tr || [];
+  if (p.tr.some(t => t.id === id) || !TRAITS[id].ok(p) || p.tr.filter(t => !TRAITS[t.id].flaw).length >= 2)
+    return;
+  /* only after real practice, and mostly for the gifted */
+  if ((p.seen[k] || 0) >= 8 && R() < 0.0015 * GR[p.pot[k]] ** 3 * f) {
+    p.tr.push({ id, ev: TRAITS[id].need, found: { wk: G.week + 1, s: G.season, vs: 'the training ground' } });
+    notes.push(`🌟 ${p.first[0]}. ${p.name} has become a <b>${TRAITS[id].n}</b> through all that work!`);
+  }
+}
+
+function runSession() {
+  const T = US(),
+    plan = trainPlan(T),
+    fo = FOCI.find(f => f.id === plan.focus),
+    [, , mul, cost] = INTENS.find(i => i[0] === plan.int),
+    pops = [],
+    notes = [];
+  let hurt = null;
+  for (const p of T.squad) {
+    addGrowth(p);
+    if (p.inj > 0) continue;
+    const pf = plan.pf.find(x => x.id === p.id),
+      base = 0.22 * mul * ageF(p.age) * (0.7 + 0.6 * p.ps.pro);
+    if (p.pos === 'GK') {
+      grow(p, 'gk', base * 0.9 * GR[p.pot.gk], pops);
+      study(p, 'gk', 1, notes);
+    }
+    for (const [k, w] of Object.entries(fo.st)) {
+      if (p.pos === 'GK' && k !== 'sta') continue;
+      grow(p, k, base * w * GR[p.pot[k]], pops);
+      study(p, k, w, notes);
+    }
+    if (pf && p[pf.k] != null) {
+      grow(p, pf.k, base * 1.2 * GR[p.pot[pf.k]], pops);
+      study(p, pf.k, 1.2, notes);
+    }
+    learnTrait(p, plan.focus, mul, notes);
+    p.fit = Math.max(25, p.fit - cost - (pf ? 3 : 0) - (plan.focus === 'fit' ? 3 : 0));
+    /* hard sessions carry a small risk; tired legs make it bigger. One knock a week at most, never past the cap */
+    if (
+      plan.int === 'hard' &&
+      !hurt &&
+      !G.wkInj &&
+      injured(T) < MAX_INJ &&
+      R() < 0.006 * (1 + (100 - p.fit) / 40)
+    )
+      hurt = p;
+  }
+  if (plan.focus === 'tac') {
+    const k = plan.style,
+      b = T.fam[k];
+    for (const s in T.fam) if (s !== k) T.fam[s] = Math.max(10, T.fam[s] - 1);
+    T.fam[k] = Math.min(100, b + 8 * mul);
+    notes.push(`${STYLES[k].name} familiarity ${Math.round(b)} → ${Math.round(T.fam[k])}.`);
+  }
+  if (hurt) {
+    hurt.inj = injDays();
+    G.wkInj = true;
+    notes.push(`🩹 ${hurt.first[0]}. ${hurt.name} pulled up in training: out for ${hurt.inj} days.`);
+  }
+  return { title: `${fo.n} · ${plan.int}`, pops, notes };
+}
+/* a knock is a few days; sometimes a couple of weeks, rarely longer */
+const injDays = () => {
+  const x = R();
+  return x < 0.6 ? ri(2, 5) : x < 0.9 ? ri(7, 12) : ri(14, 24);
+};
+
+/* ---------- days passing: recovery and injuries healing ---------- */
+/* recovery per day: a share of what he is missing, so tired legs come back quicker than fresh ones */
+const recovShare = p =>
+  clamp(
+    0.11 + (0.06 * p.sta) / 100 + 0.04 * p.ps.pro + (p.age < 24 ? 0.02 : 0) - Math.max(0, p.age - 30) * 0.008,
+    0.06,
+    0.25
+  );
+function passDays(n, notes) {
+  for (const T of G.teams)
+    for (const p of T.squad) {
+      addGrowth(p);
+      for (let d = 0; d < n; d++) p.fit = Math.min(100, p.fit + recovShare(p) * (100 - p.fit) + 1);
+      if (p.inj > 0) {
+        p.inj = Math.max(0, p.inj - n);
+        if (!p.inj && T === US() && notes) notes.push(`💪 ${p.first[0]}. ${p.name} is fit again.`);
+      }
+    }
+}
+/* the other clubs train too: a normal session's tiredness on Monday and Wednesday */
+function otherClubsTrain() {
+  G.teams.forEach((T, i) => {
+    if (i) for (const p of T.squad) if (!p.inj) p.fit = Math.max(25, p.fit - 6);
+  });
+}
+
+/* Monday or Wednesday: train or rest, then the next moment of the week */
+function dayAction(kind) {
+  if (G.day >= 2) return;
+  let res;
+  if (kind === 'rest') {
+    for (const p of US().squad) p.fit = Math.min(100, p.fit + 12);
+    res = { title: 'Rest day', pops: [], notes: ['Feet up. Fitness recovers well.'] };
+  } else res = runSession();
+  otherClubsTrain();
+  passDays(2, res.notes);
+  res.day = DAYS[G.day];
+  G.dayLog = (G.dayLog || []).concat([res2save(res)]);
+  G.day++;
+  save();
+  renderHub();
+}
+/* keep the day's result small in the save: names and stats, not player objects */
+const res2save = r => ({
+  day: r.day,
+  title: r.title,
+  pops: r.pops.map(([p, k]) => `${p.first[0]}. ${p.name} +1 ${SN[k]}`),
+  notes: r.notes
+});
+/* after the match: back to Monday */
+function weekOver() {
+  G.day = 0;
+  G.dayLog = [];
+  G.wkInj = false;
+  passDays(2);
+}
+
+/* ---------- injuries in a match: a hard knock can leave a player limping ---------- */
+function matchInjury(m) {
+  if (m.gk || m.inj || (M.injT && M.injT[m.ti])) return;
+  const T = m.ti === 0 ? US() : G.teams.find(t => t.name === M.teams[m.ti].name);
+  if (!T || injured(T) >= MAX_INJ) return;
+  if (R() < 0.035 * (1 + (100 - m.fit) / 60)) {
+    m.inj = true;
+    (M.injT = M.injT || [0, 0])[m.ti] = 1;
+    say(`🩹 ${m.p.name} is hurt... he'll have to play on, limping.`, m.ti === 0);
+  }
+}
+/* after the final whistle: the limping players are out for a while */
+function settleInjuries() {
+  for (const m of M.ms.concat(M.sent || []))
+    if (m.inj) {
+      m.p.inj = injDays() + 2;
+      if (m.ti === 0)
+        (M.disc2 = M.disc2 || []).push(`🩹 ${m.p.first[0]}. ${m.p.name} is out for ${m.p.inj} days.`);
+    }
+}
+/* before kick-off: an injured player can't start; the best fit from the bench takes his place */
+function benchInjured(T) {
+  const sl = FORM[T.tactic.form];
+  for (let i = 0; i < 11; i++) {
+    if (!(T.squad[i].inj > 0)) continue;
+    let bj = -1,
+      bv = -1;
+    for (let j = 11; j < T.squad.length; j++) {
+      const q = T.squad[j];
+      if (q.inj > 0) continue;
+      const v = ovr(q, sl[i][2]) * (1 + 2 * comfort(npFit(q.np, sl[i])));
+      if (v > bv) {
+        bv = v;
+        bj = j;
+      }
+    }
+    if (bj >= 0) [T.squad[i], T.squad[bj]] = [T.squad[bj], T.squad[i]];
+  }
+}
+
+/* ---------- season's end: everyone a year older; the other clubs' players grow, the old ones fade ---------- */
+function ageSquads() {
+  G.teams.forEach((T, i) =>
+    T.squad.forEach(p => {
+      addGrowth(p);
+      p.age++;
+      if (i)
+        for (const k of STATS) {
+          if (k === 'gk' && p.pos !== 'GK') continue;
+          grow(p, k, 1.6 * GR[p.pot[k]] * ageF(p.age) * (0.6 + 0.8 * R()));
+        }
+      if (p.age >= 31) {
+        const f = p.age - 30;
+        p.pac = Math.max(10, p.pac - ri(1, 1 + f));
+        p.sta = Math.max(10, p.sta - ri(0, 1 + f));
+        for (const k of ['sho', 'pas', 'tac', 'drb', 'str'])
+          if (R() < 0.12 * f) p[k] = Math.max(10, p[k] - 1);
+      }
+    })
+  );
+}
+
+/* ---------- the hub: the week strip and today's moment ---------- */
+function weekStrip() {
+  return `<div class="wk">${DAYS.map(
+    (d, i) =>
+      `<div class="wkd${i === G.day ? ' on' : i < G.day ? ' done' : ''}"><b>${d.slice(0, 3)}</b><span>${
+        i < G.day ? (G.dayLog[i] ? esc(G.dayLog[i].title) : '✓') : i === 2 ? 'Match' : 'Train or rest'
+      }</span></div>`
+  ).join('')}</div>`;
+}
+function dayResultHTML(r) {
+  if (!r) return '';
+  return `<div class="res"><b>${r.day}: ${esc(r.title)}</b>${r.pops.length ? `<div class="pops">${r.pops.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}${r.notes.map(n => `<div>${n}</div>`).join('')}</div>`;
+}
+function renderDay(el) {
+  const T = US(),
+    plan = trainPlan(T),
+    fo = FOCI.find(f => f.id === plan.focus),
+    tired = T.squad.slice(0, 11).filter(p => p.fit < 70).length,
+    inj = T.squad.filter(p => p.inj > 0);
+  el.innerHTML = `${weekStrip()}
+ <div class="rowl"><span>${DAYS[G.day]} · Week ${G.week + 1}</span><span>${inj.length ? `🩹 ${inj.length} injured` : ''}</span></div>
+ <p class="note" style="margin:6px 0">Plan: <b>${fo.n}</b>${plan.focus === 'tac' ? ` (${STYLES[plan.style].name})` : ''}, ${plan.int}${plan.pf.length ? `, ${plan.pf.length} personal focus` : ''}. Change it under Training.${tired ? ` ${tired} of your XI are below 70 fitness.` : ''}</p>
+ <div class="seg"><button class="go" id="dTrain" style="flex:2">Train ▶</button><button id="dRest" style="flex:1">Rest</button></div>
+ ${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
+}

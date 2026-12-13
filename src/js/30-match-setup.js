@@ -34,6 +34,7 @@ function startMatch() {
     oi = h === 0 ? a : h,
     opp = G.teams[oi];
   autoPick(opp);
+  benchInjured(US());
   const mk = (T, ti) => ({
     name: T.name,
     col: T.col,

@@ -21,7 +21,9 @@ function autoPick(T) {
     let bi = 0,
       bv = -1;
     pool.forEach((p, j) => {
-      const v = ovr(p, sl[i][2]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100);
+      const v =
+        ovr(p, sl[i][2]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100) -
+        (p.inj > 0 ? 1000 : 0);
       if (v > bv) {
         bv = v;
         bi = j;
@@ -70,13 +72,17 @@ function newGame() {
     autoPick(T);
     return T;
   });
-  return { v: 1, season: 1, week: 0, teams, fix: roundRobin(8), trained: null, last: null, history: [] };
+  return { v: 1, season: 1, week: 0, day: 0, dayLog: [], teams, fix: roundRobin(8), last: null, history: [] };
 }
 let G;
 try {
   G = JSON.parse(localStorage.getItem(KEY));
 } catch (e) {}
 if (!G || G.v !== 1) G = newGame();
+if (G.day == null) {
+  G.day = 0;
+  G.dayLog = [];
+}
 /* the temporary test superstar is gone: drop him from old saves */
 for (const T of G.teams) {
   const had = T.squad.some(p => p.id === 'teststar');

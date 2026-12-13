@@ -145,45 +145,6 @@ const STYLES = {
   shoot: { name: 'Shoot on sight', desc: 'Have a go from anywhere.' }
 };
 const MENT = ['Defensive', 'Balanced', 'Attacking'];
-const DRILLS = [
-  { id: 'rondo', name: 'Rondo circles', style: 'short', st: { pas: 1 }, txt: 'Keep-ball in tight squares.' },
-  {
-    id: 'long',
-    name: 'Over the top',
-    style: 'direct',
-    st: { pas: 0.6, pac: 0.6 },
-    txt: 'Long diagonals and runs in behind.'
-  },
-  {
-    id: 'cross',
-    name: 'Crossing & heading',
-    style: 'wing',
-    st: { pac: 0.6, pas: 0.6 },
-    txt: 'Overlaps, crosses, attack the box.'
-  },
-  {
-    id: 'shoot',
-    name: 'Shooting gallery',
-    style: 'shoot',
-    st: { sho: 1 },
-    txt: 'Volleys, finesse, long efforts.'
-  },
-  {
-    id: 'press',
-    name: 'Press & tackle',
-    style: null,
-    st: { tac: 1, str: 0.5 },
-    txt: 'Win it back, all together.'
-  },
-  {
-    id: 'drib',
-    name: 'Cones & gym',
-    style: null,
-    st: { drb: 0.8, str: 0.6 },
-    txt: 'Close control, then the weights room.'
-  },
-  { id: 'rest', name: 'Rest day', style: null, st: {}, txt: 'Ice baths and a team lunch.' }
-];
 const SN = {
   pac: 'pace',
   sho: 'shooting',

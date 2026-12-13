@@ -18,7 +18,11 @@ The simulation is in a good place. Further match work only when playing shows a 
 - The taker plays from a dead ball: shoot, cross or pass. No dribbling off a free kick.
 - Direct free kicks use shooting; crosses and corners use passing. New trait **Dead-ball specialist** makes both better.
 
-## 2. The week, training and growth 📋
+## 2. The week, training and growth 🔨
+Done: the week strip (Mon/Wed/Sat, day by day), fitness carrying over, training sessions (focus, intensity, personal focus),
+ages, hidden growth grades with discovery, learning traits in training, basic injuries (max 3 at once per squad).
+Still to do here: friendlies, match-day management (subs, shouts).
+
 **The week has three moments: Monday, Wednesday, Saturday.**
 - Saturday is the league match. Monday and Wednesday are yours: training, rest, a friendly, or a cup match.
 - Fitness carries over through the week: hard training before a match means tired legs on Saturday.

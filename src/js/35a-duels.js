@@ -14,6 +14,7 @@ function knock(m, t, down) {
   m.stag = down ? 0 : t;
   m.vx *= down ? 0.3 : 0.5;
   m.vy *= down ? 0.3 : 0.5;
+  if (down) matchInjury(m);
 }
 function looseBall(m, v0, v1) {
   const b = M.ball,

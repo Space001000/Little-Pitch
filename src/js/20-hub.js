@@ -50,8 +50,7 @@ const roPrev = new ResizeObserver(drawPrev);
 roPrev.observe(prev);
 /* ---------- hub UI ---------- */
 let tab = 'squad',
-  sel = null,
-  trainMsg = '';
+  sel = null;
 function renderTop() {
   const r = US().row;
   $('#chipSeason').textContent = `Season ${G.season}`;
@@ -60,6 +59,10 @@ function renderTop() {
 }
 function renderNext() {
   const el = $('#next');
+  if (G.week < WEEKS && G.day < 2) {
+    renderDay(el);
+    return;
+  }
   if (G.week >= WEEKS) {
     el.innerHTML = `<h2>Season complete</h2><p>See the final table under League.</p><button class="go" id="newSeason">Start season ${G.season + 1}</button>`;
     return;
@@ -70,13 +73,14 @@ function renderNext() {
   const ro = rating(opp),
     ru = rating(US());
   const pos = table().findIndex(x => x.i !== 0 && x.t === opp) + 1;
-  el.innerHTML = `<div class="rowl"><span>Next match · ${h === 0 ? 'Home' : 'Away'}</span><span>${G.trained ? 'Trained ✓' : 'Not trained yet'}</span></div>
+  const inj = US().squad.filter(p => p.inj > 0).length;
+  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? 'Home' : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
  <div class="vs"><svg class="badge" viewBox="0 0 30 34"><path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="${opp.col2}"/><path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="${opp.col}"/></svg><h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
  <div class="rowl"><span>Plan: ${US().tactic.form}, ${STYLES[US().tactic.style].name}</span><span>Familiarity ${Math.round(US().fam[US().tactic.style])}</span></div>
- <button class="go" id="kick">Kick off ▶</button>`;
+ <button class="go" id="kick">Kick off ▶</button>${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }
 const fitCol = f => (f > 75 ? '#2fb35a' : f > 50 ? '#e9b42d' : '#e2574c');
 function renderSquad() {
@@ -84,12 +88,12 @@ function renderSquad() {
     sl = FORM[T.tactic.form];
   return `<p class="note">Your first eleven line up in the slots below. Tap one player, then another, to swap them. Next to each name is his natural position: grey when he plays it, amber when he is near it, red when he is out of position (he plays a bit worse there).</p>
  <div class="seg" style="margin-bottom:10px"><button id="auto">Auto-pick best XI</button></div>
- <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>DRB</th><th>STR</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
+ <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Age</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>DRB</th><th>STR</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
  ${T.squad
    .map((p, i) => {
      const r = i < 11 ? sl[i][2] : null,
        nf = i < 11 ? npFit(p.np, sl[i]) : 1;
-     return `<tr class="pick${sel === i ? ' sel' : ''}${i === 11 ? ' benchgap' : ''}" data-i="${i}" tabindex="0"><td><span class="role ${r || 'BN'}">${r || 'SUB'}</span></td><td>${p.num}</td><td><button class="info" data-card="${i}" aria-label="Player card for ${esc(p.name)}">i</button> ${esc(p.first[0])}. ${esc(p.name)} <span class="${nf === 0 ? 'oop' : ''}" title="${NP_NAME[p.np]}${nf === 0 ? ', out of position' : nf === 0.5 ? ', near his position' : ''}" style="font-size:12px;color:${nf === 0 ? '' : nf === 0.5 ? '#e9b42d' : 'var(--mute)'}">${p.np}</span>${(
+     return `<tr class="pick${sel === i ? ' sel' : ''}${i === 11 ? ' benchgap' : ''}" data-i="${i}" tabindex="0"><td><span class="role ${r || 'BN'}">${r || 'SUB'}</span></td><td>${p.num}</td><td><button class="info" data-card="${i}" aria-label="Player card for ${esc(p.name)}">i</button> ${esc(p.first[0])}. ${esc(p.name)}${p.inj > 0 ? ` <span class="injb" title="Injured: out for ${p.inj} more days">🩹${p.inj}d</span>` : ''} <span class="${nf === 0 ? 'oop' : ''}" title="${NP_NAME[p.np]}${nf === 0 ? ', out of position' : nf === 0.5 ? ', near his position' : ''}" style="font-size:12px;color:${nf === 0 ? '' : nf === 0.5 ? '#e9b42d' : 'var(--mute)'}">${p.np}</span>${(
        p.tr || []
      )
        .filter(t => t.found)
@@ -99,27 +103,59 @@ function renderSquad() {
        )
        .join(
          ''
-       )}</td><td><b>${ovr(p, r || p.pos)}</b></td><td>${p.pac}</td><td>${p.sho}</td><td>${p.pas}</td><td>${p.tac}</td><td>${p.drb}</td><td>${p.str}</td><td>${p.sta}</td><td>${p.gk}</td><td><span class="fit"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span> ${Math.round(p.fit)}</td><td>${p.goals}</td></tr>`;
+       )}</td><td>${p.age}</td><td><b>${ovr(p, r || p.pos)}</b></td><td>${p.pac}</td><td>${p.sho}</td><td>${p.pas}</td><td>${p.tac}</td><td>${p.drb}</td><td>${p.str}</td><td>${p.sta}</td><td>${p.gk}</td><td><span class="fit"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span> ${Math.round(p.fit)}</td><td>${p.goals}</td></tr>`;
    })
    .join('')}
  </tbody></table></div>`;
 }
 function renderTrain() {
-  const T = US();
-  return `<p class="note">One session a week. Style drills raise how well the squad understands that way of playing: with low familiarity they forget the plan and improvise.</p>
- <div class="grid">${DRILLS.map(
-   d =>
-     `<button class="opt" data-d="${d.id}" ${G.trained ? 'disabled' : ''} aria-pressed="${G.trained === d.id}"><b>${d.name}</b><span>${d.txt}</span><span>${d.style ? `Teaches ${STYLES[d.style].name} · ` : ''}${
-       Object.keys(d.st)
-         .map(k => '+' + SN[k])
-         .join(', ') || '+fitness'
+  const T = US(),
+    plan = trainPlan(T),
+    pfSel = (x, i) => {
+      const gk = x && T.squad.some(p => p.id === x.id && p.pos === 'GK');
+      const pl = `<select data-pfp="${i}" aria-label="Personal focus player ${i + 1}"><option value="">Nobody</option>${T.squad
+        .map(
+          p =>
+            `<option value="${p.id}"${x && x.id === p.id ? ' selected' : ''}>${esc(p.first[0])}. ${esc(p.name)} · ${p.np} · age ${p.age}</option>`
+        )
+        .join('')}</select>`;
+      const st = `<select data-pfk="${i}" aria-label="Personal focus stat ${i + 1}">${(gk
+        ? ['gk', ...PF_STATS]
+        : PF_STATS
+      )
+        .map(k => `<option value="${k}"${x && x.k === k ? ' selected' : ''}>${SN[k]}</option>`)
+        .join('')}</select>`;
+      return `<div class="pfrow">${pl}${st}</div>`;
+    };
+  return `<p class="note">Monday and Wednesday are training days: set the plan here, then train or rest from the week panel. How fast a player grows depends on his age, his professionalism and a hidden potential per stat, which shows itself the more he trains it.</p>
+ <h3 style="margin-top:0">Squad focus</h3><div class="grid">${FOCI.map(
+   f =>
+     `<button class="opt" data-fo="${f.id}" aria-pressed="${plan.focus === f.id}"><b>${f.n}</b><span>${f.txt}</span><span>${
+       Object.keys(f.st)
+         .map(k => SN[k])
+         .join(' · ') || 'Familiarity'
      }</span></button>`
  ).join('')}</div>
- ${trainMsg ? `<div class="res">${trainMsg}</div>` : G.trained ? `<div class="res">Training's done for this week. Time for the match.</div>` : ''}
+ ${
+   plan.focus === 'tac'
+     ? `<h3>Which style</h3><div class="seg">${Object.entries(STYLES)
+         .map(
+           ([k, st]) =>
+             `<button class="opt" style="flex:1;min-width:110px" data-sty="${k}" aria-pressed="${plan.style === k}"><b>${st.name}</b><span>Familiarity ${Math.round(T.fam[k])}</span></button>`
+         )
+         .join('')}</div>`
+     : ''
+ }
+ <h3>Intensity</h3><div class="seg">${INTENS.map(
+   ([k, n, mul, cost]) =>
+     `<button class="opt" style="flex:1;min-width:110px" data-int="${k}" aria-pressed="${plan.int === k}"><b>${n}</b><span>${mul}× growth · −${cost} fitness${k === 'hard' ? ' · injury risk' : ''}</span></button>`
+ ).join('')}</div>
+ <h3>Personal focus</h3><p class="note" style="margin-top:0">Up to three players get extra work on one stat, on top of the squad session. A little more tiring for them.</p>
+ ${[0, 1, 2].map(i => pfSel(plan.pf[i], i)).join('')}
  <h3>Style familiarity</h3>${Object.entries(STYLES)
    .map(
-     ([k, s]) =>
-       `<div class="rowl" style="margin-top:8px"><span>${s.name}</span><span>${Math.round(T.fam[k])}</span></div><div class="bar"><i style="width:${T.fam[k]}%"></i></div>`
+     ([k, st]) =>
+       `<div class="rowl" style="margin-top:8px"><span>${st.name}</span><span>${Math.round(T.fam[k])}</span></div><div class="bar"><i style="width:${T.fam[k]}%"></i></div>`
    )
    .join('')}`;
 }
@@ -235,6 +271,20 @@ function tacticClick(e) {
 }
 /* set-piece taker dropdowns */
 document.addEventListener('change', e => {
+  /* personal focus: player and stat per row */
+  const pf = e.target.closest && e.target.closest('select[data-pfp],select[data-pfk]');
+  if (pf) {
+    const plan = trainPlan(US()),
+      rows = [0, 1, 2].map(i => plan.pf[i] || null),
+      i = +(pf.dataset.pfp ?? pf.dataset.pfk);
+    if (pf.dataset.pfp != null)
+      rows[i] = pf.value ? { id: pf.value, k: (rows[i] && rows[i].k) || 'sho' } : null;
+    else if (rows[i]) rows[i].k = pf.value;
+    plan.pf = rows.filter(Boolean);
+    save();
+    renderHub();
+    return;
+  }
   const s = e.target.closest && e.target.closest('select[data-sp]');
   if (!s) return;
   const T = US();
@@ -279,8 +329,15 @@ $('#panel').addEventListener('click', e => {
     return;
   }
   if (tab === 'train') {
-    const b = e.target.closest('[data-d]');
-    if (b && !G.trained) train(b.dataset.d);
+    const b = e.target.closest('button'),
+      plan = trainPlan(US());
+    if (!b) return;
+    if (b.dataset.fo) plan.focus = b.dataset.fo;
+    else if (b.dataset.int) plan.int = b.dataset.int;
+    else if (b.dataset.sty) plan.style = b.dataset.sty;
+    else return;
+    save();
+    renderHub();
     return;
   }
   if (tab === 'tactics' && tacticClick(e)) {
@@ -293,47 +350,7 @@ $('#panel').addEventListener('keydown', e => {
 });
 $('#next').addEventListener('click', e => {
   if (e.target.closest('#kick')) startMatch();
+  if (e.target.closest('#dTrain')) dayAction('train');
+  if (e.target.closest('#dRest')) dayAction('rest');
   if (e.target.closest('#newSeason')) newSeason();
 });
-function train(id) {
-  const d = DRILLS.find(x => x.id === id),
-    T = US();
-  const gains = {};
-  for (const p of T.squad) {
-    if (id === 'rest') {
-      p.fit = Math.min(100, p.fit + 25);
-      continue;
-    }
-    p.fit = Math.max(30, p.fit - 6);
-    for (const [k, w] of Object.entries(d.st)) {
-      const roll = R() * w * (p[k] > 75 ? 0.5 : 1) * (0.7 + 0.6 * (p.ps ? p.ps.pro : 0.5));
-      const g = roll > 0.8 ? 2 : roll > 0.35 ? 1 : 0;
-      if (g) {
-        p[k] = Math.min(95, p[k] + g);
-        gains[k] = (gains[k] || 0) + g;
-      }
-    }
-    if (p.pos === 'GK' && R() < 0.45) {
-      p.gk = Math.min(95, p.gk + 1);
-      gains.gk = (gains.gk || 0) + 1;
-    }
-  }
-  let fm = '';
-  if (d.style) {
-    const b = T.fam[d.style];
-    for (const k in T.fam) if (k !== d.style) T.fam[k] = Math.max(10, T.fam[k] - 2);
-    T.fam[d.style] = Math.min(100, b + ri(10, 14));
-    fm = ` ${STYLES[d.style].name} familiarity ${Math.round(b)} → ${Math.round(T.fam[d.style])}.`;
-  }
-  trainMsg =
-    id === 'rest'
-      ? 'The squad put their feet up. Fitness +25 across the board.'
-      : `${d.name} done. Squad gained ${
-          Object.entries(gains)
-            .map(([k, v]) => `+${v} ${SN[k]}`)
-            .join(', ') || 'a little confidence'
-        }.${fm}`;
-  G.trained = id;
-  save();
-  renderHub();
-}
