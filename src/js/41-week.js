@@ -253,7 +253,15 @@ function weekStrip() {
   return `<div class="wk">${DAYS.map(
     (d, i) =>
       `<div class="wkd${i === G.day ? ' on' : i < G.day ? ' done' : ''}"><b>${d.slice(0, 3)}</b><span>${
-        i < G.day ? (G.dayLog[i] ? esc(G.dayLog[i].title) : '✓') : i === 2 ? 'Match' : 'Train or rest'
+        i < G.day
+          ? G.dayLog[i]
+            ? esc(G.dayLog[i].title)
+            : '✓'
+          : i === 2
+            ? G.pre > 0
+              ? 'Friendly'
+              : 'Match'
+            : 'Train or rest'
       }</span></div>`
   ).join('')}</div>`;
 }
@@ -269,7 +277,7 @@ function renderDay(el) {
     tired = T.squad.slice(0, 11).filter(p => p.fit < 70).length,
     inj = T.squad.filter(p => p.inj > 0);
   el.innerHTML = `${weekStrip()}
- <div class="rowl"><span>${DAYS[G.day]} · Week ${G.week + 1}</span><span>${inj.length ? `🩹 ${inj.length} injured` : ''}</span></div>
+ <div class="rowl"><span>${DAYS[G.day]} · ${G.pre > 0 ? `Pre-season ${PRE_WEEKS - G.pre + 1}` : `Week ${G.week + 1}`}</span><span>${inj.length ? `🩹 ${inj.length} injured` : ''}</span></div>
  <p class="note" style="margin:6px 0">Plan: <b>${fo.n}</b>${plan.focus === 'tac' ? ` (${STYLES[plan.style].name})` : ''}, ${plan.int}${plan.pf.length ? `, ${plan.pf.length} personal focus` : ''}. Change it under Training.${tired ? ` ${tired} of your XI are below 70 fitness.` : ''}</p>
  <div class="seg"><button class="go" id="dTrain" style="flex:2">Train ▶</button><button id="dRest" style="flex:1">Rest</button></div>
  ${friendlyCard()}${dayResultHTML((G.dayLog || [])[G.day - 1])}`;

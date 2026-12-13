@@ -48,11 +48,18 @@ Later: friendlies on cup days once the cup exists.
 **Match-day management** (fits here, once rotation matters): three substitutions, touchline shouts
 ("push up", "calm it down", "get it wide", "shoot more"), tired and out-of-position players visible on the bench screen.
 
-## 3. Money, contracts, transfers, scouting 📋
+## 3. Money, contracts, transfers, scouting 🔨
+Done (round A): Club tab with cash, wages and wage limit, transfer budget, fans; gates and wages per week; prize money;
+board target and verdict (no sacking); contracts with renewals and players leaving; trialists when the squad gets thin;
+3-week pre-season with training and friendlies; a bench that covers every line.
+Next: round B, transfers and scouting (pre-season window plus a short midseason one). Then round C, club upgrades and youth.
+
 A middle ground: about five numbers to watch, real trade-offs, no ticket prices or catering.
 - Income: home gates (attendance moves with results and fan mood), league prize money, cup runs and friendlies, player sales.
 - Costs: weekly wages; contracts of a few seasons that need renewing (a player doing well wants a raise); transfer fees.
 - Big club decisions that cost money over time: expand the stadium, youth set-up, a scout, a coach.
+- Owner idea: a supporter count that grows with results and drives income (gates and shop sales); club upgrades such as
+  training facilities (faster growth), fan facilities (more income per fan), stadium size, youth set-up, scouting.
 - The board sets a transfer budget and wage limit each season from expectations.
 - Scouting: fuzzy stats and potential grades that sharpen the longer you watch; scouts can hint at hidden traits, and sometimes get it wrong.
 - Buying, selling, loans; youngsters coming through each season.

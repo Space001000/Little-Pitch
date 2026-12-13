@@ -45,9 +45,9 @@ const NATIONS = [
     n: 'Dutch',
     w: 6,
     f: 'Bram Daan Joost Kees Lars Luuk Niels Ruud Sem Thijs Wout Jelle Stijn Bas Gijs Teun'.split(' '),
-    l: 'de Vries Bakker Visser Smit Mulder Bosman Hendriks van Dam Kuipers Dekker Brouwer Wolters de Graaf Vos Postma Huisman van Leeuwen Koster Schouten Timmer'.split(
-      ' '
-    )
+    l: 'de_Vries Bakker Visser Smit Mulder Bosman Hendriks van_Dam Kuipers Dekker Brouwer Wolters de_Graaf Vos Postma Huisman van_Leeuwen Koster Schouten Timmer'
+      .split(' ')
+      .map(x => x.replace('_', ' '))
   },
   {
     c: 'FRA',

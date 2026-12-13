@@ -31,7 +31,14 @@ function autoPick(T) {
     });
     xi[i] = pool.splice(bi, 1)[0];
   }
-  T.squad = [...xi, ...pool];
+  /* the bench: the best fit player of each line first, then the rest */
+  const ok = p => (p.inj > 0 ? 0 : ovr(p, p.pos)),
+    bench = [];
+  for (const r of ['GK', 'DF', 'MF', 'FW']) {
+    const c = pool.filter(p => p.pos === r).sort((a, b) => ok(b) - ok(a))[0];
+    if (c) bench.push(pool.splice(pool.indexOf(c), 1)[0]);
+  }
+  T.squad = [...xi, ...bench, ...pool.sort((a, b) => ok(b) - ok(a))];
 }
 const rating = T => {
   const sl = FORM[T.tactic.form];

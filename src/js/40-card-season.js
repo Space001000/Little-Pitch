@@ -168,7 +168,7 @@ function seasonEnd() {
   if (!G.history.find(h => h.s === G.season)) G.history.push({ s: G.season, pos, pts: r.pts });
   save();
   openModal(`<div class="big">${pos === 1 ? '🏆' : pos + (['th', 'st', 'nd', 'rd'][pos] || 'th')}</div><h2 style="text-align:center">${pos === 1 ? 'Champions!' : pos <= 3 ? 'A fine season' : 'Season over'}</h2>
- <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p><button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
+ <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p>${clubSeasonEnd(pos)}<button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
 }
 function newSeason() {
   G.season++;
@@ -186,6 +186,7 @@ function newSeason() {
       p.inj = 0;
     });
   });
+  clubNewSeason();
   save();
   renderHub();
 }

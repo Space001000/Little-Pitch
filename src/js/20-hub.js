@@ -54,11 +54,21 @@ let tab = 'squad',
 function renderTop() {
   const r = US().row;
   $('#chipSeason').textContent = `Season ${G.season}`;
-  $('#chipWeek').textContent = G.week < WEEKS ? `Week ${G.week + 1} of ${WEEKS}` : 'Season over';
+  $('#chipWeek').textContent =
+    G.pre > 0
+      ? `Pre-season ${PRE_WEEKS - G.pre + 1} of ${PRE_WEEKS}`
+      : G.week < WEEKS
+        ? `Week ${G.week + 1} of ${WEEKS}`
+        : 'Season over';
   $('#chipRec').textContent = `${r.w}W ${r.d}D ${r.l}L`;
 }
 function renderNext() {
   const el = $('#next');
+  if (G.pre > 0) {
+    if (G.day < 2) renderDay(el);
+    else preDay(el);
+    return;
+  }
   if (G.week < WEEKS && G.day === 1 && frToday()) {
     friendlyDay(el);
     return;
@@ -250,9 +260,12 @@ function renderPanel() {
         ? renderTrain()
         : tab === 'tactics'
           ? tacticsHTML(false)
-          : renderLeague();
+          : tab === 'club'
+            ? renderClub()
+            : renderLeague();
 }
 function renderHub() {
+  clubInit();
   renderTop();
   renderNext();
   renderPanel();
@@ -315,6 +328,7 @@ $('#tabs').addEventListener('click', e => {
 });
 $('#panel').addEventListener('click', e => {
   const T = US();
+  if (tab === 'club' && clubClick(e)) return;
   if (tab === 'squad') {
     const ib = e.target.closest('[data-card]');
     if (ib) {
@@ -366,6 +380,11 @@ $('#panel').addEventListener('keydown', e => {
 $('#next').addEventListener('click', e => {
   if (e.target.closest('#kick')) startMatch();
   if (e.target.closest('#kickF')) startMatch(G.fr.team);
+  if (e.target.closest('#kickP')) startMatch(preOpp());
+  if (e.target.closest('#preSkip')) {
+    preOver(false);
+    renderHub();
+  }
   if (e.target.closest('#frYes') || e.target.closest('#frNo')) {
     G.fr.state = e.target.closest('#frYes') ? 'yes' : 'no';
     save();

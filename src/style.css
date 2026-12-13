@@ -709,3 +709,13 @@ h3 {
 .res.fr { background: #2d5a3a; }
 .subp b { display: block; }
 .subp span { font-size: 11px; opacity: 0.8; margin-right: 6px; }
+.clubg { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.kpi { background: var(--card2, #eef4ef); border-radius: 12px; padding: 10px 12px; }
+.kpi span { display: block; font-size: 12px; color: var(--mute); }
+.kpi b { font-size: 22px; display: block; }
+.kpi small { font-size: 11px; color: var(--mute); }
+.ctr { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid #0001; }
+.ctr .opt { padding: 6px 10px; margin-left: 4px; font-size: 12px; }
+.ctr .ok { color: #2fb35a; font-weight: 700; }
+.ctr .no { color: #e2574c; font-weight: 700; }
+.lnk { background: none; border: 0; text-decoration: underline; cursor: pointer; color: inherit; }

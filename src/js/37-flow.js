@@ -388,7 +388,8 @@ function fulltime() {
   }
   settleInjuries();
   if (M.friendly) {
-    friendlyOver();
+    if (G.pre > 0) preOver(true);
+    else friendlyOver();
     save();
     ftHTML = `<div class="rowl"><span>Full time · Friendly</span><span>${M.score[0] > M.score[1] ? 'A good run-out' : M.score[0] < M.score[1] ? 'Only a friendly...' : 'Honours even'}</span></div>
   <div class="big">${M.score[0]} – ${M.score[1]}</div><div class="rowl"><span>${scorersHTML(0)}</span><span style="text-align:right">${scorersHTML(1)}</span></div>
@@ -418,6 +419,7 @@ function fulltime() {
   G.last = { week: G.week + 1, res };
   G.week++;
   weekOver();
+  M.fin = clubWeek(M.home === 0, us, th, G.teams[h === 0 ? a : h]);
   save();
   const sc = scorersHTML;
   ftHTML = ftLeagueHTML(sc, us, th, w, res);
@@ -439,7 +441,7 @@ function scorersHTML(ti) {
 function ftLeagueHTML(sc, us, th, w, res) {
   return `<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
   <div class="big">${us} – ${th}</div><div class="rowl"><span>${sc(0)}</span><span style="text-align:right">${sc(1)}</span></div>
-  ${statsHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+  ${statsHTML()}${M.fin ? `<div class="res">💰 ${M.fin.gate ? `Gate: ${M.fin.att.toLocaleString('en-GB')} fans, +${money(M.fin.gate)}. ` : ''}Wages: −${money(M.fin.w)}. Cash now ${money(G.club.cash)}.</div>` : ''}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
 }
 const cardsOf = ti =>
   (M.cards || [])
