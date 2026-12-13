@@ -64,6 +64,9 @@ function crossOptions(m, opts, here, noise) {
     st = T.tactic.style,
     f = T.fam[st] / 100;
   if (m.gk || fx(b.x, ti) < PW * 0.6 || Math.abs(b.y - PH / 2) < 12) return;
+  /* from deep, an early ball in is only on if someone is already in the box to aim at */
+  const early = fx(b.x, ti) < PW - 26,
+    ew = early ? (has(m.p, 'crosser') || st === 'wing' ? 0.8 : 0.55) : 1;
   for (const t of M.ms) {
     if (t.ti !== ti || t === m || t.gk || t.stun > 0) continue;
     /* where he will be when the ball comes down: his run's end if he can make it in time, else where he is */
@@ -89,10 +92,11 @@ function crossOptions(m, opts, here, noise) {
       (st === 'wing' ? 1 + 0.7 * f : 1) *
       (has(m.p, 'crosser') ? 1.3 : has(m.p, 'inside') ? 0.75 : 1) *
       noise();
-    opts.push({ k: 'pass', kind: 'cross', t, tx: ax + rnd(-1, 1), ty: ay + rnd(-1, 1), v });
+    opts.push({ k: 'pass', kind: 'cross', t, tx: ax + rnd(-1, 1), ty: ay + rnd(-1, 1), v: v * ew });
   }
   /* a cross into an area: near post, penalty spot or far post, whoever gets there. He doesn't need to see
      a team-mate first; a winger near the byline puts it in because that is what wingers do */
+  if (early) return;
   const gx = oppGX(ti),
     dr = dir(ti),
     side = Math.sign(b.y - PH / 2) || 1,
@@ -111,6 +115,8 @@ function crossOptions(m, opts, here, noise) {
     }
     if (!best) continue;
     const fl = hyp(zx - b.x, zy - b.y) / 18 + 0.7;
+    /* nobody can get there: only a winger right by the byline puts it in anyway, out of habit */
+    if (bt > fl + 0.8 && fx(b.x, ti) < PW - 14) continue;
     let dd = 9;
     for (const o of M.ms) if (o.ti !== ti) dd = Math.min(dd, hyp(o.x - zx, o.y - zy) * (o.gk ? 0.7 : 1));
     /* chance one of ours gets on the end of it: better if someone can arrive in time, never zero (defenders miss too) */

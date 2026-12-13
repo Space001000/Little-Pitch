@@ -6,7 +6,14 @@ function lineStep() {
   for (const ti of [0, 1]) {
     const ment = M.teams[ti].tactic.ment - 1,
       bd = fx(b.x, ti);
-    const tgt = poss === ti ? clamp(bd - 26, 16, 56) + ment * 4 : clamp(bd - 17, 11, 38 + ment * 10),
+    /* with the ball out wide near our goal, the back line drops into the box to defend the cross */
+    const wideIn = poss !== ti && bd < 36 && Math.abs(b.y - PH / 2) > 13;
+    const tgt =
+        poss === ti
+          ? clamp(bd - 26, 16, 56) + ment * 4
+          : wideIn
+            ? clamp(bd - 22, 7, 14)
+            : clamp(bd - 17, 11, 38 + ment * 10),
       sp = (poss === ti ? (bd > M.line[ti] + 30 ? 7 : 4.5) : 6) * DT;
     M.line[ti] += clamp(tgt - M.line[ti], -sp, sp);
   }
@@ -115,12 +122,11 @@ function offBall(m, poss) {
     const bfx = fx(b.x, m.ti),
       wideB = Math.abs(b.y - PH / 2) > 13,
       own = b.owner;
+    const threat = own && own !== m && own.ti === m.ti && (wideB ? bfx > 52 : bfx > 76) && r !== 'DF';
     if (
-      m.run <= 0 &&
-      own &&
-      own !== m &&
-      (wideB ? bfx > 58 : bfx > 76) &&
-      r !== 'DF' &&
+      (m.run <= 0 || (r === 'FW' && wideB && bfx > 60)) &&
+      !m.box &&
+      threat &&
       R() <
         (r === 'FW'
           ? 0.75
@@ -147,6 +153,7 @@ function offBall(m, poss) {
       if (k) {
         m.box = k;
         m.run = rnd(1.6, 2.6);
+        m.boxT = M.t;
         if (k === 'near') {
           m.rx = gx - dr * rnd(4, 7);
           m.ry = PH / 2 + side * rnd(2, 6);
@@ -157,6 +164,22 @@ function offBall(m, poss) {
           m.rx = gx - dr * rnd(14, 19);
           m.ry = PH / 2 + rnd(-7, 7);
         }
+        m.bx = m.rx;
+        m.by = m.ry;
+      }
+    }
+    /* once he has a spot in the box, he stays on it while the ball is out wide: he hangs just off it,
+       onside, and goes again when the cross looks like coming, so he arrives with the ball, not before it */
+    if (m.run <= 0 && m.box && threat && M.t - m.boxT < 12) {
+      if (R() < 0.12 + 0.12 * m.p.ps.wr + (fx(b.x, m.ti) > PW - 16 ? 0.15 : 0)) {
+        m.run = rnd(1, 1.8);
+        m.rx = m.bx + rnd(-1.5, 1.5);
+        m.ry = m.by + rnd(-1.5, 1.5);
+      } else {
+        m.tx = onside(m, m.bx - dr * rnd(3, 5));
+        m.ty = m.by + rnd(-1, 1);
+        m.spd = 0.55;
+        return;
       }
     }
     if (m.run > 0) {

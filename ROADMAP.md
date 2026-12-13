@@ -107,6 +107,10 @@ We take the broadcast feel only; art, HUD and screens stay our own.
   (average players within 8 m of the ball), then looking at pressing and support distances.
 - **Unhurried rhythm.** The man on the ball takes a touch, looks, then plays; defenders are a step behind
   rather than swarming at once. Passes are visibly slower than shots, and lofted balls arc with a shadow.
+- ✅ **Crosses and weighted balls** (from the second recording): floated crosses that land where aimed and
+  die on the bounce, smaller pass errors, through balls weighted for the runner, crosses from near the byline
+  with attackers holding box spots and a back line that drops into the box. Goals went from about 1.6 to about
+  2.5 a match; tuning waits until the owner has watched it.
 - **Fewer, cleaner duels.** Attacks often come from one pass into space and a run, not a scramble.
 - **Keepers sell it.** Full-length dives, and the keeper stays down for a second or two after a goal.
 - **The camera tells the story.** It keeps the ball near the centre, moves smoothly, and on a shot it

@@ -179,8 +179,7 @@ function habit(m, o, D, press) {
     const b = M.ball,
       deep = clamp((fx(b.x, m.ti) - PW * 0.72) / (PW * 0.22), 0, 1);
     return (
-      0.008 +
-      deep * 0.02 +
+      deep * 0.028 +
       (st === 'wing' ? 0.01 : 0) +
       (has(p, 'crosser') ? 0.012 : 0) -
       (has(p, 'inside') ? 0.008 : 0)
