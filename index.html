@@ -3502,6 +3502,7 @@ function kick(m, tx, ty, recv, kind, va) {
     );
   b.owner = null;
   b.last = m;
+  b.defl = null;
   b.lastT = M.t;
   b.recv = recv;
   b.land =
@@ -4778,6 +4779,7 @@ function ballStep() {
     const dd = hyp(b.x - o.x, b.y - o.y),
       osp = hyp(o.vx, o.vy);
     b.last = o;
+    b.defl = null;
     if (o.gk || (osp < 1.3 && dd < 1.2)) {
       const fx = o.face || dir(o.ti);
       b.x = o.x + fx * 0.55;
@@ -4836,6 +4838,7 @@ function ballStep() {
           b.vh = rnd(1, 4);
           b.spin = 0;
           b.last = m;
+          b.defl = { m: s.m, by: m, D: s.D };
           b.lastT = M.t;
           b.kid++;
           say(pick([`Blocked by ${m.p.name}!`, `${m.p.name} throws a body in the way!`]));
@@ -4845,6 +4848,7 @@ function ballStep() {
     if (s.out === 'save' && (s.ti === 0 ? b.x >= k.x - 0.7 : b.x <= k.x + 0.7)) {
       b.shot = null;
       b.last = k;
+      b.defl = { m: s.m, by: k, D: s.D };
       b.lastT = M.t;
       b.kid++;
       b.spin = 0;
@@ -4954,17 +4958,22 @@ function ballStep() {
   else if ((b.x < 0 || b.x > PW) && Math.abs(b.y - PH / 2) < GW && b.h < BAR && !M.dead) {
     const ti = b.x > PW ? 0 : 1,
       lm = b.last,
-      m =
-        lm && lm.ti === ti
+      /* a shot that goes in off the keeper or a blocking defender is the shooter's goal, not an own goal */
+      df = b.defl && b.defl.by === lm && b.defl.m.ti === ti ? b.defl : null,
+      og = lm && lm.ti !== ti && !df ? lm : null,
+      m = df
+        ? df.m
+        : lm && lm.ti === ti
           ? lm
           : M.ms.filter(q => q.ti === ti && !q.gk).sort((a, c) => d2(a, b) - d2(c, b))[0];
+    if (df) say(`In off ${lm.p.name}!`);
     goal({
       m,
       ti,
       k: M.gks[1 - ti],
       kind: 'tap',
-      D: lm && lm.ti !== ti ? 15 : hyp(m.x - b.x, m.y - b.y),
-      og: lm && lm.ti !== ti ? lm : null
+      D: df ? df.D || 15 : og ? 15 : hyp(m.x - b.x, m.y - b.y),
+      og
     });
   } else if (b.x < 0 || b.x > PW) {
     const d = b.x < 0 ? 0 : 1,

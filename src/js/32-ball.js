@@ -95,6 +95,7 @@ function kick(m, tx, ty, recv, kind, va) {
     );
   b.owner = null;
   b.last = m;
+  b.defl = null;
   b.lastT = M.t;
   b.recv = recv;
   b.land =
