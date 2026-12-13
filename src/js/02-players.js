@@ -68,14 +68,15 @@ const rollGrade = () => {
   for (let i = 0; i < GRADES.length; i++) if ((x -= GRADE_W[i]) < 0) return GRADES[i];
   return 'B';
 };
+/* how a grade reads before it is known: one word group per tier */
+const hintTier = g => (GR[g] >= 1.8 ? 0 : g === 'A' ? 1 : g === 'B' ? 2 : 3);
+const HINT_TIERS = ['quick learners', 'good learners', 'steady', 'slow learners'];
 const gradeHint = g =>
-  GR[g] >= 1.8
-    ? 'picks it up fast'
-    : g === 'A'
-      ? 'a good learner'
-      : g === 'B'
-        ? 'steady progress'
-        : 'a slow learner';
+  ['picks it up fast', 'a good learner', 'steady progress', 'a slow learner'][hintTier(g)];
+/* some players show what they are made of sooner than others: professionals, and a bit of luck per stat */
+const readF = (p, k) => (0.65 + 0.8 * hashN(p.id + 'read' + k)) * (1.15 - 0.3 * ((p.ps && p.ps.pro) || 0.5));
+const hintAt = (p, k) => 4 * readF(p, k);
+const knowAt = (p, k) => 10 * readF(p, k);
 /* young players grow fast, growth fades after the late twenties */
 const ageF = a => (a <= 20 ? 1.4 : a <= 23 ? 1.2 : a <= 26 ? 1 : a <= 29 ? 0.7 : a <= 32 ? 0.4 : 0.2);
 

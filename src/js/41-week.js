@@ -37,11 +37,10 @@ function grow(p, k, amt, out) {
 function study(p, k, w, notes) {
   const before = p.seen[k] || 0;
   p.seen[k] = before + w;
-  if (!p.pk[k] && p.seen[k] >= 10) {
+  if (!p.pk[k] && p.seen[k] >= knowAt(p, k)) {
     p.pk[k] = true;
-    notes.push(`🔎 ${p.first[0]}. ${p.name}: ${capS(SN[k])} potential is <b>${p.pot[k]}</b>.`);
-  } else if (!p.pk[k] && before < 4 && p.seen[k] >= 4)
-    notes.push(`${p.first[0]}. ${p.name} seems ${gradeHint(p.pot[k])} at ${SN[k]}.`);
+    notes.push({ know: k, p });
+  } else if (!p.pk[k] && before < hintAt(p, k) && p.seen[k] >= hintAt(p, k)) notes.push({ hint: k, p });
   /* a breakthrough: a gifted player shows it straight away */
   if (!p.pk[k] && GR[p.pot[k]] >= 1.8 && R() < 0.04 * w) {
     p.pk[k] = true;
@@ -121,7 +120,31 @@ function runSession() {
     G.wkInj = true;
     notes.push(`🩹 ${hurt.first[0]}. ${hurt.name} pulled up in training: out for ${hurt.inj} days.`);
   }
-  return { title: `${fo.n} · ${plan.int}`, pops, notes };
+  return { title: `${fo.n} · ${plan.int}`, pops, notes: groupHints(notes) };
+}
+/* many players reach a hint in the same session: one line per stat, best learners first */
+function groupHints(notes) {
+  const out = notes.filter(n => typeof n === 'string'),
+    lines = [];
+  for (const kind of ['know', 'hint']) {
+    const by = {};
+    for (const n of notes) if (n[kind]) (by[n[kind]] = by[n[kind]] || []).push(n.p);
+    for (const k in by) {
+      const tiers =
+        kind === 'know'
+          ? [...GRADES].reverse().map(g => [g, by[k].filter(p => p.pot[k] === g)])
+          : HINT_TIERS.map((t, i) => [t, by[k].filter(p => hintTier(p.pot[k]) === i)]);
+      const parts = tiers
+        .filter(([, ps]) => ps.length)
+        .map(([t, ps]) => `<b>${t}</b> ${ps.map(p => esc(p.name)).join(', ')}`);
+      lines.push(
+        kind === 'know'
+          ? `🔎 ${capS(SN[k])} potential known: ${parts.join(' · ')}`
+          : `🔎 Early signs in ${SN[k]}: ${parts.join(' · ')}`
+      );
+    }
+  }
+  return [...lines, ...out];
 }
 /* a knock is a few days; sometimes a couple of weeks, rarely longer */
 const injDays = () => {

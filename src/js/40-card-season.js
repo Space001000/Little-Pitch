@@ -17,7 +17,7 @@ function openCard(p) {
   const potOf = k =>
     p.pk[k]
       ? `<em class="pot g${p.pot[k]}" title="Growth potential">${p.pot[k]}</em>`
-      : (p.seen[k] || 0) >= 4
+      : (p.seen[k] || 0) >= hintAt(p, k)
         ? `<em class="pot" title="${gradeHint(p.pot[k])}">${GR[p.pot[k]] >= 1.8 ? '↑↑' : p.pot[k] === 'A' ? '↑' : p.pot[k] === 'B' ? '–' : '↓'}</em>`
         : `<em class="pot" title="Train this stat to find out how fast he grows">?</em>`;
   const bar = (l, v) =>

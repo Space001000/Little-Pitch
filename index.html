@@ -1178,14 +1178,15 @@ const rollGrade = () => {
   for (let i = 0; i < GRADES.length; i++) if ((x -= GRADE_W[i]) < 0) return GRADES[i];
   return 'B';
 };
+/* how a grade reads before it is known: one word group per tier */
+const hintTier = g => (GR[g] >= 1.8 ? 0 : g === 'A' ? 1 : g === 'B' ? 2 : 3);
+const HINT_TIERS = ['quick learners', 'good learners', 'steady', 'slow learners'];
 const gradeHint = g =>
-  GR[g] >= 1.8
-    ? 'picks it up fast'
-    : g === 'A'
-      ? 'a good learner'
-      : g === 'B'
-        ? 'steady progress'
-        : 'a slow learner';
+  ['picks it up fast', 'a good learner', 'steady progress', 'a slow learner'][hintTier(g)];
+/* some players show what they are made of sooner than others: professionals, and a bit of luck per stat */
+const readF = (p, k) => (0.65 + 0.8 * hashN(p.id + 'read' + k)) * (1.15 - 0.3 * ((p.ps && p.ps.pro) || 0.5));
+const hintAt = (p, k) => 4 * readF(p, k);
+const knowAt = (p, k) => 10 * readF(p, k);
 /* young players grow fast, growth fades after the late twenties */
 const ageF = a => (a <= 20 ? 1.4 : a <= 23 ? 1.2 : a <= 26 ? 1 : a <= 29 ? 0.7 : a <= 32 ? 0.4 : 0.2);
 
@@ -6884,7 +6885,7 @@ function openCard(p) {
   const potOf = k =>
     p.pk[k]
       ? `<em class="pot g${p.pot[k]}" title="Growth potential">${p.pot[k]}</em>`
-      : (p.seen[k] || 0) >= 4
+      : (p.seen[k] || 0) >= hintAt(p, k)
         ? `<em class="pot" title="${gradeHint(p.pot[k])}">${GR[p.pot[k]] >= 1.8 ? '↑↑' : p.pot[k] === 'A' ? '↑' : p.pot[k] === 'B' ? '–' : '↓'}</em>`
         : `<em class="pot" title="Train this stat to find out how fast he grows">?</em>`;
   const bar = (l, v) =>
@@ -7100,11 +7101,10 @@ function grow(p, k, amt, out) {
 function study(p, k, w, notes) {
   const before = p.seen[k] || 0;
   p.seen[k] = before + w;
-  if (!p.pk[k] && p.seen[k] >= 10) {
+  if (!p.pk[k] && p.seen[k] >= knowAt(p, k)) {
     p.pk[k] = true;
-    notes.push(`🔎 ${p.first[0]}. ${p.name}: ${capS(SN[k])} potential is <b>${p.pot[k]}</b>.`);
-  } else if (!p.pk[k] && before < 4 && p.seen[k] >= 4)
-    notes.push(`${p.first[0]}. ${p.name} seems ${gradeHint(p.pot[k])} at ${SN[k]}.`);
+    notes.push({ know: k, p });
+  } else if (!p.pk[k] && before < hintAt(p, k) && p.seen[k] >= hintAt(p, k)) notes.push({ hint: k, p });
   /* a breakthrough: a gifted player shows it straight away */
   if (!p.pk[k] && GR[p.pot[k]] >= 1.8 && R() < 0.04 * w) {
     p.pk[k] = true;
@@ -7184,7 +7184,31 @@ function runSession() {
     G.wkInj = true;
     notes.push(`🩹 ${hurt.first[0]}. ${hurt.name} pulled up in training: out for ${hurt.inj} days.`);
   }
-  return { title: `${fo.n} · ${plan.int}`, pops, notes };
+  return { title: `${fo.n} · ${plan.int}`, pops, notes: groupHints(notes) };
+}
+/* many players reach a hint in the same session: one line per stat, best learners first */
+function groupHints(notes) {
+  const out = notes.filter(n => typeof n === 'string'),
+    lines = [];
+  for (const kind of ['know', 'hint']) {
+    const by = {};
+    for (const n of notes) if (n[kind]) (by[n[kind]] = by[n[kind]] || []).push(n.p);
+    for (const k in by) {
+      const tiers =
+        kind === 'know'
+          ? [...GRADES].reverse().map(g => [g, by[k].filter(p => p.pot[k] === g)])
+          : HINT_TIERS.map((t, i) => [t, by[k].filter(p => hintTier(p.pot[k]) === i)]);
+      const parts = tiers
+        .filter(([, ps]) => ps.length)
+        .map(([t, ps]) => `<b>${t}</b> ${ps.map(p => esc(p.name)).join(', ')}`);
+      lines.push(
+        kind === 'know'
+          ? `🔎 ${capS(SN[k])} potential known: ${parts.join(' · ')}`
+          : `🔎 Early signs in ${SN[k]}: ${parts.join(' · ')}`
+      );
+    }
+  }
+  return [...lines, ...out];
 }
 /* a knock is a few days; sometimes a couple of weeks, rarely longer */
 const injDays = () => {

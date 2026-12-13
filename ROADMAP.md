@@ -73,6 +73,16 @@ A middle ground: about five numbers to watch, real trade-offs, no ticket prices 
 - Scouting: fuzzy stats and potential grades that sharpen the longer you watch; scouts can hint at hidden traits, and sometimes get it wrong.
 - Buying, selling, loans; youngsters coming through each season.
 
+## Next: after the audit (see AUDIT.md) 📋
+Order suggested by the audit, to settle after the owner's test season:
+1. Phone-first UI pass. Owner note: the special-training pickers are select boxes with only names, so it's
+   hard to tell who's who; show position, key stats and potential when picking.
+2. Money guardrails: renewals respect the wage limit and red cash, debt has a consequence, expiring-contract warning.
+3. A living league: AI clubs renew, release, buy and promote youth; players retire.
+4. Saves: version number with upgrades, export and import.
+5. First-time guidance: how to play, a better first screen.
+6. Management tests in the repo.
+
 ## 4. Cup, divisions, the long climb 📋
 - A cup alongside the league (midweek ties).
 - Promotion and relegation across a few divisions.
