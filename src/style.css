@@ -573,3 +573,12 @@ h3 {
   min-height: 36px;
   font-size: 13px;
 }
+/* goal on the full-time card: tap to replay */
+.gl {
+  font: inherit;
+  font-size: 13px;
+  padding: 2px 7px;
+  margin: 2px 2px 0 0;
+  border-radius: 6px;
+  cursor: pointer;
+}

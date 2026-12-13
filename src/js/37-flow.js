@@ -63,13 +63,17 @@ const homeSpot = m => {
   return [m.ti ? PW - nx * PW : nx * PW, m.sl[1] * PH];
 };
 function rec() {
-  if (M.skip) return;
   const b = M.ball;
   (M.rec = M.rec || []).push({
     m: M.ms.map(m => [m.x, m.y, m.face, m.stun, m.dive || 0, m.diveDir || 1, pixFrame(m, M)]),
     b: [b.x, b.y, b.h, b.rot || 0, M.ms.indexOf(b.owner)]
   });
   if (M.rec.length > 240) M.rec.shift();
+}
+/* the last goal's frames, kept for the replay viewer after the match */
+function keepGoalClip() {
+  const g = M.scorers[M.scorers.length - 1];
+  if (g && !g.clip) g.clip = { fr: (M.rec || []).slice(-Math.round(6.2 / DT)), ms: M.ms.slice() };
 }
 function startReplay() {
   const fr = (M.rec || []).slice(-Math.round(6.2 / DT));
@@ -92,6 +96,10 @@ function endReplay() {
   const R_ = M.replay;
   if (!R_) return;
   M.replay = null;
+  if (R_.post) {
+    endPostReplay(R_);
+    return;
+  }
   R_.save.ms.forEach((v, i) => {
     const m = M.ms[i];
     [m.x, m.y, m.px, m.py, m.face, m.stun, m.dive, m.diveDir] = v;
@@ -249,6 +257,7 @@ function step() {
     if (M.recTail > 0) {
       M.recTail -= DT;
       rec();
+      if (M.recTail <= 0) keepGoalClip();
     }
     if (M.banner) M.banner.t -= DT;
     if (M.pause <= 0 && M.after) {
@@ -385,12 +394,18 @@ function fulltime() {
   save();
   const sc = ti =>
     M.scorers
-      .filter(s => s.ti === ti)
-      .map(s => `${esc(s.name)} ${s.c}`)
-      .join(', ') || '–';
-  openModal(`<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
+      .map((s, i) => [s, i])
+      .filter(([s]) => s.ti === ti)
+      .map(([s, i]) =>
+        s.clip && s.clip.fr.length > 10
+          ? `<button class="gl" data-g="${i}" aria-label="Replay goal by ${esc(s.name)}">▶ ${esc(s.name)} ${s.c}</button>`
+          : `${esc(s.name)} ${s.c}`
+      )
+      .join(' ') || '–';
+  ftHTML = `<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
   <div class="big">${us} – ${th}</div><div class="rowl"><span>${sc(0)}</span><span style="text-align:right">${sc(1)}</span></div>
-  ${statsHTML()}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`);
+  ${statsHTML()}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+  openModal(ftHTML);
 }
 const cardsOf = ti =>
   (M.cards || [])
@@ -415,4 +430,46 @@ function openModal(h) {
   $('#modal').classList.add('on');
   const b = $('#mcard .go');
   if (b) b.focus();
+}
+
+/* ---------- replay viewer after the match: tap a goal on the full-time card ---------- */
+let ftHTML = '';
+function postReplay(i) {
+  const g = M.scorers[i];
+  if (!g || !g.clip || M.replay) return;
+  $('#modal').classList.remove('on');
+  M.replay = {
+    fr: g.clip.fr,
+    i: 0,
+    acc: 0,
+    post: true,
+    lbl: `${g.name} ${g.c}`,
+    save: {
+      msList: M.ms,
+      ms: M.ms.map(m => [m.x, m.y, m.px, m.py, m.face, m.stun, m.dive, m.diveDir]),
+      b: { ...M.ball },
+      banner: M.banner,
+      cx: M.cx
+    }
+  };
+  M.ms = g.clip.ms;
+  M.banner = null;
+  M.cx = null;
+  pc.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  lastTs = performance.now();
+  raf = requestAnimationFrame(frame);
+}
+function endPostReplay(R_) {
+  for (const m of M.ms) m.rf = null;
+  M.ms = R_.save.msList;
+  R_.save.ms.forEach((v, i) => {
+    const m = M.ms[i];
+    [m.x, m.y, m.px, m.py, m.face, m.stun, m.dive, m.diveDir] = v;
+    m.rf = null;
+  });
+  Object.assign(M.ball, R_.save.b);
+  M.banner = R_.save.banner;
+  M.cx = R_.save.cx;
+  draw();
+  openModal(ftHTML);
 }

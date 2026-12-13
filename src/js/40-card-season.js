@@ -77,6 +77,11 @@ $('#mcard').addEventListener('click', e => {
     lastTs = performance.now();
     return;
   }
+  const gl = e.target.closest('.gl');
+  if (gl) {
+    postReplay(+gl.dataset.g);
+    return;
+  }
   if (e.target.closest('#ftGo')) {
     closeModal();
     M = null;

@@ -211,6 +211,7 @@ function draw() {
     const fs = Math.round(15 * d);
     if (Math.floor(performance.now() / 450) % 2)
       pxText(dc, '● REPLAY', fs * 4, fs * 2.6, fs, 'rgba(170,20,30,.9)', '#fff');
+    if (M.replay.lbl) pxText(dc, M.replay.lbl, fs * 4, fs * 4.4, fs, 'rgba(0,0,0,.55)', '#fff');
     pxText(dc, 'tap to skip', W / 2, H - fs * 0.8, Math.round(11 * d), 'rgba(0,0,0,.55)', '#fff');
   }
   /* mini-map, drawn straight onto the screen in chunky units so it never wobbles */
@@ -326,5 +327,5 @@ function frame(ts) {
   if (!M) return;
   draw();
   hud(M.state !== 'play');
-  if (M.state !== 'ft') raf = requestAnimationFrame(frame);
+  if (M.state !== 'ft' || M.replay) raf = requestAnimationFrame(frame);
 }
