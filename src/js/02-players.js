@@ -105,18 +105,29 @@ function addGrowth(p) {
   p.inj = p.inj || 0;
 }
 
+/* surnames already in the league, so two players rarely share one */
+const NAMES_USED = new Set();
+function pickNation() {
+  let t = R() * NATIONS.reduce((a, n) => a + n.w, 0);
+  for (const n of NATIONS) if ((t -= n.w) < 0) return n;
+  return NATIONS[0];
+}
 function mkPlayer(pos, lvl, used) {
-  let name,
+  let nat = pickNation(),
+    name,
     n = 0;
   do {
-    name = pick(LAST);
-  } while (used.has(name) && n++ < 60);
+    if (n % 8 === 7) nat = pickNation();
+    name = pick(nat.l);
+  } while ((used.has(name) || NAMES_USED.has(name)) && n++ < 60);
   used.add(name);
+  NAMES_USED.add(name);
   /* wide spread: real strengths and real weaknesses */
   const v = () => clamp(Math.round(lvl + (R() + R() + R() - 1.5) * 24), 12, 92);
   const p = {
     id: uid(),
-    first: pick(FIRST),
+    first: pick(nat.f),
+    nat: nat.c,
     name,
     pos,
     pac: v(),

@@ -54,6 +54,7 @@ function roundRobin(n) {
 }
 const blankRow = () => ({ p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
 function newGame() {
+  NAMES_USED.clear();
   const lv = [46, ...shuffle([42, 45, 48, 50, 52, 54, 57])];
   const teams = CLUBS.map((c, i) => {
     const sty = pick(Object.keys(STYLES));
