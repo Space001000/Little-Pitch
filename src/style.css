@@ -582,3 +582,25 @@ h3 {
   border-radius: 6px;
   cursor: pointer;
 }
+/* set-piece takers on the tactics screen */
+.spk {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px 14px;
+}
+.spk label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.spk select {
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  background: #fff;
+  color: inherit;
+}

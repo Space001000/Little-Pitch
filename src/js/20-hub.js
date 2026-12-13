@@ -144,7 +144,34 @@ function tacticsHTML(lockForm) {
        `<button class="opt" data-s="${k}" aria-pressed="${T.tactic.style === k}"><b>${s.name}</b><span>${s.desc}</span><span>Familiarity ${Math.round(T.fam[k])}</span><div class="bar"><i style="width:${T.fam[k]}%"></i></div></button>`
    )
    .join('')}</div>
- <h3>Mentality</h3><div class="seg">${MENT.map((m, i) => `<button class="opt" style="flex:1;min-width:110px" data-m="${i}" aria-pressed="${T.tactic.ment === i}"><b>${m}</b></button>`).join('')}</div>`;
+ <h3>Mentality</h3><div class="seg">${MENT.map((m, i) => `<button class="opt" style="flex:1;min-width:110px" data-m="${i}" aria-pressed="${T.tactic.ment === i}"><b>${m}</b></button>`).join('')}</div>
+ ${setPiecesHTML()}`;
+}
+/* who takes the dead balls. Unset, or not on the pitch: the best man available picks it up */
+const SP_ROLES = [
+  ['pen', 'Penalties'],
+  ['fk', 'Free kicks in shooting range'],
+  ['cross', 'Free kicks out wide'],
+  ['corner', 'Corners']
+];
+const FK_MODES = [
+  ['auto', 'Taker decides'],
+  ['shoot', 'Shoot'],
+  ['cross', 'Cross it in']
+];
+function setPiecesHTML() {
+  const T = US(),
+    sp = (T.sp = T.sp || {}),
+    sel = k =>
+      `<select data-sp="${k}" aria-label="${SP_ROLES.find(r => r[0] === k)[1]} taker"><option value="">Auto (best on the pitch)</option>${T.squad
+        .filter(p => p.pos !== 'GK')
+        .map(
+          (p, i) =>
+            `<option value="${p.id}"${sp[k] === p.id ? ' selected' : ''}>${esc(p.first[0])}. ${esc(p.name)} · ${p.np} · SHO ${p.sho} PAS ${p.pas}${T.squad.indexOf(p) > 10 ? ' (bench)' : ''}</option>`
+        )
+        .join('')}</select>`;
+  return `<h3>Set pieces</h3><div class="spk">${SP_ROLES.map(([k, n]) => `<label><span>${n}</span>${sel(k)}</label>`).join('')}</div>
+ <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="seg">${FK_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:110px" data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>`;
 }
 function renderLeague() {
   const rows = table();
@@ -200,8 +227,20 @@ function tacticClick(e) {
     T.tactic.ment = +b.dataset.m;
     return true;
   }
+  if (b.dataset.fkm) {
+    (T.sp = T.sp || {}).fkMode = b.dataset.fkm;
+    return true;
+  }
   return false;
 }
+/* set-piece taker dropdowns */
+document.addEventListener('change', e => {
+  const s = e.target.closest && e.target.closest('select[data-sp]');
+  if (!s) return;
+  const T = US();
+  (T.sp = T.sp || {})[s.dataset.sp] = s.value || null;
+  save();
+});
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;

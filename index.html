@@ -599,6 +599,28 @@ h3 {
   border-radius: 6px;
   cursor: pointer;
 }
+/* set-piece takers on the tactics screen */
+.spk {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px 14px;
+}
+.spk label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.spk select {
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  background: #fff;
+  color: inherit;
+}
       @media (prefers-reduced-motion: reduce) {
         .go:active {
           transform: none;
@@ -1079,6 +1101,14 @@ const AX = [
   }
 ];
 const TRAITS = {
+  dead: {
+    n: 'Dead-ball specialist',
+    d: 'Free kicks and corners are his thing: sharper on goal, sweeter deliveries.',
+    ok: p => p.pos !== 'GK' && (p.sho >= 45 || p.pas >= 50),
+    w: 0.8,
+    need: 2,
+    how: 'set pieces'
+  },
   rocket: {
     n: 'Long-range rocket',
     d: 'Shoots from distance more often, and far more accurately.',
@@ -1986,7 +2016,34 @@ function tacticsHTML(lockForm) {
        `<button class="opt" data-s="${k}" aria-pressed="${T.tactic.style === k}"><b>${s.name}</b><span>${s.desc}</span><span>Familiarity ${Math.round(T.fam[k])}</span><div class="bar"><i style="width:${T.fam[k]}%"></i></div></button>`
    )
    .join('')}</div>
- <h3>Mentality</h3><div class="seg">${MENT.map((m, i) => `<button class="opt" style="flex:1;min-width:110px" data-m="${i}" aria-pressed="${T.tactic.ment === i}"><b>${m}</b></button>`).join('')}</div>`;
+ <h3>Mentality</h3><div class="seg">${MENT.map((m, i) => `<button class="opt" style="flex:1;min-width:110px" data-m="${i}" aria-pressed="${T.tactic.ment === i}"><b>${m}</b></button>`).join('')}</div>
+ ${setPiecesHTML()}`;
+}
+/* who takes the dead balls. Unset, or not on the pitch: the best man available picks it up */
+const SP_ROLES = [
+  ['pen', 'Penalties'],
+  ['fk', 'Free kicks in shooting range'],
+  ['cross', 'Free kicks out wide'],
+  ['corner', 'Corners']
+];
+const FK_MODES = [
+  ['auto', 'Taker decides'],
+  ['shoot', 'Shoot'],
+  ['cross', 'Cross it in']
+];
+function setPiecesHTML() {
+  const T = US(),
+    sp = (T.sp = T.sp || {}),
+    sel = k =>
+      `<select data-sp="${k}" aria-label="${SP_ROLES.find(r => r[0] === k)[1]} taker"><option value="">Auto (best on the pitch)</option>${T.squad
+        .filter(p => p.pos !== 'GK')
+        .map(
+          (p, i) =>
+            `<option value="${p.id}"${sp[k] === p.id ? ' selected' : ''}>${esc(p.first[0])}. ${esc(p.name)} · ${p.np} · SHO ${p.sho} PAS ${p.pas}${T.squad.indexOf(p) > 10 ? ' (bench)' : ''}</option>`
+        )
+        .join('')}</select>`;
+  return `<h3>Set pieces</h3><div class="spk">${SP_ROLES.map(([k, n]) => `<label><span>${n}</span>${sel(k)}</label>`).join('')}</div>
+ <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="seg">${FK_MODES.map(([k, n]) => `<button class="opt" style="flex:1;min-width:110px" data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}"><b>${n}</b></button>`).join('')}</div>`;
 }
 function renderLeague() {
   const rows = table();
@@ -2042,8 +2099,20 @@ function tacticClick(e) {
     T.tactic.ment = +b.dataset.m;
     return true;
   }
+  if (b.dataset.fkm) {
+    (T.sp = T.sp || {}).fkMode = b.dataset.fkm;
+    return true;
+  }
   return false;
 }
+/* set-piece taker dropdowns */
+document.addEventListener('change', e => {
+  const s = e.target.closest && e.target.closest('select[data-sp]');
+  if (!s) return;
+  const T = US();
+  (T.sp = T.sp || {})[s.dataset.sp] = s.value || null;
+  save();
+});
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -2178,7 +2247,15 @@ function startMatch() {
     oi = h === 0 ? a : h,
     opp = G.teams[oi];
   autoPick(opp);
-  const mk = (T, ti) => ({ name: T.name, col: T.col, col2: T.col2, tactic: { ...T.tactic }, fam: T.fam, ti });
+  const mk = (T, ti) => ({
+    name: T.name,
+    col: T.col,
+    col2: T.col2,
+    tactic: { ...T.tactic },
+    fam: T.fam,
+    sp: T.sp,
+    ti
+  });
   M = {
     t: 0,
     half: 1,
@@ -2997,7 +3074,9 @@ function kick(m, tx, ty, recv, kind, va) {
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.05 : kind === 'clear' ? 0.25 : 0) +
     (m.fit < 45 ? 0.03 : 0) -
-    (kind === 'cross' && has(m.p, 'crosser') ? 0.03 : 0);
+    (kind === 'cross' && has(m.p, 'crosser') ? 0.03 : 0) -
+    (m.setKick && has(m.p, 'dead') ? 0.05 : 0);
+  m.setKick = false;
   const D = hyp(tx - b.x, ty - b.y),
     an = Math.atan2(ty - b.y, tx - b.x) + rnd(-err, err),
     pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.2;
@@ -3109,11 +3188,12 @@ function shoot(m) {
     (has(m.p, 'poacher') && D < 12 ? 0.65 : 1) *
     (has(m.p, 'nervy') && D < 14 ? 1.45 : 1) *
     (1 - 0.1 * (m.p.form || 0)) *
-    (m.fk ? (has(m.p, 'finesse') || has(m.p, 'rocket') ? 1.25 : 1.6) : 1) *
+    (m.fk ? (has(m.p, 'dead') ? 1.05 : has(m.p, 'finesse') || has(m.p, 'rocket') ? 1.25 : 1.6) : 1) *
     (m.sparkKick ? 0.85 - (0.3 * m.p.sho) / 100 : 1) *
     /* a good finisher picks his spot better */
     (1.08 - 0.25 * sho);
-  const spk = m.sparkKick;
+  const spk = m.sparkKick,
+    wasFk = m.fk;
   m.sparkKick = false;
   m.fk = false;
   const kd = Math.abs(k.x - gx),
@@ -3236,7 +3316,7 @@ function shoot(m) {
   const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
     reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),
     ky = penKy ?? k.y + (gy - k.y) * reachF;
-  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D, spark: spk };
+  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D, spark: spk, fk: wasFk };
   emit('shot', { m, D, kind, out, wood, press });
   if (m.cutT != null && M.t - m.cutT < 4 && out !== 'miss') evid(m, 'inside', 0.5);
   if (D > 22 && out !== 'miss') evid(m, 'rocket', 0.6);
@@ -3661,7 +3741,7 @@ function decide(m) {
       opts.push({ k: 'pass', kind: lofted ? 'long' : 'through', line: true, t, tx, ty, va, v });
     }
   crossOptions(m, opts, here, noise);
-  if (!m.gk) carryOptions(m, opts, here, noise, opp, f, st, cnt, ment);
+  if (!m.gk && !M.deadBall) carryOptions(m, opts, here, noise, opp, f, st, cnt, ment);
   /* clearance: under pressure near our own goal, just get rid of it, upfield and towards the touchline.
      Composed players and good passers would rather play out; tiki-taka sides try to as well */
   if (!m.gk && fx(b.x, ti) < 32 && press < 3.5) {
@@ -4251,6 +4331,15 @@ function goal(s) {
     }
     if (D < 11) evid(s.m, 'poacher', 1);
     if (s.kind === 'curl') evid(s.m, 'finesse', 1);
+    if (s.fk) evid(s.m, 'dead', 2);
+    if (
+      M.lastCross &&
+      M.lastCross.set &&
+      M.t - M.lastCross.t < 4 &&
+      M.lastCross.m.ti === s.ti &&
+      M.lastCross.m !== s.m
+    )
+      evid(M.lastCross.m, 'dead', 1);
     if (M.lastCross && M.t - M.lastCross.t < 4 && M.lastCross.m.ti === s.ti && M.lastCross.m !== s.m)
       evid(M.lastCross.m, 'crosser', 1.5);
     if (s.m.cutT != null && M.t - s.m.cutT < 4) evid(s.m, 'inside', 1.5);
@@ -4803,7 +4892,11 @@ function foul(m, own, kind, ang) {
   else {
     const D = hyp(gx - x, PH / 2 - y),
       direct = D < 32 && Math.abs(y - PH / 2) < 20;
-    setRestart('free', ti, x, y, direct ? setTaker(ti, 'free') : null, direct ? 2.6 : 1.4);
+    /* in the final third a wide free kick is a cross: the chosen deliverer takes it */
+    const crossy = !direct && fx(x, ti) > PW * 0.62,
+      tk = direct ? setTaker(ti, 'free') : crossy ? chosenTaker(ti, 'cross') : null;
+    setRestart('free', ti, x, y, tk, direct || tk ? 2.6 : 1.4);
+    M.rs.crossy = crossy;
     M.rs.direct = direct;
     if (direct) fkWall(ti, x, y);
   }
@@ -4837,7 +4930,16 @@ function sendOff(m) {
   M.sent.push(m);
 }
 /* who steps up: the best striker of a dead ball, specialists first */
+/* the manager's chosen taker, if he is on the pitch and on his feet */
+const SP_KEY = { pen: 'pen', free: 'fk', cross: 'cross', corner: 'corner' };
+function chosenTaker(ti, type) {
+  const T = M.teams[ti],
+    id = T.sp && T.sp[SP_KEY[type]];
+  return (id && M.ms.find(m => m.ti === ti && m.p.id === id && !m.gk && m.stun <= 0)) || null;
+}
 function setTaker(ti, type) {
+  const ch = chosenTaker(ti, type);
+  if (ch) return ch;
   let best = null,
     bv = -1;
   for (const m of M.ms) {
@@ -4847,7 +4949,8 @@ function setTaker(ti, type) {
         p.sho +
         (type === 'pen' ? 25 * p.ps.cmp : 0.3 * p.pas) +
         (has(p, 'rocket') ? 12 : 0) +
-        (has(p, 'finesse') ? 12 : 0) -
+        (has(p, 'finesse') ? 12 : 0) +
+        (has(p, 'dead') ? 15 : 0) -
         (has(p, 'nervy') ? 15 : 0);
     if (v > bv) {
       bv = v;
@@ -4956,12 +5059,13 @@ function corner(ti, y) {
   emit('restart', { type: 'corner' });
   const gx = oppGX(ti),
     side = y < PH / 2 ? 0.4 : PH - 0.4;
-  const cx = gx - dir(ti) * 0.4,
-    t = M.ms
-      .filter(m => m.ti === ti && !m.gk && m.sl[2] !== 'DF')
-      .sort((a, c) => hyp(a.x - cx, a.y - side) - hyp(c.x - cx, c.y - side))
-      .slice(0, 3)
-      .sort((a, c) => c.p.pas - a.p.pas)[0];
+  const cx = gx - dir(ti) * 0.4;
+  let t = M.ms
+    .filter(m => m.ti === ti && !m.gk && m.sl[2] !== 'DF')
+    .sort((a, c) => hyp(a.x - cx, a.y - side) - hyp(c.x - cx, c.y - side))
+    .slice(0, 3)
+    .sort((a, c) => c.p.pas + (has(c.p, 'dead') ? 15 : 0) - a.p.pas - (has(a.p, 'dead') ? 15 : 0))[0];
+  t = chosenTaker(ti, 'corner') || t;
   setRestart('corner', ti, gx - dir(ti) * 0.4, side, t, rnd(2.6, 3.4));
   say(
     pick([
@@ -5087,20 +5191,19 @@ function rsTick() {
     say(`${t.p.name} steps up...`);
     t.pen = true;
     shoot(t);
-  } else if (
-    rs.type === 'free' &&
-    rs.direct &&
-    R() < 0.5 + (has(t.p, 'rocket') || has(t.p, 'finesse') ? 0.35 : 0)
-  ) {
+  } else if (rs.type === 'free' && rs.direct && fkShoots(t)) {
     say(pick([`${t.p.name} goes for goal from the free kick!`, `${t.p.name} has a go!`]));
     t.fk = true;
     shoot(t);
-  } else if (rs.type === 'throw') throwBall(t);
+  } else if (rs.type === 'free' && (rs.direct || rs.crossy)) setCross(t);
+  else if (rs.type === 'throw') throwBall(t);
   else if (rs.type === 'corner') cornerKick(t);
   else {
     M.gkTake = rs.type === 'gk';
+    /* from a dead ball he plays it: no dribbling off a free kick */
+    M.deadBall = rs.type === 'free';
     decide(t);
-    M.gkTake = false;
+    M.gkTake = M.deadBall = false;
   }
   b.off = null;
 }
@@ -5156,8 +5259,44 @@ function cornerKick(m) {
   }
   const cx = tg ? tg.x : gx - dr * rnd(5, 10),
     cy = tg ? tg.y : PH / 2 + rnd(-5, 5);
+  m.setKick = true;
   kick(m, cx, cy, tg || null, 'cross');
+  if (M.lastCross) M.lastCross.set = true;
   if (chat()) say(tg ? `${m.p.name} swings it in toward ${tg.p.name}…` : `${m.p.name} whips the corner in.`);
+}
+/* a direct free kick: the manager's instruction, or the taker's own judgement */
+function fkShoots(t) {
+  const T = M.teams[t.ti],
+    mode = (T.sp && T.sp.fkMode) || 'auto';
+  if (mode === 'shoot') return true;
+  if (mode === 'cross') return false;
+  const D = hyp(oppGX(t.ti) - t.x, PH / 2 - t.y),
+    fan = has(t.p, 'rocket') || has(t.p, 'finesse') || has(t.p, 'dead') ? 0.3 : 0;
+  return (
+    R() <
+    clamp(0.35 + (t.p.sho - 55) / 70 + fan - Math.max(0, D - 22) / 25 + 0.15 * (t.p.ps.ego - 0.5), 0.1, 0.92)
+  );
+}
+/* a free kick swung into the box: aimed at the tall men and finishers */
+function setCross(m) {
+  const ti = m.ti,
+    gx = oppGX(ti),
+    dr = dir(ti);
+  let tg = null,
+    best = -Infinity;
+  for (const t of M.ms) {
+    if (t.ti !== ti || t === m || t.gk || Math.abs(t.x - gx) >= 18) continue;
+    const v = (t.p.tall ? 1 : 0) + t.p.sho / 100 + R();
+    if (v > best) {
+      best = v;
+      tg = t;
+    }
+  }
+  m.setKick = true;
+  kick(m, tg ? tg.x : gx - dr * rnd(6, 11), tg ? tg.y : PH / 2 + rnd(-6, 6), tg, 'cross');
+  if (M.lastCross) M.lastCross.set = true;
+  if (chat())
+    say(tg ? `${m.p.name} floats it in toward ${tg.p.name}…` : `${m.p.name} whips the free kick in.`);
 }
 /* keeper who holds the ball: wait, then roll it out or kick it long */
 function gkRelease(m) {

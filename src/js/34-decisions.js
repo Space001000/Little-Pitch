@@ -388,7 +388,7 @@ function decide(m) {
       opts.push({ k: 'pass', kind: lofted ? 'long' : 'through', line: true, t, tx, ty, va, v });
     }
   crossOptions(m, opts, here, noise);
-  if (!m.gk) carryOptions(m, opts, here, noise, opp, f, st, cnt, ment);
+  if (!m.gk && !M.deadBall) carryOptions(m, opts, here, noise, opp, f, st, cnt, ment);
   /* clearance: under pressure near our own goal, just get rid of it, upfield and towards the touchline.
      Composed players and good passers would rather play out; tiki-taka sides try to as well */
   if (!m.gk && fx(b.x, ti) < 32 && press < 3.5) {

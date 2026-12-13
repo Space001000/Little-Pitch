@@ -61,12 +61,13 @@ function corner(ti, y) {
   emit('restart', { type: 'corner' });
   const gx = oppGX(ti),
     side = y < PH / 2 ? 0.4 : PH - 0.4;
-  const cx = gx - dir(ti) * 0.4,
-    t = M.ms
-      .filter(m => m.ti === ti && !m.gk && m.sl[2] !== 'DF')
-      .sort((a, c) => hyp(a.x - cx, a.y - side) - hyp(c.x - cx, c.y - side))
-      .slice(0, 3)
-      .sort((a, c) => c.p.pas - a.p.pas)[0];
+  const cx = gx - dir(ti) * 0.4;
+  let t = M.ms
+    .filter(m => m.ti === ti && !m.gk && m.sl[2] !== 'DF')
+    .sort((a, c) => hyp(a.x - cx, a.y - side) - hyp(c.x - cx, c.y - side))
+    .slice(0, 3)
+    .sort((a, c) => c.p.pas + (has(c.p, 'dead') ? 15 : 0) - a.p.pas - (has(a.p, 'dead') ? 15 : 0))[0];
+  t = chosenTaker(ti, 'corner') || t;
   setRestart('corner', ti, gx - dir(ti) * 0.4, side, t, rnd(2.6, 3.4));
   say(
     pick([
@@ -192,20 +193,19 @@ function rsTick() {
     say(`${t.p.name} steps up...`);
     t.pen = true;
     shoot(t);
-  } else if (
-    rs.type === 'free' &&
-    rs.direct &&
-    R() < 0.5 + (has(t.p, 'rocket') || has(t.p, 'finesse') ? 0.35 : 0)
-  ) {
+  } else if (rs.type === 'free' && rs.direct && fkShoots(t)) {
     say(pick([`${t.p.name} goes for goal from the free kick!`, `${t.p.name} has a go!`]));
     t.fk = true;
     shoot(t);
-  } else if (rs.type === 'throw') throwBall(t);
+  } else if (rs.type === 'free' && (rs.direct || rs.crossy)) setCross(t);
+  else if (rs.type === 'throw') throwBall(t);
   else if (rs.type === 'corner') cornerKick(t);
   else {
     M.gkTake = rs.type === 'gk';
+    /* from a dead ball he plays it: no dribbling off a free kick */
+    M.deadBall = rs.type === 'free';
     decide(t);
-    M.gkTake = false;
+    M.gkTake = M.deadBall = false;
   }
   b.off = null;
 }
@@ -261,8 +261,44 @@ function cornerKick(m) {
   }
   const cx = tg ? tg.x : gx - dr * rnd(5, 10),
     cy = tg ? tg.y : PH / 2 + rnd(-5, 5);
+  m.setKick = true;
   kick(m, cx, cy, tg || null, 'cross');
+  if (M.lastCross) M.lastCross.set = true;
   if (chat()) say(tg ? `${m.p.name} swings it in toward ${tg.p.name}…` : `${m.p.name} whips the corner in.`);
+}
+/* a direct free kick: the manager's instruction, or the taker's own judgement */
+function fkShoots(t) {
+  const T = M.teams[t.ti],
+    mode = (T.sp && T.sp.fkMode) || 'auto';
+  if (mode === 'shoot') return true;
+  if (mode === 'cross') return false;
+  const D = hyp(oppGX(t.ti) - t.x, PH / 2 - t.y),
+    fan = has(t.p, 'rocket') || has(t.p, 'finesse') || has(t.p, 'dead') ? 0.3 : 0;
+  return (
+    R() <
+    clamp(0.35 + (t.p.sho - 55) / 70 + fan - Math.max(0, D - 22) / 25 + 0.15 * (t.p.ps.ego - 0.5), 0.1, 0.92)
+  );
+}
+/* a free kick swung into the box: aimed at the tall men and finishers */
+function setCross(m) {
+  const ti = m.ti,
+    gx = oppGX(ti),
+    dr = dir(ti);
+  let tg = null,
+    best = -Infinity;
+  for (const t of M.ms) {
+    if (t.ti !== ti || t === m || t.gk || Math.abs(t.x - gx) >= 18) continue;
+    const v = (t.p.tall ? 1 : 0) + t.p.sho / 100 + R();
+    if (v > best) {
+      best = v;
+      tg = t;
+    }
+  }
+  m.setKick = true;
+  kick(m, tg ? tg.x : gx - dr * rnd(6, 11), tg ? tg.y : PH / 2 + rnd(-6, 6), tg, 'cross');
+  if (M.lastCross) M.lastCross.set = true;
+  if (chat())
+    say(tg ? `${m.p.name} floats it in toward ${tg.p.name}…` : `${m.p.name} whips the free kick in.`);
 }
 /* keeper who holds the ball: wait, then roll it out or kick it long */
 function gkRelease(m) {

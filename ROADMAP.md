@@ -11,7 +11,7 @@ The simulation is in a good place. Further match work only when playing shows a 
 - ✅ Natural positions (CB, FB, DM, CM, W, ST) with stat profiles and a comfort bonus
 - ✅ Goal replays from the full-time card
 
-## 1. Set pieces 🔨
+## 1. Set pieces ✅
 - Choose takers under Tactics: penalties, free kicks in shooting range, other free kicks and crosses, corners.
   Unset or not on the pitch: the best available player, as now.
 - Free kick in shooting range: Shoot / Cross into the box / Taker decides.

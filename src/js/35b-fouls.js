@@ -52,7 +52,11 @@ function foul(m, own, kind, ang) {
   else {
     const D = hyp(gx - x, PH / 2 - y),
       direct = D < 32 && Math.abs(y - PH / 2) < 20;
-    setRestart('free', ti, x, y, direct ? setTaker(ti, 'free') : null, direct ? 2.6 : 1.4);
+    /* in the final third a wide free kick is a cross: the chosen deliverer takes it */
+    const crossy = !direct && fx(x, ti) > PW * 0.62,
+      tk = direct ? setTaker(ti, 'free') : crossy ? chosenTaker(ti, 'cross') : null;
+    setRestart('free', ti, x, y, tk, direct || tk ? 2.6 : 1.4);
+    M.rs.crossy = crossy;
     M.rs.direct = direct;
     if (direct) fkWall(ti, x, y);
   }
@@ -86,7 +90,16 @@ function sendOff(m) {
   M.sent.push(m);
 }
 /* who steps up: the best striker of a dead ball, specialists first */
+/* the manager's chosen taker, if he is on the pitch and on his feet */
+const SP_KEY = { pen: 'pen', free: 'fk', cross: 'cross', corner: 'corner' };
+function chosenTaker(ti, type) {
+  const T = M.teams[ti],
+    id = T.sp && T.sp[SP_KEY[type]];
+  return (id && M.ms.find(m => m.ti === ti && m.p.id === id && !m.gk && m.stun <= 0)) || null;
+}
 function setTaker(ti, type) {
+  const ch = chosenTaker(ti, type);
+  if (ch) return ch;
   let best = null,
     bv = -1;
   for (const m of M.ms) {
@@ -96,7 +109,8 @@ function setTaker(ti, type) {
         p.sho +
         (type === 'pen' ? 25 * p.ps.cmp : 0.3 * p.pas) +
         (has(p, 'rocket') ? 12 : 0) +
-        (has(p, 'finesse') ? 12 : 0) -
+        (has(p, 'finesse') ? 12 : 0) +
+        (has(p, 'dead') ? 15 : 0) -
         (has(p, 'nervy') ? 15 : 0);
     if (v > bv) {
       bv = v;

@@ -34,7 +34,15 @@ function startMatch() {
     oi = h === 0 ? a : h,
     opp = G.teams[oi];
   autoPick(opp);
-  const mk = (T, ti) => ({ name: T.name, col: T.col, col2: T.col2, tactic: { ...T.tactic }, fam: T.fam, ti });
+  const mk = (T, ti) => ({
+    name: T.name,
+    col: T.col,
+    col2: T.col2,
+    tactic: { ...T.tactic },
+    fam: T.fam,
+    sp: T.sp,
+    ti
+  });
   M = {
     t: 0,
     half: 1,

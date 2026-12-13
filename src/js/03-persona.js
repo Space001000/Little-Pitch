@@ -46,6 +46,14 @@ const AX = [
   }
 ];
 const TRAITS = {
+  dead: {
+    n: 'Dead-ball specialist',
+    d: 'Free kicks and corners are his thing: sharper on goal, sweeter deliveries.',
+    ok: p => p.pos !== 'GK' && (p.sho >= 45 || p.pas >= 50),
+    w: 0.8,
+    need: 2,
+    how: 'set pieces'
+  },
   rocket: {
     n: 'Long-range rocket',
     d: 'Shoots from distance more often, and far more accurately.',

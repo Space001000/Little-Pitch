@@ -63,7 +63,9 @@ function kick(m, tx, ty, recv, kind, va) {
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.05 : kind === 'clear' ? 0.25 : 0) +
     (m.fit < 45 ? 0.03 : 0) -
-    (kind === 'cross' && has(m.p, 'crosser') ? 0.03 : 0);
+    (kind === 'cross' && has(m.p, 'crosser') ? 0.03 : 0) -
+    (m.setKick && has(m.p, 'dead') ? 0.05 : 0);
+  m.setKick = false;
   const D = hyp(tx - b.x, ty - b.y),
     an = Math.atan2(ty - b.y, tx - b.x) + rnd(-err, err),
     pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.2;

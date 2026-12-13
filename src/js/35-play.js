@@ -53,6 +53,15 @@ function goal(s) {
     }
     if (D < 11) evid(s.m, 'poacher', 1);
     if (s.kind === 'curl') evid(s.m, 'finesse', 1);
+    if (s.fk) evid(s.m, 'dead', 2);
+    if (
+      M.lastCross &&
+      M.lastCross.set &&
+      M.t - M.lastCross.t < 4 &&
+      M.lastCross.m.ti === s.ti &&
+      M.lastCross.m !== s.m
+    )
+      evid(M.lastCross.m, 'dead', 1);
     if (M.lastCross && M.t - M.lastCross.t < 4 && M.lastCross.m.ti === s.ti && M.lastCross.m !== s.m)
       evid(M.lastCross.m, 'crosser', 1.5);
     if (s.m.cutT != null && M.t - s.m.cutT < 4) evid(s.m, 'inside', 1.5);
