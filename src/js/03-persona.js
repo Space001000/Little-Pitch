@@ -192,6 +192,7 @@ const SUPER = [
 ];
 /* dribbling and strength came later: players from older saves get them from what they already are */
 function addStats(p) {
+  if (!p.np) p.np = npFromStats(p);
   if (p.drb == null)
     p.drb = clamp(
       Math.round(

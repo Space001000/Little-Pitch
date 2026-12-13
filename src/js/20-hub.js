@@ -82,13 +82,14 @@ const fitCol = f => (f > 75 ? '#2fb35a' : f > 50 ? '#e9b42d' : '#e2574c');
 function renderSquad() {
   const T = US(),
     sl = FORM[T.tactic.form];
-  return `<p class="note">Your first eleven line up in the slots below. Tap one player, then another, to swap them. Red role badges mean someone is playing out of position.</p>
+  return `<p class="note">Your first eleven line up in the slots below. Tap one player, then another, to swap them. Next to each name is his natural position: grey when he plays it, amber when he is near it, red when he is out of position (he plays a bit worse there).</p>
  <div class="seg" style="margin-bottom:10px"><button id="auto">Auto-pick best XI</button></div>
  <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>DRB</th><th>STR</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
  ${T.squad
    .map((p, i) => {
-     const r = i < 11 ? sl[i][2] : null;
-     return `<tr class="pick${sel === i ? ' sel' : ''}${i === 11 ? ' benchgap' : ''}" data-i="${i}" tabindex="0"><td><span class="role ${r || 'BN'}">${r || 'SUB'}</span></td><td>${p.num}</td><td><button class="info" data-card="${i}" aria-label="Player card for ${esc(p.name)}">i</button> ${esc(p.first[0])}. ${esc(p.name)} <span class="${r && r !== p.pos ? 'oop' : ''}" style="font-size:12px;color:${r && r !== p.pos ? '' : 'var(--mute)'}">${p.pos}</span>${(
+     const r = i < 11 ? sl[i][2] : null,
+       nf = i < 11 ? npFit(p.np, sl[i]) : 1;
+     return `<tr class="pick${sel === i ? ' sel' : ''}${i === 11 ? ' benchgap' : ''}" data-i="${i}" tabindex="0"><td><span class="role ${r || 'BN'}">${r || 'SUB'}</span></td><td>${p.num}</td><td><button class="info" data-card="${i}" aria-label="Player card for ${esc(p.name)}">i</button> ${esc(p.first[0])}. ${esc(p.name)} <span class="${nf === 0 ? 'oop' : ''}" title="${NP_NAME[p.np]}${nf === 0 ? ', out of position' : nf === 0.5 ? ', near his position' : ''}" style="font-size:12px;color:${nf === 0 ? '' : nf === 0.5 ? '#e9b42d' : 'var(--mute)'}">${p.np}</span>${(
        p.tr || []
      )
        .filter(t => t.found)

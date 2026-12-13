@@ -2,7 +2,7 @@
 /* a tackle that missed the ball may have caught the man: rash, from behind, hot-headed. A booked player is careful */
 function fouled(m, own, kind, ang) {
   const ps = m.p.ps;
-  let c = (kind === 'slide' ? 0.32 : 0.1) + (ang < -0.3 ? 0.18 : 0) + ps.tmp * 0.12 + (1 - ps.cmp) * 0.05;
+  let c = (kind === 'slide' ? 0.2 : 0.03) + (ang < -0.3 ? 0.08 : 0) + ps.tmp * 0.05 + (1 - ps.cmp) * 0.03;
   if (m.yel) c *= 0.5;
   if (R() >= c) return false;
   foul(m, own, kind, ang);
@@ -14,7 +14,8 @@ function foul(m, own, kind, ang) {
   emit('foul', { m, own, kind });
   M.fouls = M.fouls || [0, 0];
   M.fouls[m.ti]++;
-  knock(own, rnd(0.8, 1.3), true);
+  /* a clip or a tug often only makes him stumble; a lunge puts him down */
+  knock(own, rnd(0.6, 1.2), R() < (kind === 'slide' ? 0.8 : 0.35));
   const b = M.ball;
   b.owner = null;
   b.vx = b.vy = 0;

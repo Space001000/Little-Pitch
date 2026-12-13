@@ -81,6 +81,7 @@ function startMatch() {
         p,
         ti,
         sl: sl[i],
+        cf: comfort(npFit(p.np, sl[i])),
         gk: sl[i][2] === 'GK',
         x: 0,
         y: 0,

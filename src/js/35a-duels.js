@@ -48,7 +48,7 @@ function duel(m, own) {
   emit('tackle', { m, own, result: 'try' });
   const wall = has(p, 'wall') ? 0.12 : 0,
     tired = (own.fit < 45 ? 0.05 : 0) - (m.fit < 45 ? 0.05 : 0),
-    skill = (p.tac - q.drb) / 150 + (p.str - q.str) / 450;
+    skill = (p.tac - q.drb) / 150 + (p.str - q.str) / 450 + 1.5 * ((m.cf || 0) - (own.cf || 0));
   /* shoulder to shoulder when running alongside each other */
   if (!m.gk && Math.abs(ang) < 0.45 && osp > 3.5 && msp > 3.5 && R() < 0.6) {
     const pw = clamp(0.38 + (p.str - q.str) / 120 + wall + tired, 0.1, 0.85);
@@ -71,7 +71,12 @@ function duel(m, own) {
     return false;
   }
   /* from the side or behind on a runner: a slide tackle */
-  if (!m.gk && ang < 0.3 && osp > 3 && R() < (0.35 + 0.35 * p.agg) * careful) {
+  const gxo = ownGX(m.ti),
+    lastMan =
+      M.ms.filter(
+        q2 => q2.ti === m.ti && !q2.gk && q2 !== m && Math.abs(q2.x - gxo) < Math.abs(own.x - gxo) - 1
+      ).length === 0;
+  if (!m.gk && ang < 0.3 && osp > 3 && R() < (lastMan ? 0.3 + 0.35 * p.agg : 0.06 + 0.14 * p.agg) * careful) {
     const pw = clamp(0.42 + skill + wall + tired - (ang < -0.4 ? 0.1 : 0), 0.15, 0.8);
     knock(m, rnd(0.8, 1.2), true);
     m.slide = 0.6;
@@ -79,7 +84,7 @@ function duel(m, own) {
     if (R() < pw) {
       emit('tackle', { m, own, result: 'win', kind: 'slide' });
       evid(m, 'wall', 0.5);
-      knock(own, rnd(0.5, 0.9), R() < 0.7);
+      knock(own, rnd(0.5, 0.9), R() < 0.45);
       looseBall(m, 4, 9);
       if (chat() && R() < 0.6)
         say(pick([`Sliding tackle from ${p.name}!`, `${p.name} slides in and takes the ball.`]));
@@ -96,7 +101,7 @@ function duel(m, own) {
   if (R() < pw) {
     evid(m, 'wall', 0.5);
     emit('tackle', { m, own, result: 'win', kind: 'stand' });
-    const hard = R() < 0.2 + 0.35 * p.agg;
+    const hard = R() < 0.08 + 0.2 * p.agg;
     knock(own, hard ? rnd(0.5, 0.9) : rnd(0.25, 0.45), hard);
     if (R() < 0.55 || m.gk) takeBall(m);
     else looseBall(m, 2.5, 5);
@@ -114,7 +119,7 @@ function duel(m, own) {
   emit('tackle', { m, own, result: 'miss', kind: 'stand' });
   if (fouled(m, own, 'stand', ang)) return true;
   /* beaten: he turns and has to come again; a big lunge puts him on his backside */
-  knock(m, rnd(0.4, 0.8), R() < 0.25 * p.agg);
+  knock(m, rnd(0.4, 0.8), R() < 0.1 * p.agg);
   own.cd = Math.min(own.cd, 0.2);
   if (chat() && R() < 0.3)
     say(

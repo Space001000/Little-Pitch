@@ -543,6 +543,7 @@ function move(m) {
   }
   let sMax =
     (4 + (m.p.pac / 100) * 4.8) *
+    (1 + (m.cf || 0)) *
     (has(m.p, 'speed') ? 1.07 : 1) *
     (0.72 + (0.28 * m.fit) / 100) *
     (own ? (sparkOn(m, 'burst') ? 0.97 : 0.78) : 1) *

@@ -36,7 +36,7 @@ function openCard(p) {
               : ['Steady form', '–'];
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
-  <div class="rowl"><span>#${p.num} · ${p.pos}</span><span>Ovr ${ovr(p, p.pos)}</span></div>
+  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos}</span><span>Ovr ${ovr(p, p.pos)}</span></div>
   <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)

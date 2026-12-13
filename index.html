@@ -914,6 +914,52 @@ const ovr = (p, r) =>
           : 0.42 * p.sho + 0.22 * p.pac + 0.18 * p.drb + 0.1 * p.pas + 0.08 * p.str
   );
 
+/* ---------- natural positions: what a player really is, beyond GK/DF/MF/FW ---------- */
+const NP_NAME = {
+  GK: 'Goalkeeper',
+  CB: 'Centre-back',
+  FB: 'Full-back',
+  DM: 'Defensive mid',
+  CM: 'Central mid',
+  W: 'Winger',
+  ST: 'Striker'
+};
+/* the natural position a formation slot asks for */
+function slotNP(s) {
+  const r = s[2],
+    w = Math.abs(s[1] - 0.5);
+  if (r === 'GK') return 'GK';
+  if (r === 'DF') return w > 0.25 ? 'FB' : 'CB';
+  if (r === 'MF') return w > 0.3 ? 'W' : s[0] < 0.39 ? 'DM' : 'CM';
+  return w > 0.25 ? 'W' : 'ST';
+}
+const NP_NEAR = {
+  CB: ['FB', 'DM'],
+  FB: ['CB', 'W'],
+  DM: ['CB', 'CM'],
+  CM: ['DM', 'W', 'ST'],
+  W: ['FB', 'CM', 'ST'],
+  ST: ['W', 'CM'],
+  GK: []
+};
+/* 1 natural, 0.5 a neighbouring position, 0 out of position */
+const npFit = (np, s) => {
+  const want = slotNP(s);
+  return np === want ? 1 : (NP_NEAR[np] || []).includes(want) ? 0.5 : 0;
+};
+/* comfort: a small edge in his own position, a clear handicap out of it */
+const comfort = f => (f === 1 ? 0.03 : f === 0.5 ? 0 : -0.06);
+/* old saves: read a natural position off the stats, without touching them */
+function npFromStats(p) {
+  if (p.pos === 'GK') return 'GK';
+  if (p.pos === 'DF') return p.pac + p.sta > p.tac + p.str + 4 ? 'FB' : 'CB';
+  if (p.pos === 'MF') {
+    const sc = { W: p.pac + p.drb - 6, DM: p.tac + p.str - 4, CM: p.pas + p.sta };
+    return Object.keys(sc).reduce((a, k) => (sc[k] > sc[a] ? k : a), 'CM');
+  }
+  return p.pac + p.drb > p.sho + p.str + 6 ? 'W' : 'ST';
+}
+
 function mkPlayer(pos, lvl, used) {
   let name,
     n = 0;
@@ -948,23 +994,28 @@ function mkPlayer(pos, lvl, used) {
     b('pac', -8);
     b('drb', -25);
   }
-  if (pos === 'DF') {
-    b('tac', 10);
-    b('sho', -12);
-    b('str', 6);
-    b('drb', -6);
-  }
-  if (pos === 'MF') {
-    b('pas', 9);
-    b('sta', 5);
-    b('drb', 4);
-  }
-  if (pos === 'FW') {
-    b('sho', 11);
-    b('pac', 5);
-    b('tac', -14);
-    b('drb', 6);
-  }
+  /* natural position and its stat profile: the quickest players end up on the wings */
+  p.np =
+    pos === 'GK'
+      ? 'GK'
+      : pos === 'DF'
+        ? R() < 0.55
+          ? 'CB'
+          : 'FB'
+        : pos === 'MF'
+          ? (x => (x < 0.25 ? 'DM' : x < 0.7 ? 'CM' : 'W'))(R())
+          : R() < 0.7
+            ? 'ST'
+            : 'W';
+  const PROF = {
+    CB: { tac: 12, str: 10, pac: -6, sho: -12, drb: -10 },
+    FB: { tac: 6, pac: 8, sta: 6, sho: -10, drb: -2 },
+    DM: { tac: 8, pas: 6, sta: 4, str: 3, sho: -4 },
+    CM: { pas: 10, sta: 6, drb: 3 },
+    W: { pac: 12, drb: 10, tac: -10, str: -8, sho: pos === 'FW' ? 6 : 0 },
+    ST: { sho: 13, str: 4, pac: 2, tac: -14 }
+  };
+  for (const [k, d] of Object.entries(PROF[p.np] || {})) b(k, d);
   persona(p);
   if (p.tall) b('str', 7);
   return p;
@@ -1165,6 +1216,7 @@ const SUPER = [
 ];
 /* dribbling and strength came later: players from older saves get them from what they already are */
 function addStats(p) {
+  if (!p.np) p.np = npFromStats(p);
   if (p.drb == null)
     p.drb = clamp(
       Math.round(
@@ -1293,7 +1345,7 @@ function autoPick(T) {
     let bi = 0,
       bv = -1;
     pool.forEach((p, j) => {
-      const v = ovr(p, sl[i][2]) * (0.55 + (0.45 * p.fit) / 100);
+      const v = ovr(p, sl[i][2]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100);
       if (v > bv) {
         bv = v;
         bi = j;
@@ -1323,39 +1375,6 @@ function roundRobin(n) {
   return rs.concat(rs.map(r => r.map(([a, b]) => [b, a])));
 }
 const blankRow = () => ({ p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
-/* TEMPORARY test player: a superstar on the bench of every new club, to see how much stats matter.
-   Built without the random generator so seeded matches stay the same. Remove when done testing. */
-function testStar() {
-  return {
-    id: 'teststar',
-    first: 'Teo',
-    name: 'Galáctico',
-    pos: 'FW',
-    pac: 99,
-    sho: 99,
-    pas: 99,
-    tac: 99,
-    sta: 99,
-    drb: 99,
-    str: 99,
-    gk: 20,
-    fit: 100,
-    goals: 0,
-    apps: 0,
-    skin: SKIN[1],
-    hair: HAIR[0],
-    tall: 1,
-    aw: 1,
-    wr: 1.15,
-    agg: 0.5,
-    ps: { wr: 1, cmp: 1, tmp: 0.3, ego: 0.5, cnf: 1, pro: 1, ldr: 0.6 },
-    tr: [],
-    cele: CELE[0][0],
-    sup: null,
-    form: 0,
-    hl: { bang: 0, head: 0, tip: 0, big: 0 }
-  };
-}
 function newGame() {
   const lv = [46, ...shuffle([42, 45, 48, 50, 52, 54, 57])];
   const teams = CLUBS.map((c, i) => {
@@ -1373,7 +1392,6 @@ function newGame() {
       T.fam = { short: 15, direct: 15, wing: 15, shoot: 15 };
     } else T.fam[sty] = Math.round(35 + lv[i] * 0.6);
     autoPick(T);
-    if (i === 0) T.squad.push(testStar());
     return T;
   });
   return { v: 1, season: 1, week: 0, teams, fix: roundRobin(8), trained: null, last: null, history: [] };
@@ -1383,6 +1401,12 @@ try {
   G = JSON.parse(localStorage.getItem(KEY));
 } catch (e) {}
 if (!G || G.v !== 1) G = newGame();
+/* the temporary test superstar is gone: drop him from old saves */
+for (const T of G.teams) {
+  const had = T.squad.some(p => p.id === 'teststar');
+  T.squad = T.squad.filter(p => p.id !== 'teststar');
+  if (had) autoPick(T);
+}
 for (const T of G.teams) for (const p of T.squad) persona(p);
 const save = () => {
   try {
@@ -1891,13 +1915,14 @@ const fitCol = f => (f > 75 ? '#2fb35a' : f > 50 ? '#e9b42d' : '#e2574c');
 function renderSquad() {
   const T = US(),
     sl = FORM[T.tactic.form];
-  return `<p class="note">Your first eleven line up in the slots below. Tap one player, then another, to swap them. Red role badges mean someone is playing out of position.</p>
+  return `<p class="note">Your first eleven line up in the slots below. Tap one player, then another, to swap them. Next to each name is his natural position: grey when he plays it, amber when he is near it, red when he is out of position (he plays a bit worse there).</p>
  <div class="seg" style="margin-bottom:10px"><button id="auto">Auto-pick best XI</button></div>
  <div class="scroll"><table><thead><tr><th>Slot</th><th>#</th><th>Player</th><th>Ovr</th><th>PAC</th><th>SHO</th><th>PAS</th><th>TAC</th><th>DRB</th><th>STR</th><th>STA</th><th>GK</th><th>Fitness</th><th>Goals</th></tr></thead><tbody>
  ${T.squad
    .map((p, i) => {
-     const r = i < 11 ? sl[i][2] : null;
-     return `<tr class="pick${sel === i ? ' sel' : ''}${i === 11 ? ' benchgap' : ''}" data-i="${i}" tabindex="0"><td><span class="role ${r || 'BN'}">${r || 'SUB'}</span></td><td>${p.num}</td><td><button class="info" data-card="${i}" aria-label="Player card for ${esc(p.name)}">i</button> ${esc(p.first[0])}. ${esc(p.name)} <span class="${r && r !== p.pos ? 'oop' : ''}" style="font-size:12px;color:${r && r !== p.pos ? '' : 'var(--mute)'}">${p.pos}</span>${(
+     const r = i < 11 ? sl[i][2] : null,
+       nf = i < 11 ? npFit(p.np, sl[i]) : 1;
+     return `<tr class="pick${sel === i ? ' sel' : ''}${i === 11 ? ' benchgap' : ''}" data-i="${i}" tabindex="0"><td><span class="role ${r || 'BN'}">${r || 'SUB'}</span></td><td>${p.num}</td><td><button class="info" data-card="${i}" aria-label="Player card for ${esc(p.name)}">i</button> ${esc(p.first[0])}. ${esc(p.name)} <span class="${nf === 0 ? 'oop' : ''}" title="${NP_NAME[p.np]}${nf === 0 ? ', out of position' : nf === 0.5 ? ', near his position' : ''}" style="font-size:12px;color:${nf === 0 ? '' : nf === 0.5 ? '#e9b42d' : 'var(--mute)'}">${p.np}</span>${(
        p.tr || []
      )
        .filter(t => t.found)
@@ -2191,6 +2216,7 @@ function startMatch() {
         p,
         ti,
         sl: sl[i],
+        cf: comfort(npFit(p.np, sl[i])),
         gk: sl[i][2] === 'GK',
         x: 0,
         y: 0,
@@ -2850,6 +2876,7 @@ function move(m) {
   }
   let sMax =
     (4 + (m.p.pac / 100) * 4.8) *
+    (1 + (m.cf || 0)) *
     (has(m.p, 'speed') ? 1.07 : 1) *
     (0.72 + (0.28 * m.fit) / 100) *
     (own ? (sparkOn(m, 'burst') ? 0.97 : 0.78) : 1) *
@@ -3443,7 +3470,8 @@ function habit(m, o, D, press) {
    Aware players who know the plan well pick more sharply; pressure and nerves blur it */
 function choose(m, opts, f, press) {
   const temp =
-    0.008 +
+    0.008 -
+    0.12 * (m.cf || 0) +
     0.03 * (1 - m.p.aw) +
     0.015 * (1 - f) +
     (press < 2 ? 0.012 * (1 - m.p.ps.cmp) : 0) +
@@ -4627,7 +4655,7 @@ function duel(m, own) {
   emit('tackle', { m, own, result: 'try' });
   const wall = has(p, 'wall') ? 0.12 : 0,
     tired = (own.fit < 45 ? 0.05 : 0) - (m.fit < 45 ? 0.05 : 0),
-    skill = (p.tac - q.drb) / 150 + (p.str - q.str) / 450;
+    skill = (p.tac - q.drb) / 150 + (p.str - q.str) / 450 + 1.5 * ((m.cf || 0) - (own.cf || 0));
   /* shoulder to shoulder when running alongside each other */
   if (!m.gk && Math.abs(ang) < 0.45 && osp > 3.5 && msp > 3.5 && R() < 0.6) {
     const pw = clamp(0.38 + (p.str - q.str) / 120 + wall + tired, 0.1, 0.85);
@@ -4650,7 +4678,12 @@ function duel(m, own) {
     return false;
   }
   /* from the side or behind on a runner: a slide tackle */
-  if (!m.gk && ang < 0.3 && osp > 3 && R() < (0.35 + 0.35 * p.agg) * careful) {
+  const gxo = ownGX(m.ti),
+    lastMan =
+      M.ms.filter(
+        q2 => q2.ti === m.ti && !q2.gk && q2 !== m && Math.abs(q2.x - gxo) < Math.abs(own.x - gxo) - 1
+      ).length === 0;
+  if (!m.gk && ang < 0.3 && osp > 3 && R() < (lastMan ? 0.3 + 0.35 * p.agg : 0.06 + 0.14 * p.agg) * careful) {
     const pw = clamp(0.42 + skill + wall + tired - (ang < -0.4 ? 0.1 : 0), 0.15, 0.8);
     knock(m, rnd(0.8, 1.2), true);
     m.slide = 0.6;
@@ -4658,7 +4691,7 @@ function duel(m, own) {
     if (R() < pw) {
       emit('tackle', { m, own, result: 'win', kind: 'slide' });
       evid(m, 'wall', 0.5);
-      knock(own, rnd(0.5, 0.9), R() < 0.7);
+      knock(own, rnd(0.5, 0.9), R() < 0.45);
       looseBall(m, 4, 9);
       if (chat() && R() < 0.6)
         say(pick([`Sliding tackle from ${p.name}!`, `${p.name} slides in and takes the ball.`]));
@@ -4675,7 +4708,7 @@ function duel(m, own) {
   if (R() < pw) {
     evid(m, 'wall', 0.5);
     emit('tackle', { m, own, result: 'win', kind: 'stand' });
-    const hard = R() < 0.2 + 0.35 * p.agg;
+    const hard = R() < 0.08 + 0.2 * p.agg;
     knock(own, hard ? rnd(0.5, 0.9) : rnd(0.25, 0.45), hard);
     if (R() < 0.55 || m.gk) takeBall(m);
     else looseBall(m, 2.5, 5);
@@ -4693,7 +4726,7 @@ function duel(m, own) {
   emit('tackle', { m, own, result: 'miss', kind: 'stand' });
   if (fouled(m, own, 'stand', ang)) return true;
   /* beaten: he turns and has to come again; a big lunge puts him on his backside */
-  knock(m, rnd(0.4, 0.8), R() < 0.25 * p.agg);
+  knock(m, rnd(0.4, 0.8), R() < 0.1 * p.agg);
   own.cd = Math.min(own.cd, 0.2);
   if (chat() && R() < 0.3)
     say(
@@ -4711,7 +4744,7 @@ function duel(m, own) {
 /* a tackle that missed the ball may have caught the man: rash, from behind, hot-headed. A booked player is careful */
 function fouled(m, own, kind, ang) {
   const ps = m.p.ps;
-  let c = (kind === 'slide' ? 0.32 : 0.1) + (ang < -0.3 ? 0.18 : 0) + ps.tmp * 0.12 + (1 - ps.cmp) * 0.05;
+  let c = (kind === 'slide' ? 0.2 : 0.03) + (ang < -0.3 ? 0.08 : 0) + ps.tmp * 0.05 + (1 - ps.cmp) * 0.03;
   if (m.yel) c *= 0.5;
   if (R() >= c) return false;
   foul(m, own, kind, ang);
@@ -4723,7 +4756,8 @@ function foul(m, own, kind, ang) {
   emit('foul', { m, own, kind });
   M.fouls = M.fouls || [0, 0];
   M.fouls[m.ti]++;
-  knock(own, rnd(0.8, 1.3), true);
+  /* a clip or a tug often only makes him stumble; a lunge puts him down */
+  knock(own, rnd(0.6, 1.2), R() < (kind === 'slide' ? 0.8 : 0.35));
   const b = M.ball;
   b.owner = null;
   b.vx = b.vy = 0;
@@ -5895,7 +5929,7 @@ function openCard(p) {
               : ['Steady form', '–'];
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
-  <div class="rowl"><span>#${p.num} · ${p.pos}</span><span>Ovr ${ovr(p, p.pos)}</span></div>
+  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos}</span><span>Ovr ${ovr(p, p.pos)}</span></div>
   <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)

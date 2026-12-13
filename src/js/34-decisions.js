@@ -206,7 +206,8 @@ function habit(m, o, D, press) {
    Aware players who know the plan well pick more sharply; pressure and nerves blur it */
 function choose(m, opts, f, press) {
   const temp =
-    0.008 +
+    0.008 -
+    0.12 * (m.cf || 0) +
     0.03 * (1 - m.p.aw) +
     0.015 * (1 - f) +
     (press < 2 ? 0.012 * (1 - m.p.ps.cmp) : 0) +

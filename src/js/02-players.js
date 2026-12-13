@@ -11,6 +11,52 @@ const ovr = (p, r) =>
           : 0.42 * p.sho + 0.22 * p.pac + 0.18 * p.drb + 0.1 * p.pas + 0.08 * p.str
   );
 
+/* ---------- natural positions: what a player really is, beyond GK/DF/MF/FW ---------- */
+const NP_NAME = {
+  GK: 'Goalkeeper',
+  CB: 'Centre-back',
+  FB: 'Full-back',
+  DM: 'Defensive mid',
+  CM: 'Central mid',
+  W: 'Winger',
+  ST: 'Striker'
+};
+/* the natural position a formation slot asks for */
+function slotNP(s) {
+  const r = s[2],
+    w = Math.abs(s[1] - 0.5);
+  if (r === 'GK') return 'GK';
+  if (r === 'DF') return w > 0.25 ? 'FB' : 'CB';
+  if (r === 'MF') return w > 0.3 ? 'W' : s[0] < 0.39 ? 'DM' : 'CM';
+  return w > 0.25 ? 'W' : 'ST';
+}
+const NP_NEAR = {
+  CB: ['FB', 'DM'],
+  FB: ['CB', 'W'],
+  DM: ['CB', 'CM'],
+  CM: ['DM', 'W', 'ST'],
+  W: ['FB', 'CM', 'ST'],
+  ST: ['W', 'CM'],
+  GK: []
+};
+/* 1 natural, 0.5 a neighbouring position, 0 out of position */
+const npFit = (np, s) => {
+  const want = slotNP(s);
+  return np === want ? 1 : (NP_NEAR[np] || []).includes(want) ? 0.5 : 0;
+};
+/* comfort: a small edge in his own position, a clear handicap out of it */
+const comfort = f => (f === 1 ? 0.03 : f === 0.5 ? 0 : -0.06);
+/* old saves: read a natural position off the stats, without touching them */
+function npFromStats(p) {
+  if (p.pos === 'GK') return 'GK';
+  if (p.pos === 'DF') return p.pac + p.sta > p.tac + p.str + 4 ? 'FB' : 'CB';
+  if (p.pos === 'MF') {
+    const sc = { W: p.pac + p.drb - 6, DM: p.tac + p.str - 4, CM: p.pas + p.sta };
+    return Object.keys(sc).reduce((a, k) => (sc[k] > sc[a] ? k : a), 'CM');
+  }
+  return p.pac + p.drb > p.sho + p.str + 6 ? 'W' : 'ST';
+}
+
 function mkPlayer(pos, lvl, used) {
   let name,
     n = 0;
@@ -45,23 +91,28 @@ function mkPlayer(pos, lvl, used) {
     b('pac', -8);
     b('drb', -25);
   }
-  if (pos === 'DF') {
-    b('tac', 10);
-    b('sho', -12);
-    b('str', 6);
-    b('drb', -6);
-  }
-  if (pos === 'MF') {
-    b('pas', 9);
-    b('sta', 5);
-    b('drb', 4);
-  }
-  if (pos === 'FW') {
-    b('sho', 11);
-    b('pac', 5);
-    b('tac', -14);
-    b('drb', 6);
-  }
+  /* natural position and its stat profile: the quickest players end up on the wings */
+  p.np =
+    pos === 'GK'
+      ? 'GK'
+      : pos === 'DF'
+        ? R() < 0.55
+          ? 'CB'
+          : 'FB'
+        : pos === 'MF'
+          ? (x => (x < 0.25 ? 'DM' : x < 0.7 ? 'CM' : 'W'))(R())
+          : R() < 0.7
+            ? 'ST'
+            : 'W';
+  const PROF = {
+    CB: { tac: 12, str: 10, pac: -6, sho: -12, drb: -10 },
+    FB: { tac: 6, pac: 8, sta: 6, sho: -10, drb: -2 },
+    DM: { tac: 8, pas: 6, sta: 4, str: 3, sho: -4 },
+    CM: { pas: 10, sta: 6, drb: 3 },
+    W: { pac: 12, drb: 10, tac: -10, str: -8, sho: pos === 'FW' ? 6 : 0 },
+    ST: { sho: 13, str: 4, pac: 2, tac: -14 }
+  };
+  for (const [k, d] of Object.entries(PROF[p.np] || {})) b(k, d);
   persona(p);
   if (p.tall) b('str', 7);
   return p;
