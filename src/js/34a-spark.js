@@ -165,7 +165,7 @@ function skillFrame(m) {
   const tt = M.t - s.t0;
   if (s.done) return null;
   if (s.mv === 'step') return 's' + (Math.floor(tt * 9) % 2);
-  if (s.mv === 'nutmeg') return tt < 0.18 ? 's0' : 'k';
-  if (s.mv === 'drag') return tt < 0.25 ? 's1' : 'k';
-  return Math.floor(tt * 10) % 2 ? 's0' : 'i';
+  if (s.mv === 'nutmeg') return tt < 0.18 ? 'sn' : 'kp';
+  if (s.mv === 'drag') return tt < 0.22 ? 'sd0' : 'sd1';
+  return 'xa';
 }

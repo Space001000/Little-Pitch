@@ -76,7 +76,8 @@ function rec() {
       pixFrame(m, M),
       (l => (l ? [l.mode, l.hop] : null))(celeLook(m)),
       sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3 ? 1 : 0,
-      m.spark && M.t - m.spark.t0 < 0.7 ? M.t - m.spark.t0 : -1
+      m.spark && M.t - m.spark.t0 < 0.7 ? M.t - m.spark.t0 : -1,
+      (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0] : 0))(animLook(m))
     ]),
     b: [b.x, b.y, b.h, b.rot || 0, M.ms.indexOf(b.owner)],
     /* who the camera follows: the scorer, once his celebration is under way */
@@ -163,6 +164,7 @@ function applyReplay() {
     R_.cm = f1.c >= 0 ? M.ms[f1.c] : null;
     m.rBurst = c[8] || 0;
     m.rGlint = c[9] == null ? -1 : c[9];
+    m.rAn = c[10] || null;
   });
   const b = M.ball;
   b.px = f0.b[0];

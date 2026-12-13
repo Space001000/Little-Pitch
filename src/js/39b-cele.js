@@ -50,6 +50,8 @@ function celeLook(m) {
   const t = C.t || 0,
     F = (a, b) => clamp((t - a) / (b - a), 0, 1),
     f = m.face || 1;
+  if (m === C.k && m.gk && m.ti !== C.ti && t > 0.2 && t < 4.2)
+    return t < 1.5 ? { mode: 'fall', hop: 0 } : { mode: 0, hop: 0, fr: 'sit' };
   if (m !== C.m) {
     if (C.pile && m.ti === C.ti && !m.gk && t > 2.7 && t < 3.9 && d2(m, C.m) < 2.6)
       return { mode: (m.x < C.m.x ? 1 : -1) * 1.15, hop: 3, fr: 'c' + (((t * 4) | 0) % 2) };

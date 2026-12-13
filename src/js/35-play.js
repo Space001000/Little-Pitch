@@ -193,6 +193,7 @@ function ballStep() {
         k.p.hl.tip++;
         evid(k, 'cat', 1);
       }
+      if (!(k.dive > 0)) anim(k, 'pu', 0.4);
       const pace = hyp(b.vx, b.vy),
         out = (s.tip && R() < 0.6) || R() < 0.22;
       if (out || s.tip || R() < 0.15 + clamp((pace - 16) / 40, 0, 0.3) + (k.p.gk < 50 ? 0.08 : 0)) {

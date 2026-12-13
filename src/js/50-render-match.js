@@ -104,12 +104,20 @@ function draw() {
       continue;
     }
     const T = M.teams[m.ti];
-    let mode = m.stun > 0 && !(m.stag > 0) ? 'fall' : 0,
-      hop = 0;
+    const fr = pixFrame(m, M);
+    let mode = m.stun > 0 && !(m.stag > 0) && fr !== 'gu' && fr !== 'sit' ? 'fall' : 0,
+      hop = 0,
+      flip = 1;
     if (m.gk && m.dive > 0) {
       const pr = 1 - m.dive / 0.55;
-      mode = (m.diveDir || 1) * -m.face * 1.25;
-      hop = Math.round(Math.sin(pr * Math.PI) * 5);
+      mode = (m.diveDir || 1) * -m.face * 1.45 * Math.min(1, pr * 3);
+      hop = Math.round(Math.sin(pr * Math.PI) * 6);
+    }
+    const an = M.replay ? m.rAn : (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0] : null))(animLook(m));
+    if (an && !(m.stun > 0 && !(m.stag > 0) && !m.gk)) {
+      mode = an[0];
+      hop = an[1];
+      if (an[2]) flip = -1;
     }
     const lk = M.replay ? null : celeLook(m);
     if (lk || (M.replay && m.rCel)) {
@@ -129,7 +137,7 @@ function draw() {
       c.fillRect(back * (8 + f * 2), -2 + (f & 1), 2, 1);
       c.fillRect(back * (10 + f), f & 1, 1, 1);
     }
-    drawGuy(c, sprite(m.p, kitOf(T, m), pixFrame(m, M)), 0, 0, m.face, mode, hop);
+    drawGuy(c, sprite(m.p, kitOf(T, m), fr), 0, 0, m.face * flip, mode, hop);
     /* the spark: a little glint above his head as inspiration strikes */
     const glint = M.replay ? m.rGlint : m.spark && M.t - m.spark.t0 < 0.7 ? M.t - m.spark.t0 : -1;
     if (glint >= 0) {
