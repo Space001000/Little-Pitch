@@ -55,6 +55,7 @@ function draw() {
     bf.height = LH;
   }
   const c = bf.getContext('2d');
+  c.imageSmoothingEnabled = false;
   /* draw between simulation steps so motion is smooth */
   if (M.replay) applyReplay();
   const A = M.replay
@@ -203,8 +204,9 @@ function draw() {
   }
   const dc = pc.getContext('2d');
   dc.imageSmoothingEnabled = false;
-  const sx = (rx - 1) * k,
-    sy = (ry - 1) * k;
+  /* the camera was snapped back by (rx, ry) buffer pixels: slide the picture the other way */
+  const sx = (-rx - 1) * k,
+    sy = (-ry - 1) * k;
   dc.drawImage(bf, sx, sy, LW * k, LH * k);
   if (M.replay) {
     const g = dc.createRadialGradient(

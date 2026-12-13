@@ -243,5 +243,5 @@ function drawGoalFront(c, cam, side) {
   c.fillStyle = 'rgba(255,255,255,.75)';
   bar(c, g.t2, g.u2);
 }
-/* a sprite drawn at a size that suits its depth, in steps so the pixels stay tidy */
-const camQ = s => Math.max(0.625, Math.min(1.5, Math.round(s * 8) / 8));
+/* sprites keep their exact pixel size at every depth: scaling pixel art by fractions smudges it */
+const camQ = () => 1;
