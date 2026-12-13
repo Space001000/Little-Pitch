@@ -88,7 +88,31 @@ Order suggested by the audit, to settle after the owner's test season:
 5. First-time guidance: how to play, a better first screen.
 6. Management tests in the repo. (A UI smoke test is in: `tools/ui/smoke.cjs`.)
 
-## 4. Cup, divisions, the long climb 📋
+## Match look and feel (from the owner's reference video) 🔄
+The owner shared a screen recording of a goals compilation from a handheld football game as the feel to aim for.
+We take the broadcast feel only; art, HUD and screens stay our own.
+1. ✅ Tilted broadcast camera: pitch drawn in perspective row by row, players scaled by depth, upright goals
+   with nets, a stand with a crowd and boards on the far side. Drawing only: matches play out the same.
+2. ✅ Closer camera: about 40 m across on desktop, 35 m on phone; taller pitch window on phone.
+3. 📋 Goal replays from a second camera: low, beside or behind the goal; hold on the ball in the net.
+4. 📋 Stadium dressing: made-up sponsors on the boards, crowd that stands and cheers on goals (a first
+   version of the cheer is in), near-side stand edge.
+5. 📋 Goal caption in our own style: minute, scorer, score, and the kind of goal ("with a lob", "a long shot",
+   "a header", "a tap-in", "a free kick").
+6. 📋 Brighter, cleaner pitch: wider mown stripes, less noise.
+
+**How play looks more natural there** (seen in frames at 4 per second, so motion is inferred, not watched):
+- **Space.** Players spread out; usually only 2–3 are near the ball and the rest hold a loose shape.
+  Ours bunch up: in our screenshots 6–8 players often crowd round the ball. Worth measuring first
+  (average players within 8 m of the ball), then looking at pressing and support distances.
+- **Unhurried rhythm.** The man on the ball takes a touch, looks, then plays; defenders are a step behind
+  rather than swarming at once. Passes are visibly slower than shots, and lofted balls arc with a shadow.
+- **Fewer, cleaner duels.** Attacks often come from one pass into space and a run, not a scramble.
+- **Keepers sell it.** Full-length dives, and the keeper stays down for a second or two after a goal.
+- **The camera tells the story.** It keeps the ball near the centre, moves smoothly, and on a shot it
+  follows the ball into the net and holds there.
+
+
 - A cup alongside the league (midweek ties).
 - Promotion and relegation across a few divisions.
 - Morale and form across matches, injuries, suspensions from cards.

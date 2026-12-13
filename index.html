@@ -1470,6 +1470,11 @@ select {
     font-size: 13px;
   }
 }
+@media (max-width: 600px) {
+  #pitchFig {
+    aspect-ratio: 4/3;
+  }
+}
       @media (prefers-reduced-motion: reduce) {
         .go:active {
           transform: none;
@@ -2703,8 +2708,8 @@ function drawGuy(c, cv, x, y, face, mode, hop) {
   c.restore();
 }
 const PCACHE = new Map();
-function makePitch(ppm) {
-  const k = ppm.toFixed(2);
+function makePitch(ppm, bare) {
+  const k = ppm.toFixed(2) + (bare ? 'b' : '');
   if (PCACHE.has(k)) return PCACHE.get(k);
   const W = Math.ceil((PW + 2 * MG) * ppm),
     H = Math.ceil((PH + 2 * MG) * ppm * VY),
@@ -2730,6 +2735,10 @@ function makePitch(ppm) {
   c.fillRect(0, Y(PH + 1.5), W, H);
   c.fillRect(0, 0, X(-1.5), H);
   c.fillRect(X(PW + 1.5), 0, W, H);
+  if (bare) {
+    PCACHE.set(k, cv);
+    return cv;
+  }
   /* advertising boards in club colours */
   const by = Y(-5),
     bh = Math.max(4, Math.round(1.3 * ppm));
@@ -2853,6 +2862,255 @@ function pxText(c, txt, x, y, size, bg, fg) {
   c.fillStyle = fg;
   c.fillText(txt, x, y);
 }
+
+/* ===== 11-broadcast.js ===== */
+/* ---------- the broadcast camera: a tilted view of the flat match world ----------
+   Purely visual. The engine still lives on a flat pitch; this only decides where things land
+   on screen. A point (x, y) in metres projects with a perspective factor s that grows towards
+   the near touchline, so far players look smaller and near ones bigger. */
+const CAM_D = 38, // distance from camera to the point it looks at, in metres
+  CAM_A = 0.45, // how strongly depth changes size
+  CAM_T = 0.62, // vertical squash of the ground (the tilt)
+  CAM_UP = 1.7; // upright things (goals, the ball in the air) match the chunky player sprites
+function camera(LW, LH, ppm, cx, cy) {
+  const u0 = LW / 2,
+    v0 = LH * 0.56,
+    sOf = d => CAM_D / Math.max(6, CAM_D - CAM_A * d),
+    P = (x, y) => {
+      const d = y - cy,
+        s = sOf(d);
+      return [u0 + (x - cx) * ppm * s, v0 + d * ppm * CAM_T * s, s];
+    },
+    /* screen row -> depth: the inverse of P's vertical part */
+    dOfRow = v => {
+      const q = (v - v0) / (ppm * CAM_T);
+      return (q * CAM_D) / (CAM_D + q * CAM_A);
+    };
+  return { u0, v0, P, sOf, dOfRow, ppm, cx, cy, LW, LH };
+}
+/* the camera centre, kept so the view never shows much beyond the pitch */
+function camClamp(LW, LH, ppm, tx, ty) {
+  const c0 = camera(LW, LH, ppm, 0, 0),
+    dTop = c0.dOfRow(0),
+    dBot = c0.dOfRow(LH),
+    lo = -MG - 12 - dTop, // room at the top for the far stand
+    hi = PH + MG - 2 - dBot,
+    hw = LW / 2 / ppm;
+  const cy = lo > hi ? (lo + hi) / 2 : clamp(ty, lo, hi),
+    cx = hw * 2 >= PW + 2 * MG ? PW / 2 : clamp(tx, hw - MG, PW + MG - hw);
+  return [cx, cy];
+}
+/* the grass, one screen row at a time, from a flat texture */
+function drawFloor(c, cam, tex) {
+  const { ppm, cx, cy, u0, LW, LH } = cam,
+    top = -MG;
+  for (let v = 0; v < LH; v++) {
+    const d = cam.dOfRow(v + 0.5),
+      y = cy + d;
+    if (y < top) continue;
+    const s = cam.sOf(d),
+      ty = Math.floor((y + MG) * ppm * VY);
+    if (ty >= tex.height) {
+      c.fillStyle = '#2f7a38';
+      c.fillRect(0, v, LW, 1);
+      continue;
+    }
+    const x0 = u0 - (cx + MG) * ppm * s;
+    c.drawImage(tex, 0, ty, tex.width, 1, x0, v, tex.width * s, 1);
+  }
+}
+/* pitch markings as world-space lines, drawn as dots along each one so they stay one pixel thick */
+let PLINES = null;
+function pitchLines() {
+  if (PLINES) return PLINES;
+  const L = [],
+    seg = (x1, y1, x2, y2) =>
+      L.push([
+        [x1, y1],
+        [x2, y2]
+      ]),
+    arc = (cx, cy, r, a0, a1, keep = () => true) => {
+      const pts = [];
+      for (let a = a0; a <= a1 + 1e-6; a += 0.05) {
+        const x = cx + Math.cos(a) * r,
+          y = cy + Math.sin(a) * r;
+        if (keep(x, y)) pts.push([x, y]);
+        else if (pts.length) {
+          L.push(pts.splice(0));
+        }
+      }
+      if (pts.length > 1) L.push(pts);
+    };
+  seg(0, 0, PW, 0);
+  seg(0, PH, PW, PH);
+  seg(0, 0, 0, PH);
+  seg(PW, 0, PW, PH);
+  seg(PW / 2, 0, PW / 2, PH);
+  arc(PW / 2, PH / 2, 9.15, 0, 6.3);
+  for (const sd of [0, 1]) {
+    const gx = sd ? PW : 0,
+      d = sd ? -1 : 1,
+      x16 = gx + d * 16.5,
+      x5 = gx + d * 5.5;
+    seg(gx, PH / 2 - 20.16, x16, PH / 2 - 20.16);
+    seg(gx, PH / 2 + 20.16, x16, PH / 2 + 20.16);
+    seg(x16, PH / 2 - 20.16, x16, PH / 2 + 20.16);
+    seg(gx, PH / 2 - 9.16, x5, PH / 2 - 9.16);
+    seg(gx, PH / 2 + 9.16, x5, PH / 2 + 9.16);
+    seg(x5, PH / 2 - 9.16, x5, PH / 2 + 9.16);
+    arc(gx + d * 11, PH / 2, 9.15, 0, 6.3, x => (x - x16) * d > 0);
+    arc(gx, 0, 1, 0, 6.3, (x, y) => y > 0 && (x - gx) * d > 0);
+    arc(gx, PH, 1, 0, 6.3, (x, y) => y < PH && (x - gx) * d > 0);
+  }
+  return (PLINES = L);
+}
+function drawLines(c, cam) {
+  c.fillStyle = '#f4f8f2';
+  const { P, LW, LH } = cam;
+  for (const pts of pitchLines())
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = [P(...pts[i - 1]), P(...pts[i])],
+        n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]))));
+      for (let j = 0; j <= n; j++) {
+        const x = Math.round(a[0] + ((b[0] - a[0]) * j) / n),
+          y = Math.round(a[1] + ((b[1] - a[1]) * j) / n);
+        if (x >= 0 && y >= 0 && x < LW && y < LH) c.fillRect(x, y, 1, 1);
+      }
+    }
+  const [sx, sy] = P(PW / 2, PH / 2);
+  c.fillRect(Math.round(sx) - 1, Math.round(sy), 2, 1);
+  for (const gx of [11, PW - 11]) {
+    const [px, py] = P(gx, PH / 2);
+    c.fillRect(Math.round(px), Math.round(py), 2, 1);
+  }
+}
+/* the far side: a stand with a crowd, and advertising boards standing up behind the touchline */
+const crowdHash = (i, j) => {
+  let h = (i * 374761393 + j * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+const CROWD = [
+  '#e8c39e',
+  '#c68e5d',
+  '#8d5a3b',
+  '#f2d8b5',
+  '#d9534f',
+  '#3b6fb6',
+  '#f0c419',
+  '#ffffff',
+  '#2f2f3a',
+  '#7a4fa0'
+];
+function drawStand(c, cam, cheer) {
+  const { P, LW, ppm } = cam,
+    yb = -4.2,
+    [, gy, s] = P(PW / 2, yb),
+    bh = Math.max(4, Math.round(1.1 * ppm * s)),
+    topB = Math.round(gy - bh);
+  if (topB <= 0) return;
+  /* the stand: rows of little heads above the boards */
+  c.fillStyle = '#3b4552';
+  c.fillRect(0, 0, LW, topB);
+  const rowH = Math.max(3, Math.round(3 * s)),
+    step = Math.max(3, Math.round(3 * s));
+  for (let r = 0, y = topB - rowH; y > -rowH; r++, y -= rowH) {
+    c.fillStyle = r % 2 ? '#4a5563' : '#424c59';
+    c.fillRect(0, y + rowH - 1, LW, 1);
+    const off = (cam.cx * ppm * s * 0.92) % step;
+    for (let x = -off - step, i = 0; x < LW + step; x += step, i++) {
+      const wi = Math.floor((x + cam.cx * ppm * s * 0.92) / step),
+        hsh = crowdHash(wi, r);
+      if (hsh < 0.12) continue;
+      const jump =
+        cheer && crowdHash(wi, r + 99) < 0.6 ? Math.floor(performance.now() / 160 + hsh * 7) % 2 : 0;
+      c.fillStyle = CROWD[Math.floor(hsh * 37) % CROWD.length];
+      c.fillRect(Math.round(x), y + 1 - jump, Math.max(2, step - 1), Math.max(2, rowH - 2));
+    }
+  }
+  /* boards, in the league's club colours */
+  let ci = 0;
+  const bw = 9;
+  for (let bx = -MG - 6; bx < PW + MG + 6; bx += bw) {
+    const T = G.teams[ci++ % G.teams.length],
+      [x1] = P(bx, yb),
+      [x2] = P(bx + bw, yb);
+    if (x2 < 0 || x1 > LW) continue;
+    const l = Math.round(x1),
+      w = Math.round(x2) - l;
+    c.fillStyle = OUT;
+    c.fillRect(l, topB - 1, w, bh + 2);
+    c.fillStyle = T.col;
+    c.fillRect(l + 1, topB, w - 2, bh);
+    c.fillStyle = T.col2;
+    c.fillRect(l + 3, topB + Math.floor(bh / 2) - 1, w - 6, Math.max(1, Math.round(2 * s)));
+  }
+}
+/* a goal standing up: back net and far post behind the players, near post and crossbar in front */
+function goalPts(cam, side) {
+  const gx = side ? PW : 0,
+    d = side ? 1 : -1,
+    y1 = PH / 2 - 3.66,
+    y2 = PH / 2 + 3.66,
+    { P, ppm } = cam,
+    up = (p, h) => [p[0], p[1] - h * CAM_UP * ppm * p[2]];
+  const f1 = P(gx, y1),
+    f2 = P(gx, y2),
+    b1 = P(gx + d * 2, y1),
+    b2 = P(gx + d * 2, y2);
+  return { f1, f2, b1, b2, t1: up(f1, 2.44), t2: up(f2, 2.44), u1: up(b1, 1.6), u2: up(b2, 1.6) };
+}
+function netFill(c, poly) {
+  c.save();
+  c.beginPath();
+  poly.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+  c.clip();
+  let x0 = Infinity,
+    x1 = -Infinity,
+    y0 = Infinity,
+    y1 = -Infinity;
+  for (const [x, y] of poly) {
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y);
+  }
+  c.fillStyle = 'rgba(255,255,255,.16)';
+  c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  c.fillStyle = 'rgba(255,255,255,.5)';
+  for (let y = Math.floor(y0); y < y1; y += 2)
+    for (let x = Math.floor(x0) + ((y >> 1) & 1); x < x1; x += 2) c.fillRect(x, y, 1, 1);
+  c.restore();
+}
+const bar = (c, a, b, w = 1) => {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]))));
+  for (let j = 0; j <= n; j++)
+    c.fillRect(Math.round(a[0] + ((b[0] - a[0]) * j) / n), Math.round(a[1] + ((b[1] - a[1]) * j) / n), w, w);
+};
+function drawGoalBack(c, cam, side) {
+  const g = goalPts(cam, side);
+  netFill(c, [g.t1, g.u1, g.b1, g.b2, g.u2, g.t2]);
+  c.fillStyle = 'rgba(255,255,255,.75)';
+  bar(c, g.u1, g.b1);
+  bar(c, g.u2, g.b2);
+  bar(c, g.u1, g.u2);
+  bar(c, g.t1, g.u1);
+  c.fillStyle = '#fff';
+  bar(c, g.f1, g.t1, 2);
+}
+function drawGoalFront(c, cam, side) {
+  const g = goalPts(cam, side);
+  c.fillStyle = OUT;
+  bar(c, [g.f2[0] + 1, g.f2[1]], [g.t2[0] + 1, g.t2[1]], 1);
+  c.fillStyle = '#fff';
+  bar(c, g.f2, g.t2, 2);
+  bar(c, g.t1, g.t2, 2);
+  c.fillStyle = 'rgba(255,255,255,.75)';
+  bar(c, g.t2, g.u2);
+}
+/* a sprite drawn at a size that suits its depth, in steps so the pixels stay tidy */
+const camQ = s => Math.max(0.625, Math.min(1.5, Math.round(s * 8) / 8));
 
 /* ===== 20-hub.js ===== */
 /* ---------- hub preview ---------- */
@@ -7337,11 +7595,9 @@ function refPose() {
 }
 const refWhistle = () => M.refEv && M.rt - M.refEv.t0 < 0.9;
 /* drawn in the depth-sorted pass with the players */
-function drawRef(c, X, Y, x, y) {
+function drawRef(c, sx, sy) {
   const fr = refPose();
-  drawGuy(c, sprite(REF_P, REF_KIT, fr), X(x), Y(y), M.ref.face, 0, 0);
-  const sx = X(x),
-    sy = Y(y);
+  drawGuy(c, sprite(REF_P, REF_KIT, fr), sx, sy, M.ref.face, 0, 0);
   if (fr === 'p' && M.card) {
     const cx = sx + (M.ref.face > 0 ? 3 : -6),
       cy = sy - 27;
@@ -9289,7 +9545,7 @@ function draw() {
   const ppm = 6,
     k = Math.max(
       1,
-      Math.round(W / (W / d < 600 ? (ZOOM === 'close' ? 180 : 260) : ZOOM === 'close' ? 290 : 430))
+      Math.round(W / (W / d < 600 ? (ZOOM === 'close' ? 170 : 235) : ZOOM === 'close' ? 230 : 290))
     ),
     LW = Math.ceil(W / k) + 2,
     LH = Math.ceil(H / k) + 2;
@@ -9313,9 +9569,7 @@ function draw() {
     bX = ix(b),
     bY = iy(b),
     bH = b.ph == null ? b.h : b.ph + (b.h - b.ph) * A,
-    pt = makePitch(ppm),
-    vw = (LW - 2) / ppm,
-    vh = (LH - 2) / (ppm * VY);
+    tex = makePitch(ppm, true);
   const now = performance.now(),
     dt = Math.min(0.1, (now - (M.camT || now)) / 1000);
   M.camT = now;
@@ -9328,22 +9582,23 @@ function draw() {
   }
   M.cx += (tx - M.cx) * Math.min(1, dt * 2.4);
   M.cy += (ty - M.cy) * Math.min(1, dt * 2.4);
-  const cx = vw >= PW + 2 * MG - 2 ? PW / 2 : clamp(M.cx, vw / 2 - MG + 1, PW + MG - 1 - vw / 2),
-    cy = vh >= PH + 2 * MG - 2 ? PH / 2 : clamp(M.cy, vh / 2 - MG + 1, PH + MG - 1 - vh / 2);
-  const fx = (LW - 2) / 2 - (cx + MG) * ppm,
-    fy = (LH - 2) / 2 - (cy + MG) * ppm * VY,
-    ox = Math.floor(fx),
-    oy = Math.floor(fy),
-    rx = fx - ox,
-    ry = fy - oy;
-  const X = x => ox + 1 + Math.round((x + MG) * ppm),
-    Y = y => oy + 1 + Math.round((y + MG) * ppm * VY);
-  c.fillStyle = '#3e9447';
+  /* snap the camera to whole buffer pixels and slide the final picture by the rest, so scrolling stays smooth */
+  const [cx, cy] = camClamp(LW, LH, ppm, M.cx, M.cy),
+    gx0 = Math.floor(cx * ppm) / ppm,
+    gy0 = Math.floor(cy * ppm * CAM_T) / (ppm * CAM_T),
+    rx = (cx - gx0) * ppm,
+    ry = (cy - gy0) * ppm * CAM_T,
+    cam = camera(LW, LH, ppm, gx0, gy0),
+    PJ = cam.P;
+  c.fillStyle = '#2f7a38';
   c.fillRect(0, 0, LW, LH);
-  c.drawImage(pt, ox + 1, oy + 1);
-  const bx = X(bX),
-    byg = Y(bY),
-    bh = Math.round(bH * ppm);
+  drawFloor(c, cam, tex);
+  drawLines(c, cam);
+  drawStand(c, cam, !!(M.cele && M.pause > 0));
+  const [bx0, byg0, bs] = PJ(bX, bY),
+    bx = Math.round(bx0),
+    byg = Math.round(byg0),
+    bh = Math.round(bH * CAM_UP * ppm * bs);
   c.fillStyle = 'rgba(10,30,15,.4)';
   c.fillRect(bx - 1, byg, 3, 1);
   const drawBall = () => {
@@ -9361,15 +9616,27 @@ function draw() {
   };
   const items = [...M.ms, ...(M.ref && !M.replay ? [M.ref] : [])].sort((a, q) => iy(a) - iy(q));
   let drawn = false;
-  drawGoal(c, 0, ppm, X, Y);
+  drawGoalBack(c, cam, 0);
+  drawGoalBack(c, cam, 1);
+  /* where a man stands on screen, and how big he is there */
+  const at = m => {
+    const [x, y, s] = PJ(ix(m), iy(m));
+    return [Math.round(x), Math.round(y), camQ(s)];
+  };
   for (const m of items) {
     const my = iy(m);
     if (!drawn && my > bY) {
       drawBall();
       drawn = true;
     }
+    const [gx2, gy2, q] = at(m);
+    if (gx2 < -30 || gx2 > LW + 30 || gy2 < -10 || gy2 > LH + 40) continue;
+    c.save();
+    c.translate(gx2, gy2);
+    c.scale(q, q);
     if (m === M.ref) {
-      drawRef(c, X, Y, ix(m), my);
+      drawRef(c, 0, 0);
+      c.restore();
       continue;
     }
     const T = M.teams[m.ti];
@@ -9381,59 +9648,59 @@ function draw() {
       hop = Math.round(Math.sin(pr * Math.PI) * 5);
     }
     if (M.cele && M.cele.m === m && M.pause > 0 && !M.replay) {
-      const P = celePose(M.cele, m);
-      if (P) {
-        mode = P[0];
-        hop = P[1];
+      const Pz = celePose(M.cele, m);
+      if (Pz) {
+        mode = Pz[0];
+        hop = Pz[1];
       }
     }
-    const gx2 = X(ix(m)),
-      gy2 = Y(my);
     /* a burst kicks up a little dust behind him */
     if (!M.replay && sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3) {
       const back = m.vx >= 0 ? -1 : 1,
         f = Math.floor(M.t * 12) % 3;
       c.fillStyle = 'rgba(214,196,150,.85)';
-      c.fillRect(gx2 + back * (5 + f), gy2 - 1, 2, 2);
+      c.fillRect(back * (5 + f), -1, 2, 2);
       c.fillStyle = 'rgba(214,196,150,.55)';
-      c.fillRect(gx2 + back * (8 + f * 2), gy2 - 2 + (f & 1), 2, 1);
-      c.fillRect(gx2 + back * (10 + f), gy2 + (f & 1), 1, 1);
+      c.fillRect(back * (8 + f * 2), -2 + (f & 1), 2, 1);
+      c.fillRect(back * (10 + f), f & 1, 1, 1);
     }
-    drawGuy(c, sprite(m.p, kitOf(T, m), pixFrame(m, M)), gx2, gy2, m.face, mode, hop);
+    drawGuy(c, sprite(m.p, kitOf(T, m), pixFrame(m, M)), 0, 0, m.face, mode, hop);
     /* the spark: a little glint above his head as inspiration strikes */
     if (!M.replay && m.spark && M.t - m.spark.t0 < 0.7) {
-      const tw = Math.floor((M.t - m.spark.t0) * 10) % 2,
-        sx = gx2 + 4,
-        sy = gy2 - 27;
+      const tw = Math.floor((M.t - m.spark.t0) * 10) % 2;
       c.fillStyle = '#fff6a8';
-      c.fillRect(sx, sy - 2 - tw, 1, 5 + tw * 2);
-      c.fillRect(sx - 2 - tw, sy, 5 + tw * 2, 1);
+      c.fillRect(4, -29 - tw, 1, 5 + tw * 2);
+      c.fillRect(2 - tw, -27, 5 + tw * 2, 1);
       c.fillStyle = '#fff';
-      c.fillRect(sx, sy, 1, 1);
+      c.fillRect(4, -27, 1, 1);
     }
+    c.restore();
   }
   if (!drawn) drawBall();
-  drawGoal(c, 1, ppm, X, Y);
+  drawGoalFront(c, cam, 0);
+  drawGoalFront(c, cam, 1);
   /* the referee's card, held up over the player for a moment */
   if (M.card && M.card.t > M.t && !M.replay && !(M.ref && refPose() === 'p')) {
-    const cm = M.card.m,
-      cx2 = X(ix(cm)) + 4,
-      cy2 = Y(iy(cm)) - 32;
+    const [gx, gy, q] = at(M.card.m),
+      cx2 = gx + Math.round(4 * q),
+      cy2 = gy - Math.round(32 * q);
     c.fillStyle = OUT;
     c.fillRect(cx2 - 1, cy2 - 1, 6, 8);
     c.fillStyle = M.card.red ? '#e23b3b' : '#ffd23a';
     c.fillRect(cx2, cy2, 4, 6);
   }
   const o = b.owner;
+  let oName = null;
   if (o) {
-    const ox2 = X(ix(o)),
-      oy2 = Y(iy(o));
+    const [ox2, oy3, q] = at(o),
+      oy2 = oy3 - Math.round(26 * q) + 26;
     c.fillStyle = OUT;
     c.fillRect(ox2 - 2, oy2 - 26, 5, 1);
     c.fillRect(ox2 - 1, oy2 - 25, 3, 1);
     c.fillStyle = o.ti ? '#ff8fa3' : '#ffd27a';
     c.fillRect(ox2 - 1, oy2 - 26, 3, 1);
     c.fillRect(ox2, oy2 - 25, 1, 1);
+    oName = [ox2, oy2 - 27];
   }
   const dc = pc.getContext('2d');
   dc.imageSmoothingEnabled = false;
@@ -9483,18 +9750,19 @@ function draw() {
   dc.fillStyle = '#fff';
   P(MX(bX), MY(bY), 2, 2);
   dc.fillStyle = 'rgba(255,255,255,.6)';
-  const v0 = Math.max(mx, MX(cx - vw / 2)),
+  const vw = LW / ppm,
+    v0 = Math.max(mx, MX(cx - vw / 2)),
     v1 = Math.min(mx + mw, MX(cx + vw / 2)),
-    w0 = Math.max(my, MY(cy - vh / 2)),
-    w1 = Math.min(my + mh - 1, MY(cy + vh / 2));
+    w0 = Math.max(my, MY(cy + cam.dOfRow(0))),
+    w1 = Math.min(my + mh - 1, MY(cy + cam.dOfRow(LH)));
   P(v0, w0, v1 - v0, 1);
   P(v0, w1, v1 - v0, 1);
-  if (o)
+  if (oName)
     pxText(
       dc,
       o.p.name,
-      X(ix(o)) * k + sx,
-      (Y(iy(o)) - 27) * k + sy,
+      oName[0] * k + sx,
+      oName[1] * k + sy,
       Math.round(12 * d),
       o.ti ? 'rgba(70,14,30,.85)' : 'rgba(29,42,68,.88)',
       '#fff'

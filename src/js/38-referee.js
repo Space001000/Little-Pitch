@@ -78,11 +78,9 @@ function refPose() {
 }
 const refWhistle = () => M.refEv && M.rt - M.refEv.t0 < 0.9;
 /* drawn in the depth-sorted pass with the players */
-function drawRef(c, X, Y, x, y) {
+function drawRef(c, sx, sy) {
   const fr = refPose();
-  drawGuy(c, sprite(REF_P, REF_KIT, fr), X(x), Y(y), M.ref.face, 0, 0);
-  const sx = X(x),
-    sy = Y(y);
+  drawGuy(c, sprite(REF_P, REF_KIT, fr), sx, sy, M.ref.face, 0, 0);
   if (fr === 'p' && M.card) {
     const cx = sx + (M.ref.face > 0 ? 3 : -6),
       cy = sy - 27;

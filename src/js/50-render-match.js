@@ -44,7 +44,7 @@ function draw() {
   const ppm = 6,
     k = Math.max(
       1,
-      Math.round(W / (W / d < 600 ? (ZOOM === 'close' ? 180 : 260) : ZOOM === 'close' ? 290 : 430))
+      Math.round(W / (W / d < 600 ? (ZOOM === 'close' ? 170 : 235) : ZOOM === 'close' ? 230 : 290))
     ),
     LW = Math.ceil(W / k) + 2,
     LH = Math.ceil(H / k) + 2;
@@ -68,9 +68,7 @@ function draw() {
     bX = ix(b),
     bY = iy(b),
     bH = b.ph == null ? b.h : b.ph + (b.h - b.ph) * A,
-    pt = makePitch(ppm),
-    vw = (LW - 2) / ppm,
-    vh = (LH - 2) / (ppm * VY);
+    tex = makePitch(ppm, true);
   const now = performance.now(),
     dt = Math.min(0.1, (now - (M.camT || now)) / 1000);
   M.camT = now;
@@ -83,22 +81,23 @@ function draw() {
   }
   M.cx += (tx - M.cx) * Math.min(1, dt * 2.4);
   M.cy += (ty - M.cy) * Math.min(1, dt * 2.4);
-  const cx = vw >= PW + 2 * MG - 2 ? PW / 2 : clamp(M.cx, vw / 2 - MG + 1, PW + MG - 1 - vw / 2),
-    cy = vh >= PH + 2 * MG - 2 ? PH / 2 : clamp(M.cy, vh / 2 - MG + 1, PH + MG - 1 - vh / 2);
-  const fx = (LW - 2) / 2 - (cx + MG) * ppm,
-    fy = (LH - 2) / 2 - (cy + MG) * ppm * VY,
-    ox = Math.floor(fx),
-    oy = Math.floor(fy),
-    rx = fx - ox,
-    ry = fy - oy;
-  const X = x => ox + 1 + Math.round((x + MG) * ppm),
-    Y = y => oy + 1 + Math.round((y + MG) * ppm * VY);
-  c.fillStyle = '#3e9447';
+  /* snap the camera to whole buffer pixels and slide the final picture by the rest, so scrolling stays smooth */
+  const [cx, cy] = camClamp(LW, LH, ppm, M.cx, M.cy),
+    gx0 = Math.floor(cx * ppm) / ppm,
+    gy0 = Math.floor(cy * ppm * CAM_T) / (ppm * CAM_T),
+    rx = (cx - gx0) * ppm,
+    ry = (cy - gy0) * ppm * CAM_T,
+    cam = camera(LW, LH, ppm, gx0, gy0),
+    PJ = cam.P;
+  c.fillStyle = '#2f7a38';
   c.fillRect(0, 0, LW, LH);
-  c.drawImage(pt, ox + 1, oy + 1);
-  const bx = X(bX),
-    byg = Y(bY),
-    bh = Math.round(bH * ppm);
+  drawFloor(c, cam, tex);
+  drawLines(c, cam);
+  drawStand(c, cam, !!(M.cele && M.pause > 0));
+  const [bx0, byg0, bs] = PJ(bX, bY),
+    bx = Math.round(bx0),
+    byg = Math.round(byg0),
+    bh = Math.round(bH * CAM_UP * ppm * bs);
   c.fillStyle = 'rgba(10,30,15,.4)';
   c.fillRect(bx - 1, byg, 3, 1);
   const drawBall = () => {
@@ -116,15 +115,27 @@ function draw() {
   };
   const items = [...M.ms, ...(M.ref && !M.replay ? [M.ref] : [])].sort((a, q) => iy(a) - iy(q));
   let drawn = false;
-  drawGoal(c, 0, ppm, X, Y);
+  drawGoalBack(c, cam, 0);
+  drawGoalBack(c, cam, 1);
+  /* where a man stands on screen, and how big he is there */
+  const at = m => {
+    const [x, y, s] = PJ(ix(m), iy(m));
+    return [Math.round(x), Math.round(y), camQ(s)];
+  };
   for (const m of items) {
     const my = iy(m);
     if (!drawn && my > bY) {
       drawBall();
       drawn = true;
     }
+    const [gx2, gy2, q] = at(m);
+    if (gx2 < -30 || gx2 > LW + 30 || gy2 < -10 || gy2 > LH + 40) continue;
+    c.save();
+    c.translate(gx2, gy2);
+    c.scale(q, q);
     if (m === M.ref) {
-      drawRef(c, X, Y, ix(m), my);
+      drawRef(c, 0, 0);
+      c.restore();
       continue;
     }
     const T = M.teams[m.ti];
@@ -136,59 +147,59 @@ function draw() {
       hop = Math.round(Math.sin(pr * Math.PI) * 5);
     }
     if (M.cele && M.cele.m === m && M.pause > 0 && !M.replay) {
-      const P = celePose(M.cele, m);
-      if (P) {
-        mode = P[0];
-        hop = P[1];
+      const Pz = celePose(M.cele, m);
+      if (Pz) {
+        mode = Pz[0];
+        hop = Pz[1];
       }
     }
-    const gx2 = X(ix(m)),
-      gy2 = Y(my);
     /* a burst kicks up a little dust behind him */
     if (!M.replay && sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3) {
       const back = m.vx >= 0 ? -1 : 1,
         f = Math.floor(M.t * 12) % 3;
       c.fillStyle = 'rgba(214,196,150,.85)';
-      c.fillRect(gx2 + back * (5 + f), gy2 - 1, 2, 2);
+      c.fillRect(back * (5 + f), -1, 2, 2);
       c.fillStyle = 'rgba(214,196,150,.55)';
-      c.fillRect(gx2 + back * (8 + f * 2), gy2 - 2 + (f & 1), 2, 1);
-      c.fillRect(gx2 + back * (10 + f), gy2 + (f & 1), 1, 1);
+      c.fillRect(back * (8 + f * 2), -2 + (f & 1), 2, 1);
+      c.fillRect(back * (10 + f), f & 1, 1, 1);
     }
-    drawGuy(c, sprite(m.p, kitOf(T, m), pixFrame(m, M)), gx2, gy2, m.face, mode, hop);
+    drawGuy(c, sprite(m.p, kitOf(T, m), pixFrame(m, M)), 0, 0, m.face, mode, hop);
     /* the spark: a little glint above his head as inspiration strikes */
     if (!M.replay && m.spark && M.t - m.spark.t0 < 0.7) {
-      const tw = Math.floor((M.t - m.spark.t0) * 10) % 2,
-        sx = gx2 + 4,
-        sy = gy2 - 27;
+      const tw = Math.floor((M.t - m.spark.t0) * 10) % 2;
       c.fillStyle = '#fff6a8';
-      c.fillRect(sx, sy - 2 - tw, 1, 5 + tw * 2);
-      c.fillRect(sx - 2 - tw, sy, 5 + tw * 2, 1);
+      c.fillRect(4, -29 - tw, 1, 5 + tw * 2);
+      c.fillRect(2 - tw, -27, 5 + tw * 2, 1);
       c.fillStyle = '#fff';
-      c.fillRect(sx, sy, 1, 1);
+      c.fillRect(4, -27, 1, 1);
     }
+    c.restore();
   }
   if (!drawn) drawBall();
-  drawGoal(c, 1, ppm, X, Y);
+  drawGoalFront(c, cam, 0);
+  drawGoalFront(c, cam, 1);
   /* the referee's card, held up over the player for a moment */
   if (M.card && M.card.t > M.t && !M.replay && !(M.ref && refPose() === 'p')) {
-    const cm = M.card.m,
-      cx2 = X(ix(cm)) + 4,
-      cy2 = Y(iy(cm)) - 32;
+    const [gx, gy, q] = at(M.card.m),
+      cx2 = gx + Math.round(4 * q),
+      cy2 = gy - Math.round(32 * q);
     c.fillStyle = OUT;
     c.fillRect(cx2 - 1, cy2 - 1, 6, 8);
     c.fillStyle = M.card.red ? '#e23b3b' : '#ffd23a';
     c.fillRect(cx2, cy2, 4, 6);
   }
   const o = b.owner;
+  let oName = null;
   if (o) {
-    const ox2 = X(ix(o)),
-      oy2 = Y(iy(o));
+    const [ox2, oy3, q] = at(o),
+      oy2 = oy3 - Math.round(26 * q) + 26;
     c.fillStyle = OUT;
     c.fillRect(ox2 - 2, oy2 - 26, 5, 1);
     c.fillRect(ox2 - 1, oy2 - 25, 3, 1);
     c.fillStyle = o.ti ? '#ff8fa3' : '#ffd27a';
     c.fillRect(ox2 - 1, oy2 - 26, 3, 1);
     c.fillRect(ox2, oy2 - 25, 1, 1);
+    oName = [ox2, oy2 - 27];
   }
   const dc = pc.getContext('2d');
   dc.imageSmoothingEnabled = false;
@@ -238,18 +249,19 @@ function draw() {
   dc.fillStyle = '#fff';
   P(MX(bX), MY(bY), 2, 2);
   dc.fillStyle = 'rgba(255,255,255,.6)';
-  const v0 = Math.max(mx, MX(cx - vw / 2)),
+  const vw = LW / ppm,
+    v0 = Math.max(mx, MX(cx - vw / 2)),
     v1 = Math.min(mx + mw, MX(cx + vw / 2)),
-    w0 = Math.max(my, MY(cy - vh / 2)),
-    w1 = Math.min(my + mh - 1, MY(cy + vh / 2));
+    w0 = Math.max(my, MY(cy + cam.dOfRow(0))),
+    w1 = Math.min(my + mh - 1, MY(cy + cam.dOfRow(LH)));
   P(v0, w0, v1 - v0, 1);
   P(v0, w1, v1 - v0, 1);
-  if (o)
+  if (oName)
     pxText(
       dc,
       o.p.name,
-      X(ix(o)) * k + sx,
-      (Y(iy(o)) - 27) * k + sy,
+      oName[0] * k + sx,
+      oName[1] * k + sy,
       Math.round(12 * d),
       o.ti ? 'rgba(70,14,30,.85)' : 'rgba(29,42,68,.88)',
       '#fff'

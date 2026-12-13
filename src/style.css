@@ -1453,3 +1453,8 @@ select {
     font-size: 13px;
   }
 }
+@media (max-width: 600px) {
+  #pitchFig {
+    aspect-ratio: 4/3;
+  }
+}

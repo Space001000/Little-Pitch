@@ -217,8 +217,8 @@ function drawGuy(c, cv, x, y, face, mode, hop) {
   c.restore();
 }
 const PCACHE = new Map();
-function makePitch(ppm) {
-  const k = ppm.toFixed(2);
+function makePitch(ppm, bare) {
+  const k = ppm.toFixed(2) + (bare ? 'b' : '');
   if (PCACHE.has(k)) return PCACHE.get(k);
   const W = Math.ceil((PW + 2 * MG) * ppm),
     H = Math.ceil((PH + 2 * MG) * ppm * VY),
@@ -244,6 +244,10 @@ function makePitch(ppm) {
   c.fillRect(0, Y(PH + 1.5), W, H);
   c.fillRect(0, 0, X(-1.5), H);
   c.fillRect(X(PW + 1.5), 0, W, H);
+  if (bare) {
+    PCACHE.set(k, cv);
+    return cv;
+  }
   /* advertising boards in club colours */
   const by = Y(-5),
     bh = Math.max(4, Math.round(1.3 * ppm));
