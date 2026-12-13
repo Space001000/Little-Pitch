@@ -8,6 +8,9 @@ An original football-manager-lite game (inspired by the feel of handheld pocket 
 - After a change: build, run the checks below, publish the artifact, commit and push to `main`.
 - Report honestly: what was measured, what was only seen in screenshots, what wasn't checked.
 
+## Plans
+`ROADMAP.md` holds what we've agreed to build, in order, with a status per item. Read it at the start of a session, and update it when a plan changes or an item is done.
+
 ## Layout
 - `src/js/*.js`: the game, as plain scripts that share one scope. `build.mjs` joins them **in file-name order**, so a file can use what earlier files define. Prefix numbers group them: `0x` data and players, `1x` sprites, `2x` hub UI, `3x` match engine, `4x` card and season, `5x` match rendering, `60-main.js` start-up.
 - `src/style.css`, `src/index.template.html`: page and styles.

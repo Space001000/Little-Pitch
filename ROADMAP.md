@@ -1,0 +1,65 @@
+# Little Pitch FC: roadmap
+
+What we have agreed to build, in order. Plans change as we play; update this file when they do.
+Status: ✅ done · 🔨 in progress · 📋 agreed, not started · 💭 idea, still to discuss
+
+## The match (accepted as it is for now)
+The simulation is in a good place. Further match work only when playing shows a clear problem.
+- ✅ Human decisions (perception, habits, soft choice), carries, passing with vision, wing play, build-up
+- ✅ Tackling, pressing, fouls, cards, free kicks, penalties, referee
+- ✅ Moments of brilliance (burst, flair, killer pass, audacious shot)
+- ✅ Natural positions (CB, FB, DM, CM, W, ST) with stat profiles and a comfort bonus
+- ✅ Goal replays from the full-time card
+
+## 1. Set pieces 🔨
+- Choose takers under Tactics: penalties, free kicks in shooting range, other free kicks and crosses, corners.
+  Unset or not on the pitch: the best available player, as now.
+- Free kick in shooting range: Shoot / Cross into the box / Taker decides.
+- The taker plays from a dead ball: shoot, cross or pass. No dribbling off a free kick.
+- Direct free kicks use shooting; crosses and corners use passing. New trait **Dead-ball specialist** makes both better.
+
+## 2. The week, training and growth 📋
+**The week has three moments: Monday, Wednesday, Saturday.**
+- Saturday is the league match. Monday and Wednesday are yours: training, rest, a friendly, or a cup match.
+- Fitness carries over through the week: hard training before a match means tired legs on Saturday.
+- Friendlies against lower-division clubs a couple of times a season: on cup days once you are out of the cup,
+  and on a few fixed days ("Bridge Rovers fancy a kickabout on Wednesday!"). You can accept or rest instead.
+  Good for morale and minutes for the bench; you watch them like a real match.
+
+**Training (no cards, but customisable and with discovery).**
+- Squad session: a focus (shooting, passing, defending, fitness, set pieces, a tactic) and an intensity
+  (light / normal / hard: more growth, more fatigue, small injury risk).
+- Personal focus for up to three players.
+- Small "+1" pops after a session; growth also shown on the player card.
+- Some traits can be learned when the right focus meets the right player (e.g. Dead-ball specialist from set-piece work).
+
+**Potential per stat: hidden growth grades SSS, SS, S, A, B, C, D.**
+- The grade sets how fast a stat grows in training, not where it starts. B is average; most are B or C; S+ is rare; SSS maybe one in a league.
+- Age: young players grow fast, peak around 26–29, decline after about 31 (pace and stamina first). Professionalism speeds growth.
+- Discovered gradually through training ("seems to pick this up quickly", then a certain grade), through breakthrough
+  moments in sessions, and later through scouting (fuzzy at first: "A–SS").
+- The dream case: a centre-back with SSS shooting, trained for a season, who becomes the club's free-kick legend.
+
+**Match-day management** (fits here, once rotation matters): three substitutions, touchline shouts
+("push up", "calm it down", "get it wide", "shoot more"), tired and out-of-position players visible on the bench screen.
+
+## 3. Money, contracts, transfers, scouting 📋
+A middle ground: about five numbers to watch, real trade-offs, no ticket prices or catering.
+- Income: home gates (attendance moves with results and fan mood), league prize money, cup runs and friendlies, player sales.
+- Costs: weekly wages; contracts of a few seasons that need renewing (a player doing well wants a raise); transfer fees.
+- Big club decisions that cost money over time: expand the stadium, youth set-up, a scout, a coach.
+- The board sets a transfer budget and wage limit each season from expectations.
+- Scouting: fuzzy stats and potential grades that sharpen the longer you watch; scouts can hint at hidden traits, and sometimes get it wrong.
+- Buying, selling, loans; youngsters coming through each season.
+
+## 4. Cup, divisions, the long climb 📋
+- A cup alongside the league (midweek ties).
+- Promotion and relegation across a few divisions.
+- Morale and form across matches, injuries, suspensions from cards.
+
+## Smaller items 💭
+- Keeper stat split: reflexes, reach (with height), handling, distribution.
+- A Counter play style (sits deep, breaks fast).
+- Save the best goals: goal of the season, highlights on the player card.
+- More animations (throw-in poses, headers, a keeper's kick).
+- Personality in celebrations; morale within a match feeding into form.
