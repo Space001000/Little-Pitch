@@ -17,7 +17,7 @@ function goal(s) {
     b.vy *= 0.6;
   }
   M.net = true;
-  M.recTail = 0.9;
+  M.recTail = 3.4;
   M.koTeam = 1 - s.ti;
   say(
     s.og

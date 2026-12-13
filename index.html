@@ -5861,7 +5861,7 @@ function goal(s) {
     b.vy *= 0.6;
   }
   M.net = true;
-  M.recTail = 0.9;
+  M.recTail = 3.4;
   M.koTeam = 1 - s.ti;
   say(
     s.og
@@ -7031,18 +7031,32 @@ const homeSpot = m => {
 function rec() {
   const b = M.ball;
   (M.rec = M.rec || []).push({
-    m: M.ms.map(m => [m.x, m.y, m.face, m.stun, m.dive || 0, m.diveDir || 1, pixFrame(m, M)]),
-    b: [b.x, b.y, b.h, b.rot || 0, M.ms.indexOf(b.owner)]
+    /* also the looks that live outside the player's pose: a celebration, a burst's dust, the spark's glint */
+    m: M.ms.map(m => [
+      m.x,
+      m.y,
+      m.face,
+      m.stun,
+      m.dive || 0,
+      m.diveDir || 1,
+      pixFrame(m, M),
+      M.cele && M.cele.m === m ? celePose(M.cele, m) : null,
+      sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3 ? 1 : 0,
+      m.spark && M.t - m.spark.t0 < 0.7 ? M.t - m.spark.t0 : -1
+    ]),
+    b: [b.x, b.y, b.h, b.rot || 0, M.ms.indexOf(b.owner)],
+    /* who the camera follows: the scorer, once his celebration is under way */
+    c: M.cele && M.pause < 4.1 ? M.ms.indexOf(M.cele.m) : -1
   });
-  if (M.rec.length > 240) M.rec.shift();
+  if (M.rec.length > 300) M.rec.shift();
 }
 /* the last goal's frames, kept for the replay viewer after the match */
 function keepGoalClip() {
   const g = M.scorers[M.scorers.length - 1];
-  if (g && !g.clip) g.clip = { fr: (M.rec || []).slice(-Math.round(6.2 / DT)), ms: M.ms.slice() };
+  if (g && !g.clip) g.clip = { fr: (M.rec || []).slice(-Math.round(8.7 / DT)), ms: M.ms.slice() };
 }
 function startReplay() {
-  const fr = (M.rec || []).slice(-Math.round(6.2 / DT));
+  const fr = (M.rec || []).slice(-Math.round(8.7 / DT));
   if (M.skip || fr.length < 10) {
     walkBack();
     return;
@@ -7107,6 +7121,10 @@ function applyReplay() {
     m.dive = c[4];
     m.diveDir = c[5];
     m.rf = c[6];
+    m.rCel = c[7] || null;
+    R_.cm = f1.c >= 0 ? M.ms[f1.c] : null;
+    m.rBurst = c[8] || 0;
+    m.rGlint = c[9] == null ? -1 : c[9];
   });
   const b = M.ball;
   b.px = f0.b[0];
@@ -9611,7 +9629,7 @@ function draw() {
   const now = performance.now(),
     dt = Math.min(0.1, (now - (M.camT || now)) / 1000);
   M.camT = now;
-  const cm = M.cele && M.pause < 4.1 ? M.cele.m : null,
+  const cm = M.replay ? M.replay.cm || null : M.cele && M.pause < 4.1 ? M.cele.m : null,
     tx = cm ? ix(cm) : bX + b.vx * 0.35,
     ty = cm ? iy(cm) : bY + b.vy * 0.35;
   if (M.cx == null) {
@@ -9632,7 +9650,7 @@ function draw() {
   c.fillRect(0, 0, LW, LH);
   drawFloor(c, cam, tex);
   drawLines(c, cam);
-  drawStand(c, cam, !!(M.cele && M.pause > 0));
+  drawStand(c, cam, M.replay ? !!M.replay.cm : !!(M.cele && M.pause > 0));
   const [bx0, byg0, bs] = PJ(bX, bY),
     bx = Math.round(bx0),
     byg = Math.round(byg0),
@@ -9685,17 +9703,17 @@ function draw() {
       mode = (m.diveDir || 1) * -m.face * 1.25;
       hop = Math.round(Math.sin(pr * Math.PI) * 5);
     }
-    if (M.cele && M.cele.m === m && M.pause > 0 && !M.replay) {
-      const Pz = celePose(M.cele, m);
+    if ((M.cele && M.cele.m === m && M.pause > 0 && !M.replay) || (M.replay && m.rCel)) {
+      const Pz = M.replay ? m.rCel : celePose(M.cele, m);
       if (Pz) {
         mode = Pz[0];
         hop = Pz[1];
       }
     }
     /* a burst kicks up a little dust behind him */
-    if (!M.replay && sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3) {
+    if (M.replay ? m.rBurst : sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3) {
       const back = m.vx >= 0 ? -1 : 1,
-        f = Math.floor(M.t * 12) % 3;
+        f = Math.floor((M.replay ? M.replay.i * DT : M.t) * 12) % 3;
       c.fillStyle = 'rgba(214,196,150,.85)';
       c.fillRect(back * (5 + f), -1, 2, 2);
       c.fillStyle = 'rgba(214,196,150,.55)';
@@ -9704,8 +9722,9 @@ function draw() {
     }
     drawGuy(c, sprite(m.p, kitOf(T, m), pixFrame(m, M)), 0, 0, m.face, mode, hop);
     /* the spark: a little glint above his head as inspiration strikes */
-    if (!M.replay && m.spark && M.t - m.spark.t0 < 0.7) {
-      const tw = Math.floor((M.t - m.spark.t0) * 10) % 2;
+    const glint = M.replay ? m.rGlint : m.spark && M.t - m.spark.t0 < 0.7 ? M.t - m.spark.t0 : -1;
+    if (glint >= 0) {
+      const tw = Math.floor(glint * 10) % 2;
       c.fillStyle = '#fff6a8';
       c.fillRect(4, -29 - tw, 1, 5 + tw * 2);
       c.fillRect(2 - tw, -27, 5 + tw * 2, 1);

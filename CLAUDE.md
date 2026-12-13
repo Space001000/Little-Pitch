@@ -38,6 +38,14 @@ npm run ui           # UI smoke test, phone and desktop: every tab and Club sect
 - Skipping must follow the same simulation path as watching. `M.skip` may only switch off things that don't touch the simulation (recording for the replay).
 - Engine events (`emit(type, data)`) are for tools; a listener must never call `R()`.
 
+## Keep checks quick
+A headless match takes about 1.5 s; the machine has 4 cores. Match the checks to the change:
+- Drawing or UI only: `npm run check` (must say same), `npm run ui`, and one targeted screenshot.
+- Engine change: one lab run before and one after, **in parallel** (`&` and `wait`), then check, browser-check, ui.
+- Screenshot tests that need a moment (a goal, a replay): step the match at full speed in the page
+  (`__lp.step()` in a loop inside `page.evaluate`) up to that moment, then watch only that part.
+- No extra probes unless something is unexplained.
+
 ## After changing the engine
 - Refactor or cleanup: `npm run check` must say **same**. If not, something changed behaviour.
 - Intended change: `npm run check` shows which seeds changed. Run `npm run lab` before and after to see what moved (goals, shots, pass completion and so on), then accept with `node tools/sim/check.mjs --update` and commit the new baseline with the change.

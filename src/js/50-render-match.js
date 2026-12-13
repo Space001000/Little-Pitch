@@ -73,7 +73,7 @@ function draw() {
   const now = performance.now(),
     dt = Math.min(0.1, (now - (M.camT || now)) / 1000);
   M.camT = now;
-  const cm = M.cele && M.pause < 4.1 ? M.cele.m : null,
+  const cm = M.replay ? M.replay.cm || null : M.cele && M.pause < 4.1 ? M.cele.m : null,
     tx = cm ? ix(cm) : bX + b.vx * 0.35,
     ty = cm ? iy(cm) : bY + b.vy * 0.35;
   if (M.cx == null) {
@@ -94,7 +94,7 @@ function draw() {
   c.fillRect(0, 0, LW, LH);
   drawFloor(c, cam, tex);
   drawLines(c, cam);
-  drawStand(c, cam, !!(M.cele && M.pause > 0));
+  drawStand(c, cam, M.replay ? !!M.replay.cm : !!(M.cele && M.pause > 0));
   const [bx0, byg0, bs] = PJ(bX, bY),
     bx = Math.round(bx0),
     byg = Math.round(byg0),
@@ -147,17 +147,17 @@ function draw() {
       mode = (m.diveDir || 1) * -m.face * 1.25;
       hop = Math.round(Math.sin(pr * Math.PI) * 5);
     }
-    if (M.cele && M.cele.m === m && M.pause > 0 && !M.replay) {
-      const Pz = celePose(M.cele, m);
+    if ((M.cele && M.cele.m === m && M.pause > 0 && !M.replay) || (M.replay && m.rCel)) {
+      const Pz = M.replay ? m.rCel : celePose(M.cele, m);
       if (Pz) {
         mode = Pz[0];
         hop = Pz[1];
       }
     }
     /* a burst kicks up a little dust behind him */
-    if (!M.replay && sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3) {
+    if (M.replay ? m.rBurst : sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3) {
       const back = m.vx >= 0 ? -1 : 1,
-        f = Math.floor(M.t * 12) % 3;
+        f = Math.floor((M.replay ? M.replay.i * DT : M.t) * 12) % 3;
       c.fillStyle = 'rgba(214,196,150,.85)';
       c.fillRect(back * (5 + f), -1, 2, 2);
       c.fillStyle = 'rgba(214,196,150,.55)';
@@ -166,8 +166,9 @@ function draw() {
     }
     drawGuy(c, sprite(m.p, kitOf(T, m), pixFrame(m, M)), 0, 0, m.face, mode, hop);
     /* the spark: a little glint above his head as inspiration strikes */
-    if (!M.replay && m.spark && M.t - m.spark.t0 < 0.7) {
-      const tw = Math.floor((M.t - m.spark.t0) * 10) % 2;
+    const glint = M.replay ? m.rGlint : m.spark && M.t - m.spark.t0 < 0.7 ? M.t - m.spark.t0 : -1;
+    if (glint >= 0) {
+      const tw = Math.floor(glint * 10) % 2;
       c.fillStyle = '#fff6a8';
       c.fillRect(4, -29 - tw, 1, 5 + tw * 2);
       c.fillRect(2 - tw, -27, 5 + tw * 2, 1);

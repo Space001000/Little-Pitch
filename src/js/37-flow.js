@@ -65,18 +65,32 @@ const homeSpot = m => {
 function rec() {
   const b = M.ball;
   (M.rec = M.rec || []).push({
-    m: M.ms.map(m => [m.x, m.y, m.face, m.stun, m.dive || 0, m.diveDir || 1, pixFrame(m, M)]),
-    b: [b.x, b.y, b.h, b.rot || 0, M.ms.indexOf(b.owner)]
+    /* also the looks that live outside the player's pose: a celebration, a burst's dust, the spark's glint */
+    m: M.ms.map(m => [
+      m.x,
+      m.y,
+      m.face,
+      m.stun,
+      m.dive || 0,
+      m.diveDir || 1,
+      pixFrame(m, M),
+      M.cele && M.cele.m === m ? celePose(M.cele, m) : null,
+      sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3 ? 1 : 0,
+      m.spark && M.t - m.spark.t0 < 0.7 ? M.t - m.spark.t0 : -1
+    ]),
+    b: [b.x, b.y, b.h, b.rot || 0, M.ms.indexOf(b.owner)],
+    /* who the camera follows: the scorer, once his celebration is under way */
+    c: M.cele && M.pause < 4.1 ? M.ms.indexOf(M.cele.m) : -1
   });
-  if (M.rec.length > 240) M.rec.shift();
+  if (M.rec.length > 300) M.rec.shift();
 }
 /* the last goal's frames, kept for the replay viewer after the match */
 function keepGoalClip() {
   const g = M.scorers[M.scorers.length - 1];
-  if (g && !g.clip) g.clip = { fr: (M.rec || []).slice(-Math.round(6.2 / DT)), ms: M.ms.slice() };
+  if (g && !g.clip) g.clip = { fr: (M.rec || []).slice(-Math.round(8.7 / DT)), ms: M.ms.slice() };
 }
 function startReplay() {
-  const fr = (M.rec || []).slice(-Math.round(6.2 / DT));
+  const fr = (M.rec || []).slice(-Math.round(8.7 / DT));
   if (M.skip || fr.length < 10) {
     walkBack();
     return;
@@ -141,6 +155,10 @@ function applyReplay() {
     m.dive = c[4];
     m.diveDir = c[5];
     m.rf = c[6];
+    m.rCel = c[7] || null;
+    R_.cm = f1.c >= 0 ? M.ms[f1.c] : null;
+    m.rBurst = c[8] || 0;
+    m.rGlint = c[9] == null ? -1 : c[9];
   });
   const b = M.ball;
   b.px = f0.b[0];
