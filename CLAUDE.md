@@ -41,6 +41,15 @@ npm run ui           # UI smoke test, phone and desktop: every tab and Club sect
   engine line keeps the same `R()` calls (extend a `pick()` list, or choose the words with `vp()`, which uses `RV()`),
   and colour lines that aren't part of play pass `quiet` (`say(text, big, true)`) so they leave the timer alone.
 
+## Writing in-game text
+The docs can be plain and explanatory; the game should sound like people at a little club, not like a manual.
+- Let people talk: the chairman (proud, a bit anxious about money), the scout (keen, sometimes wrong),
+  the groundsman (dry, practical), the youth coach (protective of his kids), the commentator.
+- Short sentences. Concrete things over summaries: "the minibus", "the far post", "Tuesday's session".
+- No lists of three, no colon-then-list taglines, no "X, Y, then Z" descriptions of what the game is.
+- Names and places over general words. Numbers can sit underneath in small print, the voice goes on top.
+- When touching an existing line that reads like a manual, rewrite it in this voice.
+
 ## Decision preferences
 How much players lean towards each choice lives in `PREF` (`src/js/33w-prefs.js`), one named entry per number.
 Never merge two entries because they share a value: they mean different things. Add new preferences there, not as bare numbers in the decision code.
