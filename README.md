@@ -2,7 +2,7 @@
 
 A small football-manager game that runs as one HTML file. You train your squad, pick the tactics, then watch your little pixel players try to carry out the plan.
 
-Play it at https://space001000.github.io/little-pitch/, or open `index.html` in a browser. Nothing to install; your club is saved in the browser.
+Play it at https://space001000.github.io/Little-Pitch/, or open `index.html` in a browser. Nothing to install; your club is saved in the browser.
 
 ## What's in it
 

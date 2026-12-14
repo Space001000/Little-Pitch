@@ -2442,7 +2442,6 @@ const rollGrade = () => {
 };
 /* how a grade reads before it is known: one word group per tier */
 const hintTier = g => (GR[g] >= 1.8 ? 0 : g === 'A' ? 1 : g === 'B' ? 2 : 3);
-const HINT_TIERS = ['quick learners', 'good learners', 'steady', 'slow learners'];
 const gradeHint = g =>
   ['picks it up fast', 'a good learner', 'steady progress', 'a slow learner'][hintTier(g)];
 /* some players show what they are made of sooner than others: professionals, and a bit of luck per stat */
@@ -7987,9 +7986,6 @@ function setCross(m) {
     say(tg ? `${m.p.name} floats it in toward ${tg.p.name}…` : `${m.p.name} whips the free kick in.`);
 }
 /* keeper who holds the ball: wait, then roll it out or kick it long */
-function gkRelease(m) {
-  M.hands = null;
-}
 
 /* ===== 37-flow.js ===== */
 /* ---------- dead ball, goal sequence and instant replay ---------- */
@@ -8948,7 +8944,6 @@ function shout(k) {
   say(`📣 ${SHOUTS[k][0]} ${SHOUTS[k][1]}`, true);
   shoutUI();
 }
-const shoutOn = k => M.shout && M.shout.k === k && M.t * MPS < M.shout.until;
 function shoutTick() {
   if (M.shout && M.t * MPS >= M.shout.until && !M.shout.done) {
     M.shout.done = true;

@@ -342,6 +342,3 @@ function setCross(m) {
     say(tg ? `${m.p.name} floats it in toward ${tg.p.name}…` : `${m.p.name} whips the free kick in.`);
 }
 /* keeper who holds the ball: wait, then roll it out or kick it long */
-function gkRelease(m) {
-  M.hands = null;
-}

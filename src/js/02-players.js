@@ -122,7 +122,6 @@ const rollGrade = () => {
 };
 /* how a grade reads before it is known: one word group per tier */
 const hintTier = g => (GR[g] >= 1.8 ? 0 : g === 'A' ? 1 : g === 'B' ? 2 : 3);
-const HINT_TIERS = ['quick learners', 'good learners', 'steady', 'slow learners'];
 const gradeHint = g =>
   ['picks it up fast', 'a good learner', 'steady progress', 'a slow learner'][hintTier(g)];
 /* some players show what they are made of sooner than others: professionals, and a bit of luck per stat */

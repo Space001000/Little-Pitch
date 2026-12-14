@@ -117,7 +117,6 @@ function shout(k) {
   say(`📣 ${SHOUTS[k][0]} ${SHOUTS[k][1]}`, true);
   shoutUI();
 }
-const shoutOn = k => M.shout && M.shout.k === k && M.t * MPS < M.shout.until;
 function shoutTick() {
   if (M.shout && M.t * MPS >= M.shout.until && !M.shout.done) {
     M.shout.done = true;
