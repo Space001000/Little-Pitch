@@ -190,12 +190,12 @@ function onbLeague() {
     .join('');
   return `${steps(3)}<p class="olab">Your league</p><h2>${esc(G.div || DIVISION)}</h2>
   <p class="olead">Eight clubs, and everyone plays everyone home and away. ${esc(champ.name)} won it last season.</p>
-  <div class="ocard olist">${rows}</div>
-  <div class="ocard"><p class="olab">How a season goes</p>
+  <div class="ocols"><div class="ocard olist">${rows}</div>
+  <div class="ocard oside"><p class="olab">How a season goes</p>
   <p>Three weeks of pre-season first, with friendlies and the transfer window open.</p>
   <p>Then fourteen league weeks. The window opens again around week seven.</p>
-  <p>At the end, contracts run out and the youth coach brings in his new players.</p></div>
-  <button class="go" data-o="next">Next</button>`;
+  <p>At the end, contracts run out and the youth coach brings in his new players.</p></div></div>
+  <div class="ofoot"><button class="go" data-o="next">Next</button></div>`;
 }
 function onbBoard() {
   const C = G.club,
@@ -212,13 +212,13 @@ function onbBoard() {
       ? '"The wages are already as high as we can go, so be careful with new contracts."'
       : '"Money is tight, so please don\'t spend what we haven\'t got."';
   return `${steps(4)}<p class="olab">Meet the board</p>
-  <div class="ocard"><div class="ochair"><img src="${chairURL()}" alt=""><div><b>${esc(B.name)}</b><span>Chairman. ${esc(B.job)}</span></div></div>
+  <div class="ocols"><div class="ocard"><div class="ochair"><img src="${chairURL()}" alt=""><div><b>${esc(B.name)}</b><span>Chairman. ${esc(B.job)}</span></div></div>
   <p class="oq">${first}</p><p class="oq">${money}</p><p class="oq">"${esc(WISHES[B.wish][1].replace(/^"|"$/g, ''))}"</p></div>
-  <div class="ocard"><p class="olab">In small print</p><div class="ogrid">
+  <div class="ocard oside"><p class="olab">In small print</p><div class="ogrid">
   <div><small>Target</small><b>${tgt} or better</b></div><div><small>Transfer budget</small><b>${money_(C.budget)}</b></div>
   <div><small>Wage limit</small><b>${money_(C.wageCap)} a week</b></div><div><small>Their wish</small><b>${WISHES[B.wish][0]}</b></div></div>
-  <p class="onote">If you miss the target, the budget will be smaller next summer. If you beat it, there will be more to spend.</p></div>
-  <button class="go" data-o="next">Meet the squad</button>`;
+  <p class="onote">If you miss the target, the budget will be smaller next summer. If you beat it, there will be more to spend.</p></div></div>
+  <div class="ofoot"><button class="go" data-o="next">Meet the squad</button></div>`;
 }
 const money_ = k => money(k);
 function chairURL() {
@@ -259,11 +259,11 @@ function onbSquad() {
       : '';
   const trT = tr && tr.tr.find(t => !TRAITS[t.id].flaw);
   return `${steps(5)}<p class="olab">Your squad</p><h2>${T.squad.length} players</h2>
-  ${card(top, 'Your best player. The others look up to him.')}
+  <div class="osqs">${card(top, 'Your best player. The others look up to him.')}
   ${card(kid, `Only ${kid ? kid.age : ''}. The youth coach thinks he could go a long way.`)}
-  ${card(tr, trT ? `The coaches have noticed something in him when it comes to ${TRAITS[trT.id].how}.` : '')}
+  ${card(tr, trT ? `The coaches have noticed something in him when it comes to ${TRAITS[trT.id].how}.` : '')}</div>
   <p class="olead">We're light ${thin[1]}, with only ${lines[thin[0]]} players there. Worth looking at in the transfer window.</p>
-  <button class="go" data-o="done">Into pre-season</button>`;
+  <div class="ofoot"><button class="go" data-o="done">Into pre-season</button></div>`;
 }
 function onbClub() {
   const o = ONB,
@@ -287,30 +287,30 @@ function onbClub() {
       .join('');
   const kit = `<span class="okit" style="--c1:${o.c1};--c2:${o.c2}"><i></i><b></b><u></u></span>`;
   return `${o.edit ? '' : steps(2)}<h2>${o.edit ? 'Edit club' : 'Your club'}</h2>
-  <div class="ocard opre">${onbBadge(o, 'badge big')}${kit}<div><span class="osb"><i style="background:${o.c1}"></i>${esc((o.short || autoShort(o.name)).toUpperCase())} 0 – 0 ${esc(shortOf(G.teams[1]))}</span><small>On the scoreboard</small></div></div>
-  <div class="ocard"><p class="olab">Name</p><input id="oName" maxlength="26" value="${esc(o.name)}" aria-label="Club name">
+  <div class="ocols oclub"><div class="ocard opre">${onbBadge(o, 'badge big')}${kit}<div><span class="osb"><i style="background:${o.c1}"></i>${esc((o.short || autoShort(o.name)).toUpperCase())} 0 – 0 ${esc(shortOf(G.teams[1]))}</span><small>On the scoreboard</small></div></div>
+  <div class="oform"><div class="ocard"><p class="olab">Name</p><input id="oName" maxlength="26" value="${esc(o.name)}" aria-label="Club name">
   <div class="orow"><input id="oShort" maxlength="3" value="${esc(o.short)}" aria-label="Short name" style="width:80px;text-transform:uppercase"><input id="oGround" maxlength="24" value="${esc(o.ground)}" aria-label="Ground"></div></div>
   <div class="ocard"><p class="olab">Colours</p><div class="oswg">${sw('c1')}</div><small>Second colour</small><div class="oswg">${sw('c2')}</div>
   <p class="onote ${near ? 'warn' : 'ok'}">${near ? `${esc(near.name)} wear a similar colour.` : 'No other club in the league wears this colour.'}</p></div>
   <div class="ocard"><div class="orow" style="justify-content:space-between;align-items:center"><p class="olab">Badge</p><button class="odice" data-o="dice">🎲 Surprise me</button></div>
   <small>Shape</small><div class="oopts">${opt(Object.keys(BADGE_SHAPES), 'shape', v => ({ shape: v, pattern: 'plain' }))}</div>
   <small>Pattern</small><div class="oopts">${opt(BADGE_PATTERNS, 'pattern', v => ({ shape: o.shape, pattern: v }))}</div>
-  <small>Emblem</small><div class="oopts">${opt([...Object.keys(BADGE_EMBLEMS), null], 'emblem', v => ({ shape: o.shape, pattern: 'plain', emblem: v, initials: v ? null : o.short || autoShort(o.name) }))}</div></div>
-  ${o.edit ? `<div class="orow"><button data-o="cancel" style="flex:1">Cancel</button><button class="go" data-o="save" style="flex:1">Save</button></div>` : `<div class="orow"><button data-o="back" style="flex:1">Back</button><button class="go" data-o="next" style="flex:2">Next</button></div>`}`;
+  <small>Emblem</small><div class="oopts">${opt([...Object.keys(BADGE_EMBLEMS), null], 'emblem', v => ({ shape: o.shape, pattern: 'plain', emblem: v, initials: v ? null : o.short || autoShort(o.name) }))}</div></div></div></div>
+  ${o.edit ? `<div class="orow ofoot"><button data-o="cancel" style="flex:1">Cancel</button><button class="go" data-o="save" style="flex:1">Save</button></div>` : `<div class="orow ofoot"><button data-o="back" style="flex:1">Back</button><button class="go" data-o="next" style="flex:2">Next</button></div>`}`;
 }
 function onbStory() {
   return `${steps(1)}<h2>Where are we starting from?</h2><p class="olead">This sets your squad, your money and what the board expects.</p>
-  ${Object.entries(STORIES)
+  <div class="ostories">${Object.entries(STORIES)
     .map(
       ([k, s]) =>
         `<button class="ostory${ONB.story === k ? ' on' : ''}" data-o="story" data-v="${k}"><span><b>${s.n}</b><small>${'★'.repeat(s.stars)}${'☆'.repeat(5 - s.stars)}</small></span><span>${s.d}</span></button>`
     )
-    .join('')}
-  <div class="orow"><button data-o="back" style="flex:1">Back</button><button class="go" data-o="next" style="flex:2">Next</button></div>`;
+    .join('')}</div>
+  <div class="orow ofoot"><button data-o="back" style="flex:1">Back</button><button class="go" data-o="next" style="flex:2">Next</button></div>`;
 }
 function onbWelcome() {
-  return `<div class="owel"><h1>Little Pitch<br><span>FC</span></h1><canvas id="oScene" width="170" height="100"></canvas></div>
-  <button class="go" data-o="next">Start a club</button><button data-o="quick">Just throw me in</button>`;
+  return `<div class="owel"><h1>Little Pitch<br><span>FC</span></h1><canvas id="oScene" width="170" height="100"></canvas>
+  <div class="owb"><button class="go" data-o="next">Start a club</button><button data-o="quick">Just throw me in</button></div></div>`;
 }
 function onbScene() {
   const cv = $('#oScene');
@@ -345,7 +345,7 @@ function onbScene() {
 function renderOnb() {
   const o = ONB,
     el = $('#onb');
-  el.innerHTML = `<div class="obox">${[onbWelcome, onbStory, onbClub, onbLeague, onbBoard, onbSquad][o.step]()}</div>`;
+  el.innerHTML = `<div class="obox" data-s="${['welcome', 'story', 'club', 'league', 'board', 'squad'][o.step]}">${[onbWelcome, onbStory, onbClub, onbLeague, onbBoard, onbSquad][o.step]()}</div>`;
   if (o.step === 0) onbScene();
   el.scrollTop = 0;
 }

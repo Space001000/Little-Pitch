@@ -2276,3 +2276,147 @@ body.onbOn {
   padding: 0 12px;
   font-weight: 800;
 }
+/* founding a club: phone keeps one column; these only arrange it */
+.ocols,
+.ostories,
+.osqs,
+.oform {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.owb {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+@media (min-width: 900px) {
+  .onb .obox {
+    max-width: 1080px;
+    padding: 40px 40px 48px;
+    gap: 18px;
+  }
+  .onb h2 {
+    font-size: 30px;
+  }
+  .olead {
+    max-width: 640px;
+  }
+  .ofoot {
+    justify-content: flex-end;
+    display: flex;
+    gap: 10px;
+  }
+  .ofoot > button,
+  .onb .ofoot .go {
+    flex: none !important;
+    min-width: 200px;
+    padding: 0 28px;
+  }
+  /* welcome: the name and buttons on the left, the pitch on the right */
+  .owel {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    grid-template-areas: 'title scene' 'btns scene';
+    align-items: center;
+    column-gap: 48px;
+    row-gap: 28px;
+    padding: 80px 0 40px;
+  }
+  .owel h1 {
+    grid-area: title;
+    align-self: end;
+    font-size: 64px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .obox[data-s='welcome'] {
+    justify-content: center;
+  }
+  .obox[data-s='welcome'] .owel {
+    flex: none;
+    grid-template-columns: auto 1fr;
+  }
+  .owel canvas {
+    grid-area: scene;
+    width: 100%;
+  }
+  .owb {
+    grid-area: btns;
+    align-self: start;
+    max-width: 320px;
+  }
+  .ostories,
+  .osqs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .ostory {
+    padding: 20px;
+  }
+  .osq {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px;
+  }
+  .osq img {
+    width: 48px;
+    height: 66px;
+  }
+  .ocols {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .oside {
+    position: sticky;
+    top: 20px;
+  }
+  /* club: the preview stays in view on the left while the form scrolls */
+  .ocols.oclub {
+    grid-template-columns: 300px 1fr;
+  }
+  .oclub .opre {
+    position: sticky;
+    top: 20px;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 28px 20px;
+    gap: 18px;
+  }
+  .oclub .opre > div {
+    align-items: center;
+  }
+  .oclub .badge.big {
+    width: 140px;
+    height: 160px;
+  }
+  .oclub .okit {
+    transform: scale(1.6);
+    margin: 18px 0;
+  }
+  .oswg {
+    grid-template-columns: repeat(12, 1fr);
+  }
+  .oopts {
+    grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  }
+  .oopt {
+    height: 62px;
+  }
+  .oopt .badge {
+    width: 40px;
+    height: 46px;
+  }
+  .ochair img {
+    width: 64px;
+    height: 90px;
+  }
+  .oq {
+    font-size: 18px;
+  }
+}
