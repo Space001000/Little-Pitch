@@ -41,6 +41,10 @@ npm run ui           # UI smoke test, phone and desktop: every tab and Club sect
   engine line keeps the same `R()` calls (extend a `pick()` list, or choose the words with `vp()`, which uses `RV()`),
   and colour lines that aren't part of play pass `quiet` (`say(text, big, true)`) so they leave the timer alone.
 
+## Decision preferences
+How much players lean towards each choice lives in `PREF` (`src/js/33w-prefs.js`), one named entry per number.
+Never merge two entries because they share a value: they mean different things. Add new preferences there, not as bare numbers in the decision code.
+
 ## Keep checks quick
 A headless match takes about 1.5 s; the machine has 4 cores. Match the checks to the change:
 - Drawing or UI only: `npm run check` (must say same), `npm run ui`, and one targeted screenshot.

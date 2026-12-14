@@ -27,8 +27,9 @@ From the owner's reference recordings: we take the broadcast feel only; art, HUD
 
 ## Player brain 📋
 From the step-back review (December 2026).
-- Memory: a player remembers for a moment which team-mates he has spotted, instead of judging the field fresh at every touch.
-- Gather the main decision weights (habits, styles, sparks, counter, wings) in one place, so they can be seen and tuned together.
+- ✅ Memory: a picture in his head (`34c-picture.js`). Players look up now and then and check their shoulder as the ball comes; sightings last a few seconds; runners are pictured further along their run. Passes are aimed at the pictured man, so a stale picture gives a misplaced ball.
+- ✅ The on-ball decision preferences in one table (`PREF` in `33w-prefs.js`), each number under its own name. Still in their own files: carries, moments of magic, counters, crosses into the area and off-ball movement.
+- Duel memory (separate item): a player remembers who beat him in this match; tackled twice by the same full-back makes a winger more careful against him, beating him makes him bolder.
 - Shielding and hold-up play: finish the switched-off "hold" option, so strong strikers can keep the ball under pressure and wait for support.
 - ✅ Preferences work the same for good and bad options (a style that likes something no longer makes a bad version of it look worse).
 

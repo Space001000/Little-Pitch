@@ -323,6 +323,7 @@ function step() {
     return;
   }
   think();
+  scanTick();
   if (M.rs || M.hands) restartShape();
   for (const m of M.ms) move(m);
   if (M.rs) rsTick();

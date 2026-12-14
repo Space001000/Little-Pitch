@@ -6034,16 +6034,6 @@ function firstTimeClear(m) {
 }
 /* ---------- players as people: what they notice, what they tend to do, and choosing among what looks sensible ---------- */
 /* a team-mate he can see: in front of him almost always, behind him only if he has had a look around */
-function sees(m, t) {
-  const dx = t.x - m.x,
-    dy = t.y - m.y,
-    d = hyp(dx, dy);
-  if (d < 9) return true;
-  const hd = hyp(m.vx, m.vy) > 1.2 ? Math.atan2(m.vy, m.vx) : dir(m.ti) > 0 ? 0 : Math.PI;
-  let da = Math.abs(Math.atan2(dy, dx) - hd);
-  if (da > Math.PI) da = 2 * Math.PI - da;
-  return R() < (da < 1.6 ? 0.97 - (d > 35 ? 0.35 * (1 - m.p.aw) : 0) : 0.15 + 0.6 * m.p.aw);
-}
 /* habits: what this player tends to do in this spot, from his role, traits, personality and the plan */
 function habit(m, o, D, press) {
   const p = m.p,
@@ -6172,6 +6162,8 @@ function choose(m, opts, f, press) {
   return [top, true];
 }
 function decide(m) {
+  /* he looks up before he chooses: what's in front of him goes into his picture */
+  if (!m.gk && !M.gkTake) lookUp(m, false);
   const T = M.teams[m.ti],
     st = T.tactic.style,
     f = T.fam[st] / 100,
@@ -6229,9 +6221,11 @@ function decide(m) {
   const firm = 3 + (pasOf(m) / 100) * 8;
   for (const t of M.ms) {
     if (t.ti !== ti || t === m || t.stun > 0) continue;
-    const lead = (st === 'direct' ? 0.4 * f : 0) + 0.25,
-      tx = clamp(t.x + t.vx * lead, 1, PW - 1),
-      ty = clamp(t.y + t.vy * lead, 1, PH - 1),
+    /* he aims where he pictures the man; the real man still has to get there */
+    const s = seenAs(m, t),
+      lead = (st === 'direct' ? 0.4 * f : 0) + 0.25,
+      tx = clamp(s.x + s.vx * lead, 1, PW - 1),
+      ty = clamp(s.y + s.vy * lead, 1, PH - 1),
       dist = hyp(tx - b.x, ty - b.y);
     if (dist < 4 || dist > (m.gk ? 60 : 48)) continue;
     let lane = 9;
@@ -6241,9 +6235,9 @@ function decide(m) {
       lofted = kind === 'long',
       va = kind === 'driven' ? firm + 2 : firm;
     const v0 = lofted ? dist * 0.9 : groundV(dist, va);
-    let succ = passOdds(m, tx, ty, v0, va, t, lofted);
+    let succ = passOdds(m, tx, ty, v0, va, s, lofted);
     /* only aware players reliably spot a team-mate standing offside */
-    if (offsidePos(t, ti, b.x)) succ *= R() < m.p.aw ? 0.05 : 0.7;
+    if (offsidePos(s, ti, b.x)) succ *= R() < m.p.aw ? 0.05 : 0.7;
     /* a long ball that fails is lost where it comes down, not at the passer's feet */
     const fail = lofted ? loss(tx, ty, ti) + (m.gk ? 0.03 : 0.4) * here + (m.gk ? 0 : 0.008) : here;
     let v = succ * val(tx, ty, ti) - (1 - succ) * fail;
@@ -6302,19 +6296,21 @@ function decide(m) {
   /* through ball: play it into the space a running team-mate is heading for, beyond the last defender */
   if (!m.gk)
     for (const t of M.ms) {
-      if (t.ti !== ti || t === m || t.run <= 0 || t.stun > 0 || offsidePos(t, ti, b.x)) continue;
+      if (t.ti !== ti || t === m || t.stun > 0) continue;
+      const s = seenAs(m, t);
+      if (s.run <= 0 || offsidePos(s, ti, b.x)) continue;
       const ll = lastLine(ti),
-        px = clamp(Math.max(fx(t.x, ti), ll) + rnd(5, 11), 0, PW - 6),
+        px = clamp(Math.max(fx(s.x, ti), ll) + rnd(5, 11), 0, PW - 6),
         tx = ti ? PW - px : px,
-        ty = clamp(t.ry + (t.ry - t.y) * 0.3, 3, PH - 3),
+        ty = clamp(s.ry + (s.ry - s.y) * 0.3, 3, PH - 3),
         dist = hyp(tx - b.x, ty - b.y);
       if (dist < 8 || dist > 45 || (tx - b.x) * dr < 4) continue;
       let lane = 9;
       for (const o of M.ms) if (o.ti !== ti) lane = Math.min(lane, segDist(o.x, o.y, b.x, b.y, tx, ty));
       const lofted = lane < 2.5 && dist > 18,
-        va = weighted(dist, hyp(tx - t.x, ty - t.y) / runSpd(t.p)),
+        va = weighted(dist, hyp(tx - s.x, ty - s.y) / runSpd(t.p)),
         v0 = lofted ? dist * 0.9 : groundV(dist, va),
-        succ = passOdds(m, tx, ty, v0, va, t, lofted) * (lofted ? (press < 3 ? 0.62 : 0.78) : 1);
+        succ = passOdds(m, tx, ty, v0, va, s, lofted) * (lofted ? (press < 3 ? 0.62 : 0.78) : 1);
       /* a ball over the top that fails mostly just runs to the keeper: losing it high up costs little */
       const v = tilt(
         succ * val(tx, ty, ti) -
@@ -6342,24 +6338,25 @@ function decide(m) {
   if (!m.gk && Math.abs(b.y - PH / 2) > 14)
     for (const t of M.ms) {
       if (t.ti !== ti || t === m || t.gk || t.stun > 0 || !wideSlot(t) || t.sl[2] === 'DF') continue;
-      if (Math.sign(t.y - PH / 2) !== Math.sign(b.y - PH / 2) || Math.abs(t.y - PH / 2) < 16) continue;
-      if (fx(t.x, ti) < fx(b.x, ti) - 8) continue;
-      const px = clamp(Math.max(fx(t.x, ti), fx(b.x, ti)) + rnd(6, 14), 0, PW - 8),
+      const s = seenAs(m, t);
+      if (Math.sign(s.y - PH / 2) !== Math.sign(b.y - PH / 2) || Math.abs(s.y - PH / 2) < 16) continue;
+      if (fx(s.x, ti) < fx(b.x, ti) - 8) continue;
+      const px = clamp(Math.max(fx(s.x, ti), fx(b.x, ti)) + rnd(6, 14), 0, PW - 8),
         tx = ti ? PW - px : px,
-        ty = clamp(t.y + Math.sign(t.y - PH / 2) * rnd(0, 3), 2.5, PH - 2.5),
+        ty = clamp(s.y + Math.sign(s.y - PH / 2) * rnd(0, 3), 2.5, PH - 2.5),
         dist = hyp(tx - b.x, ty - b.y);
       if (dist < 9 || dist > 40 || offsidePos(t, ti, b.x)) continue;
       /* he gets there first only if no defender is closer to the spot, counting his pace */
-      const tT = hyp(tx - t.x, ty - t.y) / runSpd(t.p);
+      const tT = hyp(tx - s.x, ty - s.y) / runSpd(t.p);
       let oT = 9;
       for (const o of M.ms) if (o.ti !== ti) oT = Math.min(oT, hyp(tx - o.x, ty - o.y) / runSpd(o.p));
       if (oT < tT - 0.7) continue;
       let lane = 9;
       for (const o of M.ms) if (o.ti !== ti) lane = Math.min(lane, segDist(o.x, o.y, b.x, b.y, tx, ty));
       const lofted = lane < 2 && dist > 16,
-        va = weighted(dist, hyp(tx - t.x, ty - t.y) / runSpd(t.p)),
+        va = weighted(dist, hyp(tx - s.x, ty - s.y) / runSpd(t.p)),
         v0 = lofted ? dist * 0.9 : groundV(dist, va),
-        succ = passOdds(m, tx, ty, v0, va, t, lofted) * clamp(0.55 + (oT - tT) * 0.3, 0.3, 1);
+        succ = passOdds(m, tx, ty, v0, va, s, lofted) * clamp(0.55 + (oT - tT) * 0.3, 0.3, 1);
       const v = (succ * val(tx, ty, ti) - (1 - succ) * (0.5 * here + 0.5 * loss(tx, ty, ti))) * noise();
       opts.push({ k: 'pass', kind: lofted ? 'long' : 'through', line: true, t, tx, ty, va, v });
     }
@@ -6405,13 +6402,9 @@ function decide(m) {
   }
   /* he only considers team-mates he has noticed */
   if (!m.gk && !M.gkTake) {
-    const seen = new Map();
-    const look = t => {
-      if (!seen.has(t)) seen.set(t, sees(m, t));
-      return seen.get(t);
-    };
     const vis = opts.filter(
-      o => !o.t || o.area || sparkOn(m, 'pass') || (m.lay && m.lay.t > M.t && o.t === m.lay.to) || look(o.t)
+      o =>
+        !o.t || o.area || sparkOn(m, 'pass') || (m.lay && m.lay.t > M.t && o.t === m.lay.to) || knows(m, o.t)
     );
     if (vis.length) opts.splice(0, opts.length, ...vis);
   }
@@ -6893,12 +6886,17 @@ function passVision(m, t, tx, ty) {
       if (m.p.ps.wr < 0.45 || fx(m.x, ti) < 40) continue;
       fx2 = m.x + dr * 9;
       fy2 = m.y + (ty - m.y) * -0.3;
-    } else if (t2.run > 0) {
-      fx2 = t2.rx;
-      fy2 = t2.ry;
     } else {
-      fx2 = t2.x + t2.vx * 0.8;
-      fy2 = t2.y + t2.vy * 0.8;
+      /* the third man: only one he has in his picture, where he pictures him going */
+      if (!knows(m, t2)) continue;
+      const s2 = seenAs(m, t2);
+      if (s2.run > 0) {
+        fx2 = s2.rx;
+        fy2 = s2.ry;
+      } else {
+        fx2 = s2.x + s2.vx * 0.8;
+        fy2 = s2.y + s2.vy * 0.8;
+      }
     }
     if ((fx2 - tx) * dr < 5 || offsidePos({ x: fx2 }, ti, tx)) continue;
     let lane = 9;
@@ -6913,6 +6911,117 @@ function passVision(m, t, tx, ty) {
   /* he only sees it if he's aware and a passer; the rest just play the ball to feet */
   const vis = (0.2 + 0.6 * m.p.aw) * (0.5 + (0.5 * m.p.pas) / 100) * (has(m.p, 'play') ? 1.3 : 1);
   return [best * vis, who];
+}
+
+/* ===== 34c-picture.js ===== */
+/* ---------- the picture in his head: which team-mates a player has noticed, and where they were going ----------
+   Players don't see the whole pitch at every touch. They look up now and then, aware players more often,
+   and check over their shoulder when the ball is on its way to them. What they saw stays in their head for a
+   few seconds. A team-mate who was running is remembered as still running along his run; one who was
+   standing is remembered where he stood. So the picture goes stale: a runner who changed direction since
+   gets a ball played to where the passer thought he would be. */
+const PIC = {
+  near: 9, // within this many metres he always knows where a team-mate is
+  keep: 1.5, // seconds a sighting stays in his head ...
+  keepAw: 1.5, // ... plus this times awareness
+  every: 1.3, // seconds between looks off the ball ...
+  everyAw: 0.7, // ... minus this times awareness
+  shoulder: 0.25, // chance of a shoulder check as the ball comes to him ...
+  shoulderAw: 0.6, // ... plus this times awareness
+  shoulderPlay: 0.2, // ... plus this for a Playmaker
+  behind: 0.6, // in a shoulder check, chance to take in each man behind him ...
+  behindAw: 0.35, // ... plus this times awareness
+  glance: 0.15, // without one, chance to catch a man behind him anyway ...
+  glanceAw: 0.6, // ... plus this times awareness
+  drift: 1 // seconds a man standing or jogging is assumed to keep moving the way he was
+};
+function lookUp(m, shoulder) {
+  const b = M.ball,
+    own = b.owner === m,
+    /* on the ball he faces the way he's going (or the goal); off it, he watches the ball */
+    hd = own
+      ? hyp(m.vx, m.vy) > 1.2
+        ? Math.atan2(m.vy, m.vx)
+        : dir(m.ti) > 0
+          ? 0
+          : Math.PI
+      : Math.atan2(b.y - m.y, b.x - m.x),
+    aw = m.p.aw;
+  m.pic = m.pic || new Map();
+  for (const t of M.ms) {
+    if (t.ti !== m.ti || t === m) continue;
+    const dx = t.x - m.x,
+      dy = t.y - m.y,
+      d = hyp(dx, dy);
+    let da = Math.abs(Math.atan2(dy, dx) - hd);
+    if (da > Math.PI) da = 2 * Math.PI - da;
+    const ok =
+      d < PIC.near ||
+      (da < 1.6
+        ? R() < 0.97 - (d > 35 ? 0.35 * (1 - aw) : 0)
+        : R() < (shoulder ? PIC.behind + PIC.behindAw * aw : PIC.glance + PIC.glanceAw * aw));
+    if (ok) m.pic.set(t, { x: t.x, y: t.y, vx: t.vx, vy: t.vy, run: t.run, rx: t.rx, ry: t.ry, t: M.t });
+  }
+}
+/* every player looks up now and then, and checks his shoulder when a pass is coming to him */
+function scanTick() {
+  const b = M.ball;
+  for (const m of M.ms) {
+    if (m.gk || m.stun > 0) continue;
+    if (b.recv === m && M.pass && m.scanK !== M.pass.t) {
+      m.scanK = M.pass.t;
+      if (R() < PIC.shoulder + PIC.shoulderAw * m.p.aw + (has(m.p, 'play') ? PIC.shoulderPlay : 0)) {
+        lookUp(m, true);
+        m.scanT = M.t + (PIC.every - PIC.everyAw * m.p.aw) * rnd(0.8, 1.2);
+        continue;
+      }
+    }
+    if (M.t >= (m.scanT || 0)) {
+      lookUp(m, false);
+      m.scanT = M.t + (PIC.every - PIC.everyAw * m.p.aw) * rnd(0.8, 1.2);
+    }
+  }
+}
+/* does he have this team-mate in his picture right now? */
+function knows(m, t) {
+  if (hyp(t.x - m.x, t.y - m.y) < PIC.near) return true;
+  const r = m.pic && m.pic.get(t);
+  return !!r && M.t - r.t < PIC.keep + PIC.keepAw * m.p.aw;
+}
+/* the team-mate as he pictures him: where he was, carried on along his run or the way he was moving.
+   Close by, or not in his picture at all, it's simply the real man. */
+function seenAs(m, t) {
+  if (hyp(t.x - m.x, t.y - m.y) < PIC.near || !knows(m, t)) return t;
+  const r = m.pic.get(t),
+    a = M.t - r.t;
+  let x, y, vx, vy, run;
+  if (r.run > 0) {
+    /* he saw him set off on a run: he pictures him further along it, at the pace he was going */
+    const sp = Math.max(hyp(r.vx, r.vy), 3),
+      L = hyp(r.rx - r.x, r.ry - r.y),
+      k = L > 0.01 ? Math.min(1, (sp * a) / L) : 1;
+    x = r.x + (r.rx - r.x) * k;
+    y = r.y + (r.ry - r.y) * k;
+    vx = k < 1 ? ((r.rx - r.x) / L) * sp : 0;
+    vy = k < 1 ? ((r.ry - r.y) / L) * sp : 0;
+    run = Math.max(0, r.run - a);
+  } else {
+    const s = Math.min(a, PIC.drift);
+    x = r.x + r.vx * s;
+    y = r.y + r.vy * s;
+    vx = a < PIC.drift ? r.vx : 0;
+    vy = a < PIC.drift ? r.vy : 0;
+    run = 0;
+  }
+  const v = Object.create(t);
+  v.x = clamp(x, 1, PW - 1);
+  v.y = clamp(y, 1, PH - 1);
+  v.vx = vx;
+  v.vy = vy;
+  v.run = run;
+  v.rx = r.rx;
+  v.ry = r.ry;
+  return v;
 }
 
 /* ===== 35-play.js ===== */
@@ -8477,6 +8586,7 @@ function step() {
     return;
   }
   think();
+  scanTick();
   if (M.rs || M.hands) restartShape();
   for (const m of M.ms) move(m);
   if (M.rs) rsTick();

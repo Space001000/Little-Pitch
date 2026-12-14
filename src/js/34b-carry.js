@@ -180,12 +180,17 @@ function passVision(m, t, tx, ty) {
       if (m.p.ps.wr < 0.45 || fx(m.x, ti) < 40) continue;
       fx2 = m.x + dr * 9;
       fy2 = m.y + (ty - m.y) * -0.3;
-    } else if (t2.run > 0) {
-      fx2 = t2.rx;
-      fy2 = t2.ry;
     } else {
-      fx2 = t2.x + t2.vx * 0.8;
-      fy2 = t2.y + t2.vy * 0.8;
+      /* the third man: only one he has in his picture, where he pictures him going */
+      if (!knows(m, t2)) continue;
+      const s2 = seenAs(m, t2);
+      if (s2.run > 0) {
+        fx2 = s2.rx;
+        fy2 = s2.ry;
+      } else {
+        fx2 = s2.x + s2.vx * 0.8;
+        fy2 = s2.y + s2.vy * 0.8;
+      }
     }
     if ((fx2 - tx) * dr < 5 || offsidePos({ x: fx2 }, ti, tx)) continue;
     let lane = 9;
