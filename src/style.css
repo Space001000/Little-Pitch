@@ -1451,8 +1451,18 @@ select {
   .ctl2 .shl {
     display: none;
   }
+  /* subs and shouts: all five fit across the screen, no scrolling */
+  .ctl2 {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow: visible;
+  }
   .ctl2 button {
-    font-size: 13px;
+    font-size: 12px;
+    line-height: 1.1;
+    padding: 4px 3px;
+    white-space: normal;
+    min-width: 0;
   }
 }
 @media (max-width: 600px) {

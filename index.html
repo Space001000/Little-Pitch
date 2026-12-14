@@ -1468,8 +1468,18 @@ select {
   .ctl2 .shl {
     display: none;
   }
+  /* subs and shouts: all five fit across the screen, no scrolling */
+  .ctl2 {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow: visible;
+  }
   .ctl2 button {
-    font-size: 13px;
+    font-size: 12px;
+    line-height: 1.1;
+    padding: 4px 3px;
+    white-space: normal;
+    min-width: 0;
   }
 }
 @media (max-width: 600px) {
@@ -8886,13 +8896,13 @@ const DAYS = ['Monday', 'Wednesday', 'Saturday'];
 const capS = t => t[0].toUpperCase() + t.slice(1);
 /* ---------- training sessions ---------- */
 const FOCI = [
-  { id: 'shoot', n: 'Shooting', st: { sho: 1 }, txt: 'Finishing, volleys, long efforts.' },
-  { id: 'pass', n: 'Passing & vision', st: { pas: 1 }, txt: 'Rondos, switches, through balls.' },
-  { id: 'drib', n: 'Dribbling & pace', st: { drb: 1, pac: 0.5 }, txt: 'Cones, one-on-ones, sprints.' },
-  { id: 'def', n: 'Defending', st: { tac: 1, str: 0.4 }, txt: 'Tackling, jockeying, shape.' },
-  { id: 'fit', n: 'Fitness & strength', st: { sta: 1, str: 0.6 }, txt: 'Hard running and the gym. Tiring.' },
-  { id: 'set', n: 'Set pieces', st: { sho: 0.4, pas: 0.4 }, txt: 'Free kicks, corners, penalties.' },
-  { id: 'tac', n: 'Tactics', st: {}, txt: 'Learn a playing style: familiarity goes up.' }
+  { id: 'shoot', n: 'Finishing school', st: { sho: 1 }, txt: 'Finishing, volleys, long efforts.' },
+  { id: 'pass', n: 'Rondo circles', st: { pas: 1 }, txt: 'Rondos, switches, through balls.' },
+  { id: 'drib', n: 'Cones & sprints', st: { drb: 1, pac: 0.5 }, txt: 'Cones, one-on-ones, sprints.' },
+  { id: 'def', n: 'Back-line drill', st: { tac: 1, str: 0.4 }, txt: 'Tackling, jockeying, shape.' },
+  { id: 'fit', n: 'Hill runs & gym', st: { sta: 1, str: 0.6 }, txt: 'Hard running and the gym. Tiring.' },
+  { id: 'set', n: 'Dead-ball practice', st: { sho: 0.4, pas: 0.4 }, txt: 'Free kicks, corners, penalties.' },
+  { id: 'tac', n: 'Shape walkthrough', st: {}, txt: 'Learn a playing style: familiarity goes up.' }
 ];
 const INTENS = [
   ['light', 'Light', 0.5, 3],
