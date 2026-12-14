@@ -35,6 +35,12 @@ function startMatch(fr) {
     oi = h === 0 ? a : h,
     opp = fr || G.teams[oi];
   autoPick(opp);
+  /* every team needs a familiarity for every style: friendlies saved before Counter existed lacked one,
+     and a missing value poisons every decision (the keeper and full-back just pass to each other) */
+  for (const T of [US(), opp]) {
+    T.fam = T.fam || {};
+    for (const k in STYLES) if (!(T.fam[k] >= 0)) T.fam[k] = 40;
+  }
   benchInjured(US());
   const mk = (T, ti) => ({
     name: T.name,

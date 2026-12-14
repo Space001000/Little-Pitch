@@ -187,7 +187,8 @@ function friendlyOffer() {
       squad: mkSquad(lvl),
       tactic: { form: '4-4-2', style: pick(Object.keys(STYLES)), ment: 1 }
     };
-  team.fam = { short: 40, direct: 40, wing: 40, shoot: 40 };
+  team.fam = {};
+  for (const k in STYLES) team.fam[k] = 40;
   for (const p of team.squad) persona(p);
   autoPick(team);
   G.fr = { wk: G.week, team, state: 'offer', line: pick(FR_LINES) };

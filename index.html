@@ -4541,6 +4541,12 @@ function startMatch(fr) {
     oi = h === 0 ? a : h,
     opp = fr || G.teams[oi];
   autoPick(opp);
+  /* every team needs a familiarity for every style: friendlies saved before Counter existed lacked one,
+     and a missing value poisons every decision (the keeper and full-back just pass to each other) */
+  for (const T of [US(), opp]) {
+    T.fam = T.fam || {};
+    for (const k in STYLES) if (!(T.fam[k] >= 0)) T.fam[k] = 40;
+  }
   benchInjured(US());
   const mk = (T, ti) => ({
     name: T.name,
@@ -9288,7 +9294,8 @@ function friendlyOffer() {
       squad: mkSquad(lvl),
       tactic: { form: '4-4-2', style: pick(Object.keys(STYLES)), ment: 1 }
     };
-  team.fam = { short: 40, direct: 40, wing: 40, shoot: 40 };
+  team.fam = {};
+  for (const k in STYLES) team.fam[k] = 40;
   for (const p of team.squad) persona(p);
   autoPick(team);
   G.fr = { wk: G.week, team, state: 'offer', line: pick(FR_LINES) };
