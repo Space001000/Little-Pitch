@@ -560,6 +560,13 @@ $('#mcard').addEventListener('click', e => {
   renderHub();
 });
 $('#next').addEventListener('click', e => {
+  /* a player chip in the training report opens his card */
+  const rc = e.target.closest('[data-pid]');
+  if (rc) {
+    const p = US().squad.find(q => String(q.id) === rc.dataset.pid);
+    if (p) openCard(p);
+    return;
+  }
   if (G.youth && !G.youth.done && youthClick(e)) return;
   if (e.target.closest('#kick')) startMatch();
   if (e.target.closest('#kickF')) startMatch(G.fr.team);

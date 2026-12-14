@@ -1675,3 +1675,103 @@ select {
 #match.goty #subBtn {
   visibility: hidden;
 }
+
+/* training report: who grew and what we learned, as player chips */
+.rep .rt {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rep .rt span {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.rep .rh {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.65;
+  margin: 10px 0 4px;
+}
+.rcs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.rrow {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  gap: 6px;
+  align-items: start;
+  padding: 4px 0;
+  border-top: 1px solid rgba(127, 127, 127, 0.18);
+}
+.rrow .rk {
+  font-size: 12px;
+  padding-top: 5px;
+}
+.rc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--panel, #fff);
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  border-radius: 8px;
+  padding: 2px 6px 2px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rc img {
+  width: 18px;
+  height: 22px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+.rc b,
+.rleg b {
+  border-radius: 5px;
+  padding: 0 4px;
+  font-size: 11px;
+  color: #fff;
+  background: #8a96a3;
+}
+.rc.up b {
+  background: #2fb35a;
+}
+.rc.brk {
+  border-color: #f2a93b;
+}
+.rc.brk b,
+.rleg b.known,
+.rc.known b {
+  background: #e8862a;
+}
+.rc.t0 b,
+.rleg b.t0 {
+  background: #1f8a3a;
+}
+.rc.t1 b,
+.rleg b.t1 {
+  background: #5fbf6f;
+}
+.rc.t2 b,
+.rleg b.t2 {
+  background: #8a96a3;
+}
+.rc.t3 b,
+.rleg b.t3 {
+  background: #d36b5e;
+}
+.rleg {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+  margin-top: 8px;
+  line-height: 1.8;
+}
+.rep .rn {
+  margin-top: 6px;
+}

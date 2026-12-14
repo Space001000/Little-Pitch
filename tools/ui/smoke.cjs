@@ -84,6 +84,10 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     }
     if (tag === 'phone') await tab('today');
     await p.click('#dTrain');
+    /* the session's result is a training report card */
+    if (!(await p.locator('.res.rep').count())) throw new Error('no training report after a session');
+    await shot('report');
+    await overflow('report');
     await p.click('#dRest');
     await p.click('#kick');
     await p.waitForTimeout(1500);

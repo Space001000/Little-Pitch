@@ -55,9 +55,7 @@ function study(p, k, w, notes) {
   /* a breakthrough: a gifted player shows it straight away */
   if (!p.pk[k] && GR[p.pot[k]] >= 1.8 && R() < 0.04 * w) {
     p.pk[k] = true;
-    notes.push(
-      `✨ ${p.first[0]}. ${p.name} is ${k === 'sho' ? 'hitting them sweetly' : k === 'pac' ? 'flying in the sprints' : k === 'pas' ? 'finding every pass' : k === 'tac' ? 'winning every tackle' : k === 'drb' ? 'leaving everyone on the floor' : 'outworking everyone'} in training. ${capS(SN[k])} potential: <b>${p.pot[k]}</b>!`
-    );
+    notes.push({ brk: k, p });
   }
 }
 /* a session can teach a trait when the right focus meets the right player */
@@ -138,31 +136,29 @@ function runSession() {
     G.wkInj = true;
     notes.push(`🩹 ${hurt.first[0]}. ${hurt.name} pulled up in training: out for ${hurt.inj} days.`);
   }
-  return { title: `${fo.n} · ${plan.int}`, pops, notes: groupHints(notes) };
+  return { title: `${fo.n} · ${plan.int}`, pops, ...trainReport(pops, notes) };
 }
-/* many players reach a hint in the same session: one line per stat, best learners first */
-function groupHints(notes) {
-  const out = notes.filter(n => typeof n === 'string'),
-    lines = [];
-  for (const kind of ['know', 'hint']) {
-    const by = {};
-    for (const n of notes) if (n[kind]) (by[n[kind]] = by[n[kind]] || []).push(n.p);
-    for (const k in by) {
-      const tiers =
-        kind === 'know'
-          ? [...GRADES].reverse().map(g => [g, by[k].filter(p => p.pot[k] === g)])
-          : HINT_TIERS.map((t, i) => [t, by[k].filter(p => hintTier(p.pot[k]) === i)]);
-      const parts = tiers
-        .filter(([, ps]) => ps.length)
-        .map(([t, ps]) => `<b>${t}</b> ${ps.map(p => esc(p.name)).join(', ')}`);
-      lines.push(
-        kind === 'know'
-          ? `🔎 ${capS(SN[k])} potential known: ${parts.join(' · ')}`
-          : `🔎 Early signs in ${SN[k]}: ${parts.join(' · ')}`
-      );
-    }
+/* the session as a report: who grew, and what we learned about whom, one row per stat (best learners first) */
+function trainReport(pops, notes) {
+  const chip = p => ({ id: p.id, n: p.name });
+  const grew = pops.map(([p, k]) => ({ ...chip(p), k }));
+  for (const n of notes) if (n.brk) grew.unshift({ ...chip(n.p), k: n.brk, g: n.p.pot[n.brk], brk: 1 });
+  const rows = {};
+  for (const n of notes) {
+    const k = n.know || n.hint || n.brk;
+    if (!k) continue;
+    const b = n.hint ? hintTier(n.p.pot[k]) : n.p.pot[k];
+    (rows[k] = rows[k] || []).push({ ...chip(n.p), b });
   }
-  return [...lines, ...out];
+  /* known grades first, best first; then the hint tiers */
+  const rank = b => (typeof b === 'number' ? 10 + b : -GR[b]);
+  return {
+    rep: {
+      grew,
+      rows: Object.entries(rows).map(([k, cs]) => ({ k, cs: cs.sort((x, y) => rank(x.b) - rank(y.b)) }))
+    },
+    notes: notes.filter(n => typeof n === 'string')
+  };
 }
 /* a knock is a few days; sometimes a couple of weeks, rarely longer */
 const injDays = () => {
@@ -218,7 +214,8 @@ const res2save = r => ({
   day: r.day,
   title: r.title,
   pops: r.pops.map(([p, k]) => `${p.first[0]}. ${p.name} +1 ${SN[k]}`),
-  notes: r.notes
+  notes: r.notes,
+  ...(r.rep ? { rep: r.rep } : {})
 });
 /* after the match: back to Monday */
 function weekOver() {
@@ -307,8 +304,38 @@ function weekStrip() {
       }</span></div>`
   ).join('')}</div>`;
 }
+const TIER_B = ['↑↑', '↑', '–', '↓'];
+/* one chip: the player's sprite, surname and a badge (grade letter or learning tier) */
+function repChip(c, badge, cls) {
+  const p = US().squad.find(q => q.id === c.id);
+  return `<span class="rc ${cls}"${p ? ` data-pid="${c.id}"` : ''}>${p ? `<img src="${sprURL(US(), p)}" alt="">` : ''}${esc(c.n)}<b>${badge}</b></span>`;
+}
+function reportHTML(r) {
+  const { grew, rows } = r.rep,
+    g = grew.length
+      ? `<div class="rh">Grew today</div><div class="rcs">${grew
+          .map(c => (c.brk ? repChip(c, `✨ ${AB[c.k]} ${c.g}`, 'brk') : repChip(c, `+1 ${AB[c.k]}`, 'up')))
+          .join('')}</div>`
+      : '',
+    l = rows.length
+      ? `<div class="rh">What we're learning about them</div>${rows
+          .map(
+            ({ k, cs }) =>
+              `<div class="rrow"><span class="rk">${capS(SN[k])}</span><div class="rcs">${cs
+                .map(c =>
+                  typeof c.b === 'number' ? repChip(c, TIER_B[c.b], 't' + c.b) : repChip(c, c.b, 'known')
+                )
+                .join('')}</div></div>`
+          )
+          .join(
+            ''
+          )}<div class="rleg"><b class="t0">↑↑</b> quick <b class="t1">↑</b> good <b class="t2">–</b> steady <b class="t3">↓</b> slow learner · <b class="known">S</b> grade known · tap a player for his card</div>`
+      : '';
+  return `<div class="res rep"><div class="rt"><b>Training report</b><span>${r.day} · ${esc(r.title)}</span></div>${g}${l}${r.notes.map(n => `<div class="rn">${n}</div>`).join('')}</div>`;
+}
 function dayResultHTML(r) {
   if (!r) return '';
+  if (r.rep) return reportHTML(r);
   return `<div class="res"><b>${r.day}: ${esc(r.title)}</b>${r.pops.length ? `<div class="pops">${r.pops.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}${r.notes.map(n => `<div>${n}</div>`).join('')}</div>`;
 }
 function renderDay(el) {
