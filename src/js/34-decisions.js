@@ -136,24 +136,29 @@ function habit(m, o, D, press) {
     st = M.teams[m.ti].tactic.style,
     /* form: a player in form tries the ambitious thing, one out of form plays it safe */
     fm = (p.form || 0) * (1.2 - ps.cnf) + moodOf(m);
-  if (o.k === 'shoot' || o.k === 'drib' || o.kind === 'through' || o.kind === 'cross') o.v += fm * 0.012;
-  else if (o.kind === 'pass') o.v -= fm * 0.006;
+  if (o.k === 'shoot' || o.k === 'drib' || o.kind === 'through' || o.kind === 'cross')
+    o.v += fm * PREF.form.bold;
+  else if (o.kind === 'pass') o.v -= fm * PREF.form.safe;
   if (o.k === 'shoot')
     return (
-      (ps.ego - 0.5) * 0.03 +
+      (ps.ego - 0.5) * PREF.shoot.ego +
       /* just cut in onto his strong foot: that's what he came inside for */
       (m.cutT != null && M.t - m.cutT < 3 && D < 26 && footIn(p, M.ball.y, m.ti)
-        ? 0.012 + (0.018 * p.sho) / 100
+        ? PREF.shoot.cutIn + (PREF.shoot.cutInSho * p.sho) / 100
         : 0) +
-      (has(p, 'rocket') && D > 20 ? 0.015 : 0) +
-      (D < 14 ? 0.01 : 0) +
-      (st === 'shoot' ? 0.008 : 0)
+      (has(p, 'rocket') && D > 20 ? PREF.shoot.rocket : 0) +
+      (D < 14 ? PREF.shoot.close : 0) +
+      (st === 'shoot' ? PREF.shoot.style : 0)
     );
   if (o.k === 'drib') {
-    let h = (has(p, 'show') ? 0.012 : 0) + (ps.ego - 0.5) * 0.01;
+    let h = (has(p, 'show') ? PREF.drib.show : 0) + (ps.ego - 0.5) * PREF.drib.ego;
     /* time and space: with nobody near him and grass ahead, a player runs at them rather than releasing it straight away */
     if (press > 6 && o.Lf >= 7 && Math.cos(o.a) * dir(m.ti) > 0.3)
-      h += 0.014 + (0.012 * p.drb) / 100 + 0.008 * ps.cnf + (m.sl[2] === 'DF' ? -0.006 : 0);
+      h +=
+        PREF.drib.space +
+        (PREF.drib.spaceDrb * p.drb) / 100 +
+        PREF.drib.spaceCnf * ps.cnf +
+        (m.sl[2] === 'DF' ? PREF.drib.spaceDef : 0);
     /* stepping forward with the ball in his own half when there is grass ahead: composed, ambitious players do */
     if (m.sl[2] !== 'FW' && fx(M.ball.x, m.ti) < PW * 0.55 && fx(o.px, m.ti) > fx(M.ball.x, m.ti) + 2) {
       let ahead = 99;
@@ -161,41 +166,50 @@ function habit(m, o, D, press) {
         if (q.ti !== m.ti && fx(q.x, m.ti) > fx(M.ball.x, m.ti))
           ahead = Math.min(ahead, hyp(q.x - M.ball.x, q.y - M.ball.y));
       if (ahead > 7)
-        h += 0.006 + 0.012 * ps.cmp + 0.006 * ps.ego + (m.sl[2] === 'DF' && wideSlot(m) ? 0.008 : 0);
-      else if (press < 2.5) h -= (1 - ps.cmp) * 0.01;
+        h +=
+          PREF.drib.step +
+          PREF.drib.stepCmp * ps.cmp +
+          PREF.drib.stepEgo * ps.ego +
+          (m.sl[2] === 'DF' && wideSlot(m) ? PREF.drib.stepWideBack : 0);
+      else if (press < 2.5) h -= (1 - ps.cmp) * PREF.drib.stepNervy;
     }
     /* a wide man with grass ahead runs down the line (a crosser more so); an inside forward cuts in */
     const b = M.ball;
     if (wideSlot(m) && Math.abs(b.y - PH / 2) > 16 && fx(b.x, m.ti) < PW - 12) {
       if (!o.cut && fx(o.px, m.ti) > fx(b.x, m.ti) + 1)
         h +=
-          0.012 +
-          (has(p, 'crosser') ? 0.01 : 0) +
-          (st === 'wing' ? 0.008 : 0) -
-          (has(p, 'inside') ? 0.01 : 0) -
-          (m.sl[2] !== 'DF' && footIn(p, b.y, m.ti) ? 0.006 : 0);
-      if (o.cut && has(p, 'inside')) h += 0.015;
+          PREF.drib.line +
+          (has(p, 'crosser') ? PREF.drib.lineCrosser : 0) +
+          (st === 'wing' ? PREF.drib.lineWing : 0) -
+          (has(p, 'inside') ? PREF.drib.lineInside : 0) -
+          (m.sl[2] !== 'DF' && footIn(p, b.y, m.ti) ? PREF.drib.lineFootIn : 0);
+      if (o.cut && has(p, 'inside')) h += PREF.drib.cutInside;
       if (o.cut && m.sl[2] !== 'DF' && footIn(p, b.y, m.ti))
-        h += 0.008 + (0.01 * p.sho) / 100 + 0.008 * ps.ego;
+        h += PREF.drib.cutFoot + (PREF.drib.cutFootSho * p.sho) / 100 + PREF.drib.cutFootEgo * ps.ego;
     }
     return h;
   }
-  if (o.kind === 'clear') return press < 2 ? (1 - ps.cmp) * 0.02 : 0;
+  if (o.kind === 'clear') return press < 2 ? (1 - ps.cmp) * PREF.clear.panic : 0;
   if (o.kind === 'cross') {
     /* a wide man near the byline crosses out of habit; crossers even more, inside forwards less */
     const b = M.ball,
       deep = clamp((fx(b.x, m.ti) - PW * 0.72) / (PW * 0.22), 0, 1);
     return (
-      deep * 0.028 +
-      (st === 'wing' ? 0.01 : 0) +
-      (has(p, 'crosser') ? 0.012 : 0) -
-      (has(p, 'inside') ? 0.008 : 0)
+      deep * PREF.cross.deep +
+      (st === 'wing' ? PREF.cross.wing : 0) +
+      (has(p, 'crosser') ? PREF.cross.crosser : 0) -
+      (has(p, 'inside') ? PREF.cross.inside : 0)
     );
   }
-  if (o.kind === 'cutback') return 0.008;
+  if (o.kind === 'cutback') return PREF.cutback;
   /* he was set up for this: lay it off first time to the man the passer had in mind */
-  if (o.t && m.lay && m.lay.t > M.t && o.t === m.lay.to) return 0.05 + 0.03 * p.aw;
-  if (o.line) return 0.012 + (st === 'wing' ? 0.014 : 0) + (has(p, 'play') ? 0.004 : 0);
+  if (o.t && m.lay && m.lay.t > M.t && o.t === m.lay.to) return PREF.layoff.base + PREF.layoff.aw * p.aw;
+  if (o.line)
+    return (
+      PREF.downLine.base +
+      (st === 'wing' ? PREF.downLine.wing : 0) +
+      (has(p, 'play') ? PREF.downLine.play : 0)
+    );
   /* switching play: the ball side is crowded and a team-mate on the far side is free */
   if (
     o.t &&
@@ -204,7 +218,8 @@ function habit(m, o, D, press) {
   ) {
     let crowd = 0;
     for (const q of M.ms) if (q.ti !== m.ti && hyp(q.x - M.ball.x, q.y - M.ball.y) < 13) crowd++;
-    if (crowd >= 3 && openAt(o.t.x, o.t.y, m.ti) > 6) return 0.008 + 0.012 * p.aw + (p.pas - 50) / 4000;
+    if (crowd >= 3 && openAt(o.t.x, o.t.y, m.ti) > 6)
+      return PREF.switchPlay.base + PREF.switchPlay.aw * p.aw + (p.pas - 50) / PREF.switchPlay.pasDiv;
   }
   /* looking for the man out wide in the opponent's half: some teams always do, wing teams most */
   if (
@@ -214,8 +229,9 @@ function habit(m, o, D, press) {
     Math.abs(o.ty - PH / 2) > 18 &&
     fx(o.tx, m.ti) > PW * 0.45
   )
-    return st === 'wing' ? 0.014 : 0.006;
-  if (o.kind === 'through' || (o.kind === 'long' && o.t && o.t.run > 0)) return has(p, 'play') ? 0.012 : 0;
+    return st === 'wing' ? PREF.wideMan.wing : PREF.wideMan.other;
+  if (o.kind === 'through' || (o.kind === 'long' && o.t && o.t.run > 0))
+    return has(p, 'play') ? PREF.throughPlay : 0;
   return 0;
 }
 /* pick among the options as he sees them: usually a good one, not always the best.
@@ -225,13 +241,13 @@ function habit(m, o, D, press) {
 const tilt = (v, k) => (v >= 0 ? v * k : v / k);
 function choose(m, opts, f, press) {
   const temp =
-    0.008 -
-    0.12 * (m.cf || 0) +
-    0.03 * (1 - m.p.aw) +
-    0.015 * (1 - f) +
-    (press < 2 ? 0.012 * (1 - m.p.ps.cmp) : 0) +
-    (M.wob && M.wob[m.ti] > M.t ? 0.01 : 0) +
-    Math.max(0, -((m.p.form || 0) + moodOf(m))) * 0.012;
+    PREF.choose.base -
+    PREF.choose.conf * (m.cf || 0) +
+    PREF.choose.aw * (1 - m.p.aw) +
+    PREF.choose.fam * (1 - f) +
+    (press < 2 ? PREF.choose.nerves * (1 - m.p.ps.cmp) : 0) +
+    (M.wob && M.wob[m.ti] > M.t ? PREF.choose.wobble : 0) +
+    Math.max(0, -((m.p.form || 0) + moodOf(m))) * PREF.choose.form;
   let top = opts[0];
   for (const o of opts) if (o.v > top.v) top = o;
   let tot = 0;
@@ -279,12 +295,18 @@ function decide(m) {
       k: 'shoot',
       v:
         pg *
-        3 *
-        (D < 17 ? 1.2 : D > 24 ? (has(m.p, 'rocket') ? 1.5 : 0.72) : 1) *
-        (has(m.p, 'rocket') && D > 20 ? 1.4 : 1) *
-        (0.8 + 0.45 * m.p.ps.ego) *
-        (st === 'shoot' ? 1 + 0.7 * f : 1) *
-        (1 + ment * 0.1) *
+        PREF.shotValue.scale *
+        (D < 17
+          ? PREF.shotValue.close
+          : D > 24
+            ? has(m.p, 'rocket')
+              ? PREF.shotValue.farRocket
+              : PREF.shotValue.far
+            : 1) *
+        (has(m.p, 'rocket') && D > 20 ? PREF.shotValue.rocket : 1) *
+        (PREF.shotValue.egoBase + PREF.shotValue.egoAdd * m.p.ps.ego) *
+        (st === 'shoot' ? 1 + PREF.shotValue.style * f : 1) *
+        (1 + ment * PREF.shotValue.ment) *
         noise()
     });
   }
@@ -319,18 +341,19 @@ function decide(m) {
     if (!lofted && !m.gk && fx(tx, ti) < PW * 0.45)
       v -= afterRisk(m, tx, ty, dist / Math.max(1, (v0 + va) / 2)) * succ * (0.6 * loss(tx, ty, ti) + 0.01);
     const prog = (tx - b.x) * dr;
-    if (st === 'short') v = tilt(v, dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1);
-    if (st === 'direct' && prog > 12) v = tilt(v, 1 + 0.45 * f);
-    if (cnt) v = tilt(v, prog > 8 ? 1.35 : prog < -3 ? 0.6 : 1);
+    if (st === 'short')
+      v = tilt(v, dist < 18 ? 1 + PREF.pass.shortClose * f : dist > 28 ? 1 - PREF.pass.shortLong * f : 1);
+    if (st === 'direct' && prog > 12) v = tilt(v, 1 + PREF.pass.direct * f);
+    if (cnt) v = tilt(v, prog > 8 ? PREF.pass.counterFwd : prog < -3 ? PREF.pass.counterBack : 1);
     if (st === 'counter') {
       /* break fast; otherwise look for the out-ball up top */
-      if (cnt && prog > 8) v = tilt(v, 1 + 0.3 * f);
-      else if (!cnt && t === outletOf(ti) && prog > 15) v = tilt(v, 1 + 0.35 * f);
+      if (cnt && prog > 8) v = tilt(v, 1 + PREF.pass.counterBreak * f);
+      else if (!cnt && t === outletOf(ti) && prog > 15) v = tilt(v, 1 + PREF.pass.counterOutlet * f);
     }
     const cut = kind !== 'long' && isCutback(b, ti, tx, ty);
-    if (cut) v = tilt(v, 1.25);
-    if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v = tilt(v, 1 + 0.35 * f);
-    if (t.gk && press > 2) v = tilt(v, 0.5);
+    if (cut) v = tilt(v, PREF.pass.cutback);
+    if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v = tilt(v, 1 + PREF.pass.wing * f);
+    if (t.gk && press > 2) v = tilt(v, PREF.pass.backToKeeper);
     if (m.gk && kind !== 'long') {
       let near = 9;
       for (const o of M.ms)
@@ -341,11 +364,17 @@ function decide(m) {
     if (M.hands === m && kind === 'long')
       v = tilt(
         v,
-        st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : st === 'counter' ? 1.3 : 1.1
+        st === 'direct' || st === 'shoot'
+          ? PREF.pass.keeperLongDirect
+          : st === 'short'
+            ? PREF.pass.keeperLongShort
+            : st === 'counter'
+              ? PREF.pass.keeperLongCounter
+              : PREF.pass.keeperLongOther
       );
     opts.push({
       k: 'pass',
-      v: tilt(v, 1.12 - 0.25 * m.p.ps.ego) * noise(),
+      v: tilt(v, PREF.pass.egoBase - PREF.pass.egoCut * m.p.ps.ego) * noise(),
       t,
       tx,
       ty,
@@ -375,14 +404,18 @@ function decide(m) {
       const v = tilt(
         succ * val(tx, ty, ti) -
           (1 - succ) * (lofted ? loss(tx, ty, ti) + 0.5 * here + 0.012 : 0.5 * here + 0.5 * loss(tx, ty, ti)),
-        (cnt ? 1.6 : 1) *
-          (st === 'direct' ? 1 + 0.5 * f : st === 'counter' && cnt ? 1 + 0.4 * f : 1) *
-          (1 + ment * 0.15)
+        (cnt ? PREF.through.counter : 1) *
+          (st === 'direct'
+            ? 1 + PREF.through.direct * f
+            : st === 'counter' && cnt
+              ? 1 + PREF.through.counterStyle * f
+              : 1) *
+          (1 + ment * PREF.through.ment)
       );
       opts.push({
         k: 'pass',
         kind: lofted ? 'long' : 'through',
-        v: tilt(v, has(m.p, 'play') ? 1.6 : 1) * noise(),
+        v: tilt(v, has(m.p, 'play') ? PREF.through.play : 1) * noise(),
         succ,
         t,
         tx,

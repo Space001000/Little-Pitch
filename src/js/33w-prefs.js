@@ -1,0 +1,121 @@
+/* ---------- decision preferences: how much players lean towards each choice ----------
+   Every number that shapes a player's choices lives here, under its own name, with what it means.
+   Two entries with the same value are still separate knobs: change one and the other stays.
+   Only the "how much" is here; where things happen (distances, times, zones) stays in the code that uses it.
+   Habit bonuses are added to an option's value (an option is worth roughly 0 to 0.3).
+   Factors (×) scale an option's value through tilt(): above 1 more attractive, below 1 less. */
+const PREF = {
+  form: {
+    bold: 0.012, // in form or lifted: + per point of form on shots, dribbles, through balls and crosses
+    safe: 0.006 // ... and − per point on plain passes
+  },
+  /* the value of a shot: its chance of going in × these factors */
+  shotValue: {
+    scale: 3, // × chance of scoring
+    close: 1.2, // × inside 17 m
+    far: 0.72, // × beyond 24 m
+    farRocket: 1.5, // × beyond 24 m, Long-range rocket
+    rocket: 1.4, // × beyond 20 m, Long-range rocket (on top of the above)
+    egoBase: 0.8, // × (this + egoAdd × ego)
+    egoAdd: 0.45,
+    style: 0.7, // Shoot on sight: × (1 + this × familiarity)
+    ment: 0.1 // × (1 + this × mentality)
+  },
+  shoot: {
+    ego: 0.03, // per point of ego above or below average
+    cutIn: 0.012, // just cut inside onto his strong foot
+    cutInSho: 0.018, // ... plus this much times shooting / 100
+    rocket: 0.015, // Long-range rocket, from distance
+    close: 0.01, // close to goal
+    style: 0.008 // the team plays Shoot on sight
+  },
+  drib: {
+    show: 0.012, // Showboat
+    ego: 0.01, // per point of ego above or below average
+    space: 0.014, // time and space with grass ahead
+    spaceDrb: 0.012, // ... plus this much times dribbling / 100
+    spaceCnf: 0.008, // ... plus this much times confidence
+    spaceDef: -0.006, // ... a defender is less keen
+    step: 0.006, // stepping forward with the ball in his own half
+    stepCmp: 0.012, // ... plus this much times composure
+    stepEgo: 0.006, // ... plus this much times ego
+    stepWideBack: 0.008, // ... a full-back more so
+    stepNervy: 0.01, // pressed and not composed: this much times (1 − composure) against carrying it
+    line: 0.012, // a wide man running down the line
+    lineCrosser: 0.01, // ... a Crosser more so
+    lineWing: 0.008, // ... the team plays Wing play
+    lineInside: 0.01, // ... less for a player who Cuts inside
+    lineFootIn: 0.006, // ... less when his strong foot is on the inside
+    cutInside: 0.015, // cutting in, for a player who Cuts inside
+    cutFoot: 0.008, // cutting in onto his strong foot
+    cutFootSho: 0.01, // ... plus this much times shooting / 100
+    cutFootEgo: 0.008 // ... plus this much times ego
+  },
+  clear: {
+    panic: 0.02 // pressed: this much times (1 − composure) towards just clearing it
+  },
+  cross: {
+    deep: 0.028, // near the byline (scaled by how deep he is)
+    wing: 0.01, // the team plays Wing play
+    crosser: 0.012, // Crosser
+    inside: 0.008, // less for a player who Cuts inside
+    byline: 1, // × a ball in from near the byline (no change)
+    earlyDeep: 0.55, // × an early ball in from deep
+    earlyDeepKeen: 0.8 // × ... for a Crosser or a Wing play team
+  },
+  cutback: 0.008, // pulling it back from the byline
+  layoff: {
+    base: 0.05, // the planned first-time lay-off to the man the passer had in mind
+    aw: 0.03 // ... plus this much times awareness
+  },
+  downLine: {
+    base: 0.012, // a ball down the line to the winger
+    wing: 0.014, // ... the team plays Wing play
+    play: 0.004 // ... Playmaker
+  },
+  switchPlay: {
+    base: 0.008, // a switch to the free side when the ball side is crowded
+    aw: 0.012, // ... plus this much times awareness
+    pasDiv: 4000 // ... plus (passing − 50) / this
+  },
+  wideMan: {
+    wing: 0.014, // a pass to the man out wide in their half, Wing play team
+    other: 0.006 // ... any other team
+  },
+  throughPlay: 0.012, // a through ball, Playmaker
+  pass: {
+    shortClose: 0.3, // Tiki-taka: × (1 + this × familiarity) for passes under 18 m
+    shortLong: 0.3, // Tiki-taka: × (1 − this × familiarity) for passes over 28 m
+    direct: 0.45, // Direct: × (1 + this × familiarity) for passes gaining 12 m+
+    counterFwd: 1.35, // on a counter: × forward passes
+    counterBack: 0.6, // on a counter: × backward passes
+    counterBreak: 0.3, // Counter style, on a counter: × (1 + this × familiarity) forward
+    counterOutlet: 0.35, // Counter style, no counter: × (1 + this × familiarity) to the out-ball
+    cutback: 1.25, // × a pass that is a cutback
+    wing: 0.35, // Wing play: × (1 + this × familiarity) to a wide man
+    backToKeeper: 0.5, // × a pass back to his keeper when pressed
+    keeperLongDirect: 1.6, // keeper with the ball in his hands: × long, Direct or Shoot on sight
+    keeperLongShort: 0.6, // ... Tiki-taka
+    keeperLongCounter: 1.3, // ... Counter
+    keeperLongOther: 1.1, // ... any other style
+    egoBase: 1.12, // × (this − egoCut × ego): egoists look past team-mates
+    egoCut: 0.25
+  },
+  through: {
+    counter: 1.6, // × on a counter
+    direct: 0.5, // Direct: × (1 + this × familiarity)
+    counterStyle: 0.4, // Counter style, on a counter: × (1 + this × familiarity)
+    ment: 0.15, // × (1 + this × mentality), from −1 defensive to +1 attacking
+    play: 1.6 // × Playmaker
+  },
+  /* how loosely he picks among his options: higher = more often not the best one */
+  choose: {
+    base: 0.008,
+    conf: 0.12, // − this times confidence in the moment
+    aw: 0.03, // + this times (1 − awareness)
+    fam: 0.015, // + this times (1 − familiarity with the plan)
+    nerves: 0.012, // pressed: + this times (1 − composure)
+    wobble: 0.01, // the team has just conceded
+    form: 0.012 // + this per point of bad form or mood
+  }
+};

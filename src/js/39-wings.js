@@ -66,7 +66,11 @@ function crossOptions(m, opts, here, noise) {
   if (m.gk || fx(b.x, ti) < PW * 0.6 || Math.abs(b.y - PH / 2) < 12) return;
   /* from deep, an early ball in is only on if someone is already in the box to aim at */
   const early = fx(b.x, ti) < PW - 26,
-    ew = early ? (has(m.p, 'crosser') || st === 'wing' ? 0.8 : 0.55) : 1;
+    ew = early
+      ? has(m.p, 'crosser') || st === 'wing'
+        ? PREF.cross.earlyDeepKeen
+        : PREF.cross.earlyDeep
+      : PREF.cross.byline;
   for (const t of M.ms) {
     if (t.ti !== ti || t === m || t.gk || t.stun > 0) continue;
     /* where he will be when the ball comes down: his run's end if he can make it in time, else where he is */

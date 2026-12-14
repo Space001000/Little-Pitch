@@ -5789,6 +5789,129 @@ function shoot(m) {
 }
 /* how dangerous a spot is: roughly the chance a move from here ends in a goal */
 
+/* ===== 33w-prefs.js ===== */
+/* ---------- decision preferences: how much players lean towards each choice ----------
+   Every number that shapes a player's choices lives here, under its own name, with what it means.
+   Two entries with the same value are still separate knobs: change one and the other stays.
+   Only the "how much" is here; where things happen (distances, times, zones) stays in the code that uses it.
+   Habit bonuses are added to an option's value (an option is worth roughly 0 to 0.3).
+   Factors (×) scale an option's value through tilt(): above 1 more attractive, below 1 less. */
+const PREF = {
+  form: {
+    bold: 0.012, // in form or lifted: + per point of form on shots, dribbles, through balls and crosses
+    safe: 0.006 // ... and − per point on plain passes
+  },
+  /* the value of a shot: its chance of going in × these factors */
+  shotValue: {
+    scale: 3, // × chance of scoring
+    close: 1.2, // × inside 17 m
+    far: 0.72, // × beyond 24 m
+    farRocket: 1.5, // × beyond 24 m, Long-range rocket
+    rocket: 1.4, // × beyond 20 m, Long-range rocket (on top of the above)
+    egoBase: 0.8, // × (this + egoAdd × ego)
+    egoAdd: 0.45,
+    style: 0.7, // Shoot on sight: × (1 + this × familiarity)
+    ment: 0.1 // × (1 + this × mentality)
+  },
+  shoot: {
+    ego: 0.03, // per point of ego above or below average
+    cutIn: 0.012, // just cut inside onto his strong foot
+    cutInSho: 0.018, // ... plus this much times shooting / 100
+    rocket: 0.015, // Long-range rocket, from distance
+    close: 0.01, // close to goal
+    style: 0.008 // the team plays Shoot on sight
+  },
+  drib: {
+    show: 0.012, // Showboat
+    ego: 0.01, // per point of ego above or below average
+    space: 0.014, // time and space with grass ahead
+    spaceDrb: 0.012, // ... plus this much times dribbling / 100
+    spaceCnf: 0.008, // ... plus this much times confidence
+    spaceDef: -0.006, // ... a defender is less keen
+    step: 0.006, // stepping forward with the ball in his own half
+    stepCmp: 0.012, // ... plus this much times composure
+    stepEgo: 0.006, // ... plus this much times ego
+    stepWideBack: 0.008, // ... a full-back more so
+    stepNervy: 0.01, // pressed and not composed: this much times (1 − composure) against carrying it
+    line: 0.012, // a wide man running down the line
+    lineCrosser: 0.01, // ... a Crosser more so
+    lineWing: 0.008, // ... the team plays Wing play
+    lineInside: 0.01, // ... less for a player who Cuts inside
+    lineFootIn: 0.006, // ... less when his strong foot is on the inside
+    cutInside: 0.015, // cutting in, for a player who Cuts inside
+    cutFoot: 0.008, // cutting in onto his strong foot
+    cutFootSho: 0.01, // ... plus this much times shooting / 100
+    cutFootEgo: 0.008 // ... plus this much times ego
+  },
+  clear: {
+    panic: 0.02 // pressed: this much times (1 − composure) towards just clearing it
+  },
+  cross: {
+    deep: 0.028, // near the byline (scaled by how deep he is)
+    wing: 0.01, // the team plays Wing play
+    crosser: 0.012, // Crosser
+    inside: 0.008, // less for a player who Cuts inside
+    byline: 1, // × a ball in from near the byline (no change)
+    earlyDeep: 0.55, // × an early ball in from deep
+    earlyDeepKeen: 0.8 // × ... for a Crosser or a Wing play team
+  },
+  cutback: 0.008, // pulling it back from the byline
+  layoff: {
+    base: 0.05, // the planned first-time lay-off to the man the passer had in mind
+    aw: 0.03 // ... plus this much times awareness
+  },
+  downLine: {
+    base: 0.012, // a ball down the line to the winger
+    wing: 0.014, // ... the team plays Wing play
+    play: 0.004 // ... Playmaker
+  },
+  switchPlay: {
+    base: 0.008, // a switch to the free side when the ball side is crowded
+    aw: 0.012, // ... plus this much times awareness
+    pasDiv: 4000 // ... plus (passing − 50) / this
+  },
+  wideMan: {
+    wing: 0.014, // a pass to the man out wide in their half, Wing play team
+    other: 0.006 // ... any other team
+  },
+  throughPlay: 0.012, // a through ball, Playmaker
+  pass: {
+    shortClose: 0.3, // Tiki-taka: × (1 + this × familiarity) for passes under 18 m
+    shortLong: 0.3, // Tiki-taka: × (1 − this × familiarity) for passes over 28 m
+    direct: 0.45, // Direct: × (1 + this × familiarity) for passes gaining 12 m+
+    counterFwd: 1.35, // on a counter: × forward passes
+    counterBack: 0.6, // on a counter: × backward passes
+    counterBreak: 0.3, // Counter style, on a counter: × (1 + this × familiarity) forward
+    counterOutlet: 0.35, // Counter style, no counter: × (1 + this × familiarity) to the out-ball
+    cutback: 1.25, // × a pass that is a cutback
+    wing: 0.35, // Wing play: × (1 + this × familiarity) to a wide man
+    backToKeeper: 0.5, // × a pass back to his keeper when pressed
+    keeperLongDirect: 1.6, // keeper with the ball in his hands: × long, Direct or Shoot on sight
+    keeperLongShort: 0.6, // ... Tiki-taka
+    keeperLongCounter: 1.3, // ... Counter
+    keeperLongOther: 1.1, // ... any other style
+    egoBase: 1.12, // × (this − egoCut × ego): egoists look past team-mates
+    egoCut: 0.25
+  },
+  through: {
+    counter: 1.6, // × on a counter
+    direct: 0.5, // Direct: × (1 + this × familiarity)
+    counterStyle: 0.4, // Counter style, on a counter: × (1 + this × familiarity)
+    ment: 0.15, // × (1 + this × mentality), from −1 defensive to +1 attacking
+    play: 1.6 // × Playmaker
+  },
+  /* how loosely he picks among his options: higher = more often not the best one */
+  choose: {
+    base: 0.008,
+    conf: 0.12, // − this times confidence in the moment
+    aw: 0.03, // + this times (1 − awareness)
+    fam: 0.015, // + this times (1 − familiarity with the plan)
+    nerves: 0.012, // pressed: + this times (1 − composure)
+    wobble: 0.01, // the team has just conceded
+    form: 0.012 // + this per point of bad form or mood
+  }
+};
+
 /* ===== 34-decisions.js ===== */
 const threat = (x, y, ti) => {
   const D = hyp(oppGX(ti) - x, PH / 2 - y);
@@ -5928,24 +6051,29 @@ function habit(m, o, D, press) {
     st = M.teams[m.ti].tactic.style,
     /* form: a player in form tries the ambitious thing, one out of form plays it safe */
     fm = (p.form || 0) * (1.2 - ps.cnf) + moodOf(m);
-  if (o.k === 'shoot' || o.k === 'drib' || o.kind === 'through' || o.kind === 'cross') o.v += fm * 0.012;
-  else if (o.kind === 'pass') o.v -= fm * 0.006;
+  if (o.k === 'shoot' || o.k === 'drib' || o.kind === 'through' || o.kind === 'cross')
+    o.v += fm * PREF.form.bold;
+  else if (o.kind === 'pass') o.v -= fm * PREF.form.safe;
   if (o.k === 'shoot')
     return (
-      (ps.ego - 0.5) * 0.03 +
+      (ps.ego - 0.5) * PREF.shoot.ego +
       /* just cut in onto his strong foot: that's what he came inside for */
       (m.cutT != null && M.t - m.cutT < 3 && D < 26 && footIn(p, M.ball.y, m.ti)
-        ? 0.012 + (0.018 * p.sho) / 100
+        ? PREF.shoot.cutIn + (PREF.shoot.cutInSho * p.sho) / 100
         : 0) +
-      (has(p, 'rocket') && D > 20 ? 0.015 : 0) +
-      (D < 14 ? 0.01 : 0) +
-      (st === 'shoot' ? 0.008 : 0)
+      (has(p, 'rocket') && D > 20 ? PREF.shoot.rocket : 0) +
+      (D < 14 ? PREF.shoot.close : 0) +
+      (st === 'shoot' ? PREF.shoot.style : 0)
     );
   if (o.k === 'drib') {
-    let h = (has(p, 'show') ? 0.012 : 0) + (ps.ego - 0.5) * 0.01;
+    let h = (has(p, 'show') ? PREF.drib.show : 0) + (ps.ego - 0.5) * PREF.drib.ego;
     /* time and space: with nobody near him and grass ahead, a player runs at them rather than releasing it straight away */
     if (press > 6 && o.Lf >= 7 && Math.cos(o.a) * dir(m.ti) > 0.3)
-      h += 0.014 + (0.012 * p.drb) / 100 + 0.008 * ps.cnf + (m.sl[2] === 'DF' ? -0.006 : 0);
+      h +=
+        PREF.drib.space +
+        (PREF.drib.spaceDrb * p.drb) / 100 +
+        PREF.drib.spaceCnf * ps.cnf +
+        (m.sl[2] === 'DF' ? PREF.drib.spaceDef : 0);
     /* stepping forward with the ball in his own half when there is grass ahead: composed, ambitious players do */
     if (m.sl[2] !== 'FW' && fx(M.ball.x, m.ti) < PW * 0.55 && fx(o.px, m.ti) > fx(M.ball.x, m.ti) + 2) {
       let ahead = 99;
@@ -5953,41 +6081,50 @@ function habit(m, o, D, press) {
         if (q.ti !== m.ti && fx(q.x, m.ti) > fx(M.ball.x, m.ti))
           ahead = Math.min(ahead, hyp(q.x - M.ball.x, q.y - M.ball.y));
       if (ahead > 7)
-        h += 0.006 + 0.012 * ps.cmp + 0.006 * ps.ego + (m.sl[2] === 'DF' && wideSlot(m) ? 0.008 : 0);
-      else if (press < 2.5) h -= (1 - ps.cmp) * 0.01;
+        h +=
+          PREF.drib.step +
+          PREF.drib.stepCmp * ps.cmp +
+          PREF.drib.stepEgo * ps.ego +
+          (m.sl[2] === 'DF' && wideSlot(m) ? PREF.drib.stepWideBack : 0);
+      else if (press < 2.5) h -= (1 - ps.cmp) * PREF.drib.stepNervy;
     }
     /* a wide man with grass ahead runs down the line (a crosser more so); an inside forward cuts in */
     const b = M.ball;
     if (wideSlot(m) && Math.abs(b.y - PH / 2) > 16 && fx(b.x, m.ti) < PW - 12) {
       if (!o.cut && fx(o.px, m.ti) > fx(b.x, m.ti) + 1)
         h +=
-          0.012 +
-          (has(p, 'crosser') ? 0.01 : 0) +
-          (st === 'wing' ? 0.008 : 0) -
-          (has(p, 'inside') ? 0.01 : 0) -
-          (m.sl[2] !== 'DF' && footIn(p, b.y, m.ti) ? 0.006 : 0);
-      if (o.cut && has(p, 'inside')) h += 0.015;
+          PREF.drib.line +
+          (has(p, 'crosser') ? PREF.drib.lineCrosser : 0) +
+          (st === 'wing' ? PREF.drib.lineWing : 0) -
+          (has(p, 'inside') ? PREF.drib.lineInside : 0) -
+          (m.sl[2] !== 'DF' && footIn(p, b.y, m.ti) ? PREF.drib.lineFootIn : 0);
+      if (o.cut && has(p, 'inside')) h += PREF.drib.cutInside;
       if (o.cut && m.sl[2] !== 'DF' && footIn(p, b.y, m.ti))
-        h += 0.008 + (0.01 * p.sho) / 100 + 0.008 * ps.ego;
+        h += PREF.drib.cutFoot + (PREF.drib.cutFootSho * p.sho) / 100 + PREF.drib.cutFootEgo * ps.ego;
     }
     return h;
   }
-  if (o.kind === 'clear') return press < 2 ? (1 - ps.cmp) * 0.02 : 0;
+  if (o.kind === 'clear') return press < 2 ? (1 - ps.cmp) * PREF.clear.panic : 0;
   if (o.kind === 'cross') {
     /* a wide man near the byline crosses out of habit; crossers even more, inside forwards less */
     const b = M.ball,
       deep = clamp((fx(b.x, m.ti) - PW * 0.72) / (PW * 0.22), 0, 1);
     return (
-      deep * 0.028 +
-      (st === 'wing' ? 0.01 : 0) +
-      (has(p, 'crosser') ? 0.012 : 0) -
-      (has(p, 'inside') ? 0.008 : 0)
+      deep * PREF.cross.deep +
+      (st === 'wing' ? PREF.cross.wing : 0) +
+      (has(p, 'crosser') ? PREF.cross.crosser : 0) -
+      (has(p, 'inside') ? PREF.cross.inside : 0)
     );
   }
-  if (o.kind === 'cutback') return 0.008;
+  if (o.kind === 'cutback') return PREF.cutback;
   /* he was set up for this: lay it off first time to the man the passer had in mind */
-  if (o.t && m.lay && m.lay.t > M.t && o.t === m.lay.to) return 0.05 + 0.03 * p.aw;
-  if (o.line) return 0.012 + (st === 'wing' ? 0.014 : 0) + (has(p, 'play') ? 0.004 : 0);
+  if (o.t && m.lay && m.lay.t > M.t && o.t === m.lay.to) return PREF.layoff.base + PREF.layoff.aw * p.aw;
+  if (o.line)
+    return (
+      PREF.downLine.base +
+      (st === 'wing' ? PREF.downLine.wing : 0) +
+      (has(p, 'play') ? PREF.downLine.play : 0)
+    );
   /* switching play: the ball side is crowded and a team-mate on the far side is free */
   if (
     o.t &&
@@ -5996,7 +6133,8 @@ function habit(m, o, D, press) {
   ) {
     let crowd = 0;
     for (const q of M.ms) if (q.ti !== m.ti && hyp(q.x - M.ball.x, q.y - M.ball.y) < 13) crowd++;
-    if (crowd >= 3 && openAt(o.t.x, o.t.y, m.ti) > 6) return 0.008 + 0.012 * p.aw + (p.pas - 50) / 4000;
+    if (crowd >= 3 && openAt(o.t.x, o.t.y, m.ti) > 6)
+      return PREF.switchPlay.base + PREF.switchPlay.aw * p.aw + (p.pas - 50) / PREF.switchPlay.pasDiv;
   }
   /* looking for the man out wide in the opponent's half: some teams always do, wing teams most */
   if (
@@ -6006,8 +6144,9 @@ function habit(m, o, D, press) {
     Math.abs(o.ty - PH / 2) > 18 &&
     fx(o.tx, m.ti) > PW * 0.45
   )
-    return st === 'wing' ? 0.014 : 0.006;
-  if (o.kind === 'through' || (o.kind === 'long' && o.t && o.t.run > 0)) return has(p, 'play') ? 0.012 : 0;
+    return st === 'wing' ? PREF.wideMan.wing : PREF.wideMan.other;
+  if (o.kind === 'through' || (o.kind === 'long' && o.t && o.t.run > 0))
+    return has(p, 'play') ? PREF.throughPlay : 0;
   return 0;
 }
 /* pick among the options as he sees them: usually a good one, not always the best.
@@ -6017,13 +6156,13 @@ function habit(m, o, D, press) {
 const tilt = (v, k) => (v >= 0 ? v * k : v / k);
 function choose(m, opts, f, press) {
   const temp =
-    0.008 -
-    0.12 * (m.cf || 0) +
-    0.03 * (1 - m.p.aw) +
-    0.015 * (1 - f) +
-    (press < 2 ? 0.012 * (1 - m.p.ps.cmp) : 0) +
-    (M.wob && M.wob[m.ti] > M.t ? 0.01 : 0) +
-    Math.max(0, -((m.p.form || 0) + moodOf(m))) * 0.012;
+    PREF.choose.base -
+    PREF.choose.conf * (m.cf || 0) +
+    PREF.choose.aw * (1 - m.p.aw) +
+    PREF.choose.fam * (1 - f) +
+    (press < 2 ? PREF.choose.nerves * (1 - m.p.ps.cmp) : 0) +
+    (M.wob && M.wob[m.ti] > M.t ? PREF.choose.wobble : 0) +
+    Math.max(0, -((m.p.form || 0) + moodOf(m))) * PREF.choose.form;
   let top = opts[0];
   for (const o of opts) if (o.v > top.v) top = o;
   let tot = 0;
@@ -6071,12 +6210,18 @@ function decide(m) {
       k: 'shoot',
       v:
         pg *
-        3 *
-        (D < 17 ? 1.2 : D > 24 ? (has(m.p, 'rocket') ? 1.5 : 0.72) : 1) *
-        (has(m.p, 'rocket') && D > 20 ? 1.4 : 1) *
-        (0.8 + 0.45 * m.p.ps.ego) *
-        (st === 'shoot' ? 1 + 0.7 * f : 1) *
-        (1 + ment * 0.1) *
+        PREF.shotValue.scale *
+        (D < 17
+          ? PREF.shotValue.close
+          : D > 24
+            ? has(m.p, 'rocket')
+              ? PREF.shotValue.farRocket
+              : PREF.shotValue.far
+            : 1) *
+        (has(m.p, 'rocket') && D > 20 ? PREF.shotValue.rocket : 1) *
+        (PREF.shotValue.egoBase + PREF.shotValue.egoAdd * m.p.ps.ego) *
+        (st === 'shoot' ? 1 + PREF.shotValue.style * f : 1) *
+        (1 + ment * PREF.shotValue.ment) *
         noise()
     });
   }
@@ -6111,18 +6256,19 @@ function decide(m) {
     if (!lofted && !m.gk && fx(tx, ti) < PW * 0.45)
       v -= afterRisk(m, tx, ty, dist / Math.max(1, (v0 + va) / 2)) * succ * (0.6 * loss(tx, ty, ti) + 0.01);
     const prog = (tx - b.x) * dr;
-    if (st === 'short') v = tilt(v, dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1);
-    if (st === 'direct' && prog > 12) v = tilt(v, 1 + 0.45 * f);
-    if (cnt) v = tilt(v, prog > 8 ? 1.35 : prog < -3 ? 0.6 : 1);
+    if (st === 'short')
+      v = tilt(v, dist < 18 ? 1 + PREF.pass.shortClose * f : dist > 28 ? 1 - PREF.pass.shortLong * f : 1);
+    if (st === 'direct' && prog > 12) v = tilt(v, 1 + PREF.pass.direct * f);
+    if (cnt) v = tilt(v, prog > 8 ? PREF.pass.counterFwd : prog < -3 ? PREF.pass.counterBack : 1);
     if (st === 'counter') {
       /* break fast; otherwise look for the out-ball up top */
-      if (cnt && prog > 8) v = tilt(v, 1 + 0.3 * f);
-      else if (!cnt && t === outletOf(ti) && prog > 15) v = tilt(v, 1 + 0.35 * f);
+      if (cnt && prog > 8) v = tilt(v, 1 + PREF.pass.counterBreak * f);
+      else if (!cnt && t === outletOf(ti) && prog > 15) v = tilt(v, 1 + PREF.pass.counterOutlet * f);
     }
     const cut = kind !== 'long' && isCutback(b, ti, tx, ty);
-    if (cut) v = tilt(v, 1.25);
-    if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v = tilt(v, 1 + 0.35 * f);
-    if (t.gk && press > 2) v = tilt(v, 0.5);
+    if (cut) v = tilt(v, PREF.pass.cutback);
+    if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v = tilt(v, 1 + PREF.pass.wing * f);
+    if (t.gk && press > 2) v = tilt(v, PREF.pass.backToKeeper);
     if (m.gk && kind !== 'long') {
       let near = 9;
       for (const o of M.ms)
@@ -6133,11 +6279,17 @@ function decide(m) {
     if (M.hands === m && kind === 'long')
       v = tilt(
         v,
-        st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : st === 'counter' ? 1.3 : 1.1
+        st === 'direct' || st === 'shoot'
+          ? PREF.pass.keeperLongDirect
+          : st === 'short'
+            ? PREF.pass.keeperLongShort
+            : st === 'counter'
+              ? PREF.pass.keeperLongCounter
+              : PREF.pass.keeperLongOther
       );
     opts.push({
       k: 'pass',
-      v: tilt(v, 1.12 - 0.25 * m.p.ps.ego) * noise(),
+      v: tilt(v, PREF.pass.egoBase - PREF.pass.egoCut * m.p.ps.ego) * noise(),
       t,
       tx,
       ty,
@@ -6167,14 +6319,18 @@ function decide(m) {
       const v = tilt(
         succ * val(tx, ty, ti) -
           (1 - succ) * (lofted ? loss(tx, ty, ti) + 0.5 * here + 0.012 : 0.5 * here + 0.5 * loss(tx, ty, ti)),
-        (cnt ? 1.6 : 1) *
-          (st === 'direct' ? 1 + 0.5 * f : st === 'counter' && cnt ? 1 + 0.4 * f : 1) *
-          (1 + ment * 0.15)
+        (cnt ? PREF.through.counter : 1) *
+          (st === 'direct'
+            ? 1 + PREF.through.direct * f
+            : st === 'counter' && cnt
+              ? 1 + PREF.through.counterStyle * f
+              : 1) *
+          (1 + ment * PREF.through.ment)
       );
       opts.push({
         k: 'pass',
         kind: lofted ? 'long' : 'through',
-        v: tilt(v, has(m.p, 'play') ? 1.6 : 1) * noise(),
+        v: tilt(v, has(m.p, 'play') ? PREF.through.play : 1) * noise(),
         succ,
         t,
         tx,
@@ -9140,7 +9296,11 @@ function crossOptions(m, opts, here, noise) {
   if (m.gk || fx(b.x, ti) < PW * 0.6 || Math.abs(b.y - PH / 2) < 12) return;
   /* from deep, an early ball in is only on if someone is already in the box to aim at */
   const early = fx(b.x, ti) < PW - 26,
-    ew = early ? (has(m.p, 'crosser') || st === 'wing' ? 0.8 : 0.55) : 1;
+    ew = early
+      ? has(m.p, 'crosser') || st === 'wing'
+        ? PREF.cross.earlyDeepKeen
+        : PREF.cross.earlyDeep
+      : PREF.cross.byline;
   for (const t of M.ms) {
     if (t.ti !== ti || t === m || t.gk || t.stun > 0) continue;
     /* where he will be when the ball comes down: his run's end if he can make it in time, else where he is */
