@@ -81,3 +81,5 @@ Only worth doing if playing shows they matter.
 - Dark mode.
 - Published as a claude.ai artifact and on GitHub Pages.
 - ✅ Transfer market: position chips, sort (best, cheapest, youngest, best scouted), Can afford and Watching toggles; cards on the phone, rows on desktop. The scout's tip has a Show me button and now points at a line that is really short, otherwise at the weakest starters.
+- ✅ Free agents: built about 7 below your squad (FA_GAP), aged 27–34, with a signing-on bonus of about four weeks' wages. Clubs now and then sell a regular starter at a higher price.
+- ✅ Away kits: every club has one (picked in Edit club, or made from its second colour); the away side changes when the shirts look alike, and both fall back to plain white or black.

@@ -88,6 +88,8 @@ function openOnb(mode = 'new') {
       ground: T.ground || onbPick(GROUNDS),
       c1: T.col,
       c2: T.col2,
+      a1: T.away ? T.away.col : null,
+      a2: T.away ? T.away.col2 : null,
       shape: b.shape,
       pattern: b.pattern,
       emblem: b.emblem || null,
@@ -126,6 +128,8 @@ function onbApply(T) {
   T.ground = o.ground.trim();
   T.col = o.c1;
   T.col2 = o.c2;
+  if (o.a1) T.away = { col: o.a1, col2: o.a2 || o.c1 };
+  else delete T.away;
   T.badge = {
     shape: o.shape,
     pattern: o.pattern,
@@ -285,13 +289,22 @@ function onbClub() {
           `<button class="oopt${o[k] === v ? ' on' : ''}" data-o="${k}" data-v="${v ?? ''}" aria-label="${v || 'initials'}">${badgeSVG(mk(v), o.c1, o.c2)}</button>`
       )
       .join('');
-  const kit = `<span class="okit" style="--c1:${o.c1};--c2:${o.c2}"><i></i><b></b><u></u></span>`;
+  const aw = o.a1 ? { col: o.a1, col2: o.a2 } : awayOf({ col: o.c1, col2: o.c2 }),
+    kit = `<span class="okits"><span class="okit" title="Home" style="--c1:${o.c1};--c2:${o.c2}"><i></i><b></b><u></u></span><span class="okit" title="Away" style="--c1:${aw.col};--c2:${aw.col2}"><i></i><b></b><u></u></span></span>`,
+    swA = k =>
+      SWATCHES.map(
+        c =>
+          `<button class="osw${o[k] === c ? ' on' : ''}" data-o="${k}" data-v="${c}" style="background:${c}" aria-label="Away colour ${c}"></button>`
+      ).join('');
   return `${o.edit ? '' : steps(2)}<h2>${o.edit ? 'Edit club' : 'Your club'}</h2>
   <div class="ocols oclub"><div class="ocard opre">${onbBadge(o, 'badge big')}${kit}<div><span class="osb"><i style="background:${o.c1}"></i>${esc((o.short || autoShort(o.name)).toUpperCase())} 0 – 0 ${esc(shortOf(G.teams[1]))}</span><small>On the scoreboard</small></div></div>
   <div class="oform"><div class="ocard"><p class="olab">Name</p><input id="oName" maxlength="26" value="${esc(o.name)}" aria-label="Club name">
   <div class="orow"><input id="oShort" maxlength="3" value="${esc(o.short)}" aria-label="Short name" style="width:80px;text-transform:uppercase"><input id="oGround" maxlength="24" value="${esc(o.ground)}" aria-label="Ground"></div></div>
   <div class="ocard"><p class="olab">Colours</p><div class="oswg">${sw('c1')}</div><small>Second colour</small><div class="oswg">${sw('c2')}</div>
   <p class="onote ${near ? 'warn' : 'ok'}">${near ? `${esc(near.name)} wear a similar colour.` : 'No other club in the league wears this colour.'}</p></div>
+  <div class="ocard"><div class="orow" style="justify-content:space-between;align-items:center"><p class="olab">Away kit</p>${o.a1 ? '<button class="odice" data-o="aauto">Pick for me</button>' : '<small>Picked for you</small>'}</div>
+  <small>Shirt</small><div class="oswg">${swA('a1')}</div><small>Shorts</small><div class="oswg">${swA('a2')}</div>
+  <p class="onote">You wear this away from home when your usual colours are too close to the home side's.</p></div>
   <div class="ocard"><div class="orow" style="justify-content:space-between;align-items:center"><p class="olab">Badge</p><button class="odice" data-o="dice">🎲 Surprise me</button></div>
   <small>Shape</small><div class="oopts">${opt(Object.keys(BADGE_SHAPES), 'shape', v => ({ shape: v, pattern: 'plain' }))}</div>
   <small>Pattern</small><div class="oopts">${opt(BADGE_PATTERNS, 'pattern', v => ({ shape: o.shape, pattern: v }))}</div>
@@ -464,6 +477,12 @@ if (typeof addEventListener === 'function') {
       return;
     } else if (k === 'story') o.story = v;
     else if (k === 'c1' || k === 'c2' || k === 'shape' || k === 'pattern') o[k] = v;
+    else if (k === 'a1' || k === 'a2') {
+      const auto = awayOf({ col: o.c1, col2: o.c2 });
+      o.a1 = o.a1 || auto.col;
+      o.a2 = o.a2 || auto.col2;
+      o[k] = v;
+    } else if (k === 'aauto') o.a1 = o.a2 = null;
     else if (k === 'emblem') o.emblem = v || null;
     else if (k === 'dice') {
       o.c1 = onbPick(SWATCHES);
@@ -472,6 +491,7 @@ if (typeof addEventListener === 'function') {
       o.shape = onbPick(Object.keys(BADGE_SHAPES));
       o.pattern = onbPick(BADGE_PATTERNS);
       o.emblem = onbPick(Object.keys(BADGE_EMBLEMS));
+      o.a1 = o.a2 = null;
     } else if (k === 'cancel') {
       closeOnb();
       return;

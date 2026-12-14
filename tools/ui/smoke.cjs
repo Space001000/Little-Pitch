@@ -114,6 +114,7 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     }
     await p.click('[data-cs="over"]');
     await p.click('[data-o="edit"]');
+    await p.click('#onb [data-o="a1"] >> nth=0');
     await shot('club-edit');
     await p.click('#onb [data-o="cancel"]');
     if (tag === 'phone') await tab('today');

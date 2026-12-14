@@ -74,3 +74,29 @@ function badgeSVG(b, c1, c2, cls = 'badge') {
   return `<svg class="${cls}" viewBox="-1 -1 32 36" shape-rendering="crispEdges" aria-hidden="true"><defs><clipPath id="${id}"><path d="${p}"/></clipPath></defs><path d="${p}" fill="${c1}"/><g clip-path="url(#${id})">${pat}${em}</g><path d="${p}" fill="none" stroke="#13261a" stroke-width="1.2"/></svg>`;
 }
 const badgeH = (T, cls) => badgeSVG(badgeOf(T), T.col, T.col2, cls);
+/* ---------- kits: home and away, and who changes when two kits look alike ---------- */
+const hexRGB = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const colDist = (a, b) => {
+  const [x, y] = [hexRGB(a), hexRGB(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+};
+const lum = c => {
+  const [r, g, b] = hexRGB(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+const KIT_CLASH = 100;
+/* a club without a chosen away kit plays in its second colour, or white or navy when that is too close */
+function awayOf(T) {
+  if (T.away) return T.away;
+  const shirt = colDist(T.col2, T.col) > KIT_CLASH ? T.col2 : lum(T.col) > 0.55 ? '#1d2a44' : '#f4f1de';
+  return { col: shirt, col2: shirt === T.col2 ? T.col : T.col2 };
+}
+/* the home side always wears its home kit; the away side changes if the shirts look alike */
+function wornKits(H, A) {
+  const home = { col: H.col, col2: H.col2 };
+  let away = { col: A.col, col2: A.col2 };
+  if (colDist(home.col, away.col) < KIT_CLASH) away = awayOf(A);
+  if (colDist(home.col, away.col) < KIT_CLASH)
+    away = lum(home.col) > 0.5 ? { col: '#1d1d22', col2: '#1d1d22' } : { col: '#f7f7f2', col2: '#f7f7f2' };
+  return [home, away];
+}

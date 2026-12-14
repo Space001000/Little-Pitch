@@ -2560,3 +2560,14 @@ body.onbOn {
     text-align: left;
   }
 }
+
+.okits {
+  display: flex;
+  gap: 10px;
+  flex: none;
+}
+@media (min-width: 900px) {
+  .oclub .okits {
+    gap: 40px;
+  }
+}

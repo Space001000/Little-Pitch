@@ -42,10 +42,14 @@ function startMatch(fr) {
     for (const k in STYLES) if (!(T.fam[k] >= 0)) T.fam[k] = 40;
   }
   benchInjured(US());
+  const home = h === 0 ? US() : opp,
+    kits = new Map(
+      wornKits(home, home === opp ? US() : opp).map((k, i) => [i ? (home === opp ? US() : opp) : home, k])
+    );
   const mk = (T, ti) => ({
     name: T.name,
-    col: T.col,
-    col2: T.col2,
+    col: kits.get(T).col,
+    col2: kits.get(T).col2,
     tactic: { ...T.tactic },
     fam: T.fam,
     sp: T.sp,

@@ -2577,6 +2577,17 @@ body.onbOn {
     text-align: left;
   }
 }
+
+.okits {
+  display: flex;
+  gap: 10px;
+  flex: none;
+}
+@media (min-width: 900px) {
+  .oclub .okits {
+    gap: 40px;
+  }
+}
       @media (prefers-reduced-motion: reduce) {
         .go:active {
           transform: none;
@@ -4693,6 +4704,32 @@ function badgeSVG(b, c1, c2, cls = 'badge') {
   return `<svg class="${cls}" viewBox="-1 -1 32 36" shape-rendering="crispEdges" aria-hidden="true"><defs><clipPath id="${id}"><path d="${p}"/></clipPath></defs><path d="${p}" fill="${c1}"/><g clip-path="url(#${id})">${pat}${em}</g><path d="${p}" fill="none" stroke="#13261a" stroke-width="1.2"/></svg>`;
 }
 const badgeH = (T, cls) => badgeSVG(badgeOf(T), T.col, T.col2, cls);
+/* ---------- kits: home and away, and who changes when two kits look alike ---------- */
+const hexRGB = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const colDist = (a, b) => {
+  const [x, y] = [hexRGB(a), hexRGB(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+};
+const lum = c => {
+  const [r, g, b] = hexRGB(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+const KIT_CLASH = 100;
+/* a club without a chosen away kit plays in its second colour, or white or navy when that is too close */
+function awayOf(T) {
+  if (T.away) return T.away;
+  const shirt = colDist(T.col2, T.col) > KIT_CLASH ? T.col2 : lum(T.col) > 0.55 ? '#1d2a44' : '#f4f1de';
+  return { col: shirt, col2: shirt === T.col2 ? T.col : T.col2 };
+}
+/* the home side always wears its home kit; the away side changes if the shirts look alike */
+function wornKits(H, A) {
+  const home = { col: H.col, col2: H.col2 };
+  let away = { col: A.col, col2: A.col2 };
+  if (colDist(home.col, away.col) < KIT_CLASH) away = awayOf(A);
+  if (colDist(home.col, away.col) < KIT_CLASH)
+    away = lum(home.col) > 0.5 ? { col: '#1d1d22', col2: '#1d1d22' } : { col: '#f7f7f2', col2: '#f7f7f2' };
+  return [home, away];
+}
 
 /* ===== 20-hub.js ===== */
 /* ---------- hub preview ---------- */
@@ -5404,6 +5441,8 @@ function openOnb(mode = 'new') {
       ground: T.ground || onbPick(GROUNDS),
       c1: T.col,
       c2: T.col2,
+      a1: T.away ? T.away.col : null,
+      a2: T.away ? T.away.col2 : null,
       shape: b.shape,
       pattern: b.pattern,
       emblem: b.emblem || null,
@@ -5442,6 +5481,8 @@ function onbApply(T) {
   T.ground = o.ground.trim();
   T.col = o.c1;
   T.col2 = o.c2;
+  if (o.a1) T.away = { col: o.a1, col2: o.a2 || o.c1 };
+  else delete T.away;
   T.badge = {
     shape: o.shape,
     pattern: o.pattern,
@@ -5601,13 +5642,22 @@ function onbClub() {
           `<button class="oopt${o[k] === v ? ' on' : ''}" data-o="${k}" data-v="${v ?? ''}" aria-label="${v || 'initials'}">${badgeSVG(mk(v), o.c1, o.c2)}</button>`
       )
       .join('');
-  const kit = `<span class="okit" style="--c1:${o.c1};--c2:${o.c2}"><i></i><b></b><u></u></span>`;
+  const aw = o.a1 ? { col: o.a1, col2: o.a2 } : awayOf({ col: o.c1, col2: o.c2 }),
+    kit = `<span class="okits"><span class="okit" title="Home" style="--c1:${o.c1};--c2:${o.c2}"><i></i><b></b><u></u></span><span class="okit" title="Away" style="--c1:${aw.col};--c2:${aw.col2}"><i></i><b></b><u></u></span></span>`,
+    swA = k =>
+      SWATCHES.map(
+        c =>
+          `<button class="osw${o[k] === c ? ' on' : ''}" data-o="${k}" data-v="${c}" style="background:${c}" aria-label="Away colour ${c}"></button>`
+      ).join('');
   return `${o.edit ? '' : steps(2)}<h2>${o.edit ? 'Edit club' : 'Your club'}</h2>
   <div class="ocols oclub"><div class="ocard opre">${onbBadge(o, 'badge big')}${kit}<div><span class="osb"><i style="background:${o.c1}"></i>${esc((o.short || autoShort(o.name)).toUpperCase())} 0 – 0 ${esc(shortOf(G.teams[1]))}</span><small>On the scoreboard</small></div></div>
   <div class="oform"><div class="ocard"><p class="olab">Name</p><input id="oName" maxlength="26" value="${esc(o.name)}" aria-label="Club name">
   <div class="orow"><input id="oShort" maxlength="3" value="${esc(o.short)}" aria-label="Short name" style="width:80px;text-transform:uppercase"><input id="oGround" maxlength="24" value="${esc(o.ground)}" aria-label="Ground"></div></div>
   <div class="ocard"><p class="olab">Colours</p><div class="oswg">${sw('c1')}</div><small>Second colour</small><div class="oswg">${sw('c2')}</div>
   <p class="onote ${near ? 'warn' : 'ok'}">${near ? `${esc(near.name)} wear a similar colour.` : 'No other club in the league wears this colour.'}</p></div>
+  <div class="ocard"><div class="orow" style="justify-content:space-between;align-items:center"><p class="olab">Away kit</p>${o.a1 ? '<button class="odice" data-o="aauto">Pick for me</button>' : '<small>Picked for you</small>'}</div>
+  <small>Shirt</small><div class="oswg">${swA('a1')}</div><small>Shorts</small><div class="oswg">${swA('a2')}</div>
+  <p class="onote">You wear this away from home when your usual colours are too close to the home side's.</p></div>
   <div class="ocard"><div class="orow" style="justify-content:space-between;align-items:center"><p class="olab">Badge</p><button class="odice" data-o="dice">🎲 Surprise me</button></div>
   <small>Shape</small><div class="oopts">${opt(Object.keys(BADGE_SHAPES), 'shape', v => ({ shape: v, pattern: 'plain' }))}</div>
   <small>Pattern</small><div class="oopts">${opt(BADGE_PATTERNS, 'pattern', v => ({ shape: o.shape, pattern: v }))}</div>
@@ -5780,6 +5830,12 @@ if (typeof addEventListener === 'function') {
       return;
     } else if (k === 'story') o.story = v;
     else if (k === 'c1' || k === 'c2' || k === 'shape' || k === 'pattern') o[k] = v;
+    else if (k === 'a1' || k === 'a2') {
+      const auto = awayOf({ col: o.c1, col2: o.c2 });
+      o.a1 = o.a1 || auto.col;
+      o.a2 = o.a2 || auto.col2;
+      o[k] = v;
+    } else if (k === 'aauto') o.a1 = o.a2 = null;
     else if (k === 'emblem') o.emblem = v || null;
     else if (k === 'dice') {
       o.c1 = onbPick(SWATCHES);
@@ -5788,6 +5844,7 @@ if (typeof addEventListener === 'function') {
       o.shape = onbPick(Object.keys(BADGE_SHAPES));
       o.pattern = onbPick(BADGE_PATTERNS);
       o.emblem = onbPick(Object.keys(BADGE_EMBLEMS));
+      o.a1 = o.a2 = null;
     } else if (k === 'cancel') {
       closeOnb();
       return;
@@ -5895,10 +5952,14 @@ function startMatch(fr) {
     for (const k in STYLES) if (!(T.fam[k] >= 0)) T.fam[k] = 40;
   }
   benchInjured(US());
+  const home = h === 0 ? US() : opp,
+    kits = new Map(
+      wornKits(home, home === opp ? US() : opp).map((k, i) => [i ? (home === opp ? US() : opp) : home, k])
+    );
   const mk = (T, ti) => ({
     name: T.name,
-    col: T.col,
-    col2: T.col2,
+    col: kits.get(T).col,
+    col2: kits.get(T).col2,
     tactic: { ...T.tactic },
     fam: T.fam,
     sp: T.sp,
@@ -12094,12 +12155,21 @@ function genMarket() {
       const p = pool.splice(ri(0, pool.length - 1), 1)[0];
       list.push({ id: p.id, club: i, ask: Math.round(value(p) * (1.15 + 0.25 * hashN(p.id + 'ask'))) });
     }
+    /* now and then a club will let a regular starter go, at a proper price */
+    if (R() < 0.35) {
+      const st = X.squad.slice(1, 11).filter(p => !list.some(e => e.id === p.id));
+      if (st.length) {
+        const p = st[ri(0, st.length - 1)];
+        list.push({ id: p.id, club: i, ask: Math.round(value(p) * (1.4 + 0.3 * hashN(p.id + 'ask'))) });
+      }
+    }
   });
   const fa = [];
   for (let k = 0; k < 7; k++) {
-    const p = mkPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW']), r + ri(-14, -2), used);
+    /* nobody snapped them up: mostly older, and a good few levels below your squad */
+    const p = mkPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW']), r - FA_GAP + ri(-4, 3), used);
     persona(p);
-    p.age = ri(22, 33);
+    p.age = ri(27, 34);
     fa.push(p);
   }
   for (let k = 0; k < 2; k++) {
@@ -12114,7 +12184,8 @@ function genMarket() {
   for (const p of fa) {
     p.wage = fairWage(p);
     p.con = 2;
-    list.push({ id: p.id, club: -1, p, ask: 0 });
+    /* no fee, but a signing-on bonus of about a month's wages */
+    list.push({ id: p.id, club: -1, p, ask: Math.round(buyWage(p, { club: -1 }) * 4) });
   }
   G.mkt = { key: winKey(), list };
   /* the scout points out one player for the thinnest line in your squad */
@@ -12281,7 +12352,7 @@ function buy(e, fee) {
   (G.kn = G.kn || {})[p.id] = 1;
   T.squad.push(p);
   C.budget -= fee;
-  if (fee) book(`Signed ${nm(p)}`, -fee);
+  if (fee) book(e.club < 0 ? `Signing-on bonus for ${nm(p)}` : `Signed ${nm(p)}`, -fee);
   G.mkt.list = G.mkt.list.filter(x => x !== e);
   G.watch = (G.watch || []).filter(id => id !== p.id);
   autoPick(T);
@@ -12319,6 +12390,8 @@ function sell(o) {
 
 /* ----- the Transfers tab ----- */
 /* free agents train in a plain grey kit */
+/* how far below your squad's level free agents are made */
+const FA_GAP = 15;
 const FREE_KIT = { col: '#9aa3a8', col2: '#5b6266', name: '' };
 let mktSel = null,
   mktF = 'all',
@@ -12334,7 +12407,7 @@ const MKT_SORTS = [
 /* fee and wages both fit what the board allows right now */
 const affordable = (e, p) => {
   const C = G.club,
-    fee = e.club < 0 ? 0 : e.ask;
+    fee = e.ask;
   return fee <= C.budget && fee <= C.cash && wages(US()) + buyWage(p, e) <= C.wageCap;
 };
 function renderTransfers() {
@@ -12348,7 +12421,7 @@ function renderTransfers() {
   const all = (G.mkt ? G.mkt.list : []).map(e => ({ e, p: mktPlayer(e) })).filter(x => x.p),
     key = {
       ovr: x => -ovrRange(x.p, seen(x.p, x.e))[1],
-      fee: x => (x.e.club < 0 ? 0 : x.e.ask),
+      fee: x => x.e.ask,
       age: x => x.p.age,
       known: x => -seen(x.p, x.e)
     }[mktS],
@@ -12396,7 +12469,7 @@ function renderTransfers() {
              w = (G.watch || []).includes(p.id),
              club = e.club < 0 ? null : G.teams[e.club],
              ok = affordable(e, p);
-           return `<div class="mrow${mktSel === p.id ? ' sel' : ''}"><button class="mmain" data-mk="${p.id}"><img src="${sprURL(club || FREE_KIT, p)}" alt=""><span class="mnm"><b>${pName(p)}${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</b><small>${p.np} · age ${p.age}</small></span><span class="mcl">${club ? esc(club.name) : '<i>Free agent</i>'}</span><span class="mov"><b>${rangeTxt(ovrRange(p, kn))}</b><small class="fit" title="Scouted ${Math.round(kn * 100)}%"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></small></span><span class="mfee${ok ? '' : ' neg'}">${club ? money(e.ask) : 'free'}</span></button>${w ? '<span class="mwat">🔭</span>' : `<button class="opt" data-wat="${p.id}">Scout</button>`}${mktSel === p.id ? `<div class="mdet">${detailHTML(e, p)}</div>` : ''}</div>`;
+           return `<div class="mrow${mktSel === p.id ? ' sel' : ''}"><button class="mmain" data-mk="${p.id}"><img src="${sprURL(club || FREE_KIT, p)}" alt=""><span class="mnm"><b>${pName(p)}${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</b><small>${p.np} · age ${p.age}</small></span><span class="mcl">${club ? esc(club.name) : '<i>Free agent</i>'}</span><span class="mov"><b>${rangeTxt(ovrRange(p, kn))}</b><small class="fit" title="Scouted ${Math.round(kn * 100)}%"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></small></span><span class="mfee${ok ? '' : ' neg'}">${club ? money(e.ask) : `${money(e.ask)}<small> to sign</small>`}</span></button>${w ? '<span class="mwat">🔭</span>' : `<button class="opt" data-wat="${p.id}">Scout</button>`}${mktSel === p.id ? `<div class="mdet">${detailHTML(e, p)}</div>` : ''}</div>`;
          })
          .join('')
      : '<p class="note">Nobody on the market fits these filters.</p>'
@@ -12406,12 +12479,12 @@ function renderTransfers() {
  <div class="seg" style="flex-wrap:wrap">${T.squad.map(p => `<button class="opt${p.list ? ' on' : ''}" data-lst="${p.id}" aria-pressed="${!!p.list}">${pName(p)} · ${best(p)}</button>`).join('')}</div>`;
 }
 function detailHTML(e, p) {
-  const fee = e.club < 0 ? 0 : e.ask,
+  const fee = e.ask,
     wage = buyWage(p, e),
     why = canBuy(e, p, fee, wage);
   return `<div class="mkd">${scoutHTML(p, e)}<div class="rowl"><span>Wants ${money(wage)}/wk on a 3-season deal</span><span>${p.np} · ${NP_NAME[p.np]} · ${NATIONS.find(n => n.c === p.nat)?.n || ''}</span></div>
  ${why ? `<p class="note" style="color:#e2574c">${esc(why)}</p>` : ''}
- <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${fee ? `Pay ${money(fee)}` : 'Sign him (free)'}</button>${fee ? `<button class="opt" data-low="${p.id}" ${why ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
+ <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${e.club < 0 ? `Sign him · ${money(fee)} bonus` : `Pay ${money(fee)}`}</button>${e.club >= 0 ? `<button class="opt" data-low="${p.id}" ${why ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
 }
 function transfersClick(e) {
   if (standoutClick(e)) return true;
@@ -12439,7 +12512,7 @@ function transfersClick(e) {
     const en = G.mkt.list.find(x => x.id === (d.buy || d.low)),
       p = en && mktPlayer(en);
     if (p) {
-      if (d.buy) buy(en, en.club < 0 ? 0 : en.ask);
+      if (d.buy) buy(en, en.ask);
       else {
         /* a lower bid: the club takes it about half the time, more if they don't need him */
         const yes = hashN(p.id + 'low' + G.season) < 0.5;

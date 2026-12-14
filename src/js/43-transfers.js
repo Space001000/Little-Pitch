@@ -42,12 +42,21 @@ function genMarket() {
       const p = pool.splice(ri(0, pool.length - 1), 1)[0];
       list.push({ id: p.id, club: i, ask: Math.round(value(p) * (1.15 + 0.25 * hashN(p.id + 'ask'))) });
     }
+    /* now and then a club will let a regular starter go, at a proper price */
+    if (R() < 0.35) {
+      const st = X.squad.slice(1, 11).filter(p => !list.some(e => e.id === p.id));
+      if (st.length) {
+        const p = st[ri(0, st.length - 1)];
+        list.push({ id: p.id, club: i, ask: Math.round(value(p) * (1.4 + 0.3 * hashN(p.id + 'ask'))) });
+      }
+    }
   });
   const fa = [];
   for (let k = 0; k < 7; k++) {
-    const p = mkPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW']), r + ri(-14, -2), used);
+    /* nobody snapped them up: mostly older, and a good few levels below your squad */
+    const p = mkPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW']), r - FA_GAP + ri(-4, 3), used);
     persona(p);
-    p.age = ri(22, 33);
+    p.age = ri(27, 34);
     fa.push(p);
   }
   for (let k = 0; k < 2; k++) {
@@ -62,7 +71,8 @@ function genMarket() {
   for (const p of fa) {
     p.wage = fairWage(p);
     p.con = 2;
-    list.push({ id: p.id, club: -1, p, ask: 0 });
+    /* no fee, but a signing-on bonus of about a month's wages */
+    list.push({ id: p.id, club: -1, p, ask: Math.round(buyWage(p, { club: -1 }) * 4) });
   }
   G.mkt = { key: winKey(), list };
   /* the scout points out one player for the thinnest line in your squad */
@@ -229,7 +239,7 @@ function buy(e, fee) {
   (G.kn = G.kn || {})[p.id] = 1;
   T.squad.push(p);
   C.budget -= fee;
-  if (fee) book(`Signed ${nm(p)}`, -fee);
+  if (fee) book(e.club < 0 ? `Signing-on bonus for ${nm(p)}` : `Signed ${nm(p)}`, -fee);
   G.mkt.list = G.mkt.list.filter(x => x !== e);
   G.watch = (G.watch || []).filter(id => id !== p.id);
   autoPick(T);
@@ -267,6 +277,8 @@ function sell(o) {
 
 /* ----- the Transfers tab ----- */
 /* free agents train in a plain grey kit */
+/* how far below your squad's level free agents are made */
+const FA_GAP = 15;
 const FREE_KIT = { col: '#9aa3a8', col2: '#5b6266', name: '' };
 let mktSel = null,
   mktF = 'all',
@@ -282,7 +294,7 @@ const MKT_SORTS = [
 /* fee and wages both fit what the board allows right now */
 const affordable = (e, p) => {
   const C = G.club,
-    fee = e.club < 0 ? 0 : e.ask;
+    fee = e.ask;
   return fee <= C.budget && fee <= C.cash && wages(US()) + buyWage(p, e) <= C.wageCap;
 };
 function renderTransfers() {
@@ -296,7 +308,7 @@ function renderTransfers() {
   const all = (G.mkt ? G.mkt.list : []).map(e => ({ e, p: mktPlayer(e) })).filter(x => x.p),
     key = {
       ovr: x => -ovrRange(x.p, seen(x.p, x.e))[1],
-      fee: x => (x.e.club < 0 ? 0 : x.e.ask),
+      fee: x => x.e.ask,
       age: x => x.p.age,
       known: x => -seen(x.p, x.e)
     }[mktS],
@@ -344,7 +356,7 @@ function renderTransfers() {
              w = (G.watch || []).includes(p.id),
              club = e.club < 0 ? null : G.teams[e.club],
              ok = affordable(e, p);
-           return `<div class="mrow${mktSel === p.id ? ' sel' : ''}"><button class="mmain" data-mk="${p.id}"><img src="${sprURL(club || FREE_KIT, p)}" alt=""><span class="mnm"><b>${pName(p)}${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</b><small>${p.np} · age ${p.age}</small></span><span class="mcl">${club ? esc(club.name) : '<i>Free agent</i>'}</span><span class="mov"><b>${rangeTxt(ovrRange(p, kn))}</b><small class="fit" title="Scouted ${Math.round(kn * 100)}%"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></small></span><span class="mfee${ok ? '' : ' neg'}">${club ? money(e.ask) : 'free'}</span></button>${w ? '<span class="mwat">🔭</span>' : `<button class="opt" data-wat="${p.id}">Scout</button>`}${mktSel === p.id ? `<div class="mdet">${detailHTML(e, p)}</div>` : ''}</div>`;
+           return `<div class="mrow${mktSel === p.id ? ' sel' : ''}"><button class="mmain" data-mk="${p.id}"><img src="${sprURL(club || FREE_KIT, p)}" alt=""><span class="mnm"><b>${pName(p)}${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</b><small>${p.np} · age ${p.age}</small></span><span class="mcl">${club ? esc(club.name) : '<i>Free agent</i>'}</span><span class="mov"><b>${rangeTxt(ovrRange(p, kn))}</b><small class="fit" title="Scouted ${Math.round(kn * 100)}%"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></small></span><span class="mfee${ok ? '' : ' neg'}">${club ? money(e.ask) : `${money(e.ask)}<small> to sign</small>`}</span></button>${w ? '<span class="mwat">🔭</span>' : `<button class="opt" data-wat="${p.id}">Scout</button>`}${mktSel === p.id ? `<div class="mdet">${detailHTML(e, p)}</div>` : ''}</div>`;
          })
          .join('')
      : '<p class="note">Nobody on the market fits these filters.</p>'
@@ -354,12 +366,12 @@ function renderTransfers() {
  <div class="seg" style="flex-wrap:wrap">${T.squad.map(p => `<button class="opt${p.list ? ' on' : ''}" data-lst="${p.id}" aria-pressed="${!!p.list}">${pName(p)} · ${best(p)}</button>`).join('')}</div>`;
 }
 function detailHTML(e, p) {
-  const fee = e.club < 0 ? 0 : e.ask,
+  const fee = e.ask,
     wage = buyWage(p, e),
     why = canBuy(e, p, fee, wage);
   return `<div class="mkd">${scoutHTML(p, e)}<div class="rowl"><span>Wants ${money(wage)}/wk on a 3-season deal</span><span>${p.np} · ${NP_NAME[p.np]} · ${NATIONS.find(n => n.c === p.nat)?.n || ''}</span></div>
  ${why ? `<p class="note" style="color:#e2574c">${esc(why)}</p>` : ''}
- <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${fee ? `Pay ${money(fee)}` : 'Sign him (free)'}</button>${fee ? `<button class="opt" data-low="${p.id}" ${why ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
+ <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${e.club < 0 ? `Sign him · ${money(fee)} bonus` : `Pay ${money(fee)}`}</button>${e.club >= 0 ? `<button class="opt" data-low="${p.id}" ${why ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
 }
 function transfersClick(e) {
   if (standoutClick(e)) return true;
@@ -387,7 +399,7 @@ function transfersClick(e) {
     const en = G.mkt.list.find(x => x.id === (d.buy || d.low)),
       p = en && mktPlayer(en);
     if (p) {
-      if (d.buy) buy(en, en.club < 0 ? 0 : en.ask);
+      if (d.buy) buy(en, en.ask);
       else {
         /* a lower bid: the club takes it about half the time, more if they don't need him */
         const yes = hashN(p.id + 'low' + G.season) < 0.5;
