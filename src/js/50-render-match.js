@@ -32,7 +32,7 @@ function draw() {
   const b = M.ball,
     bX = ix(b),
     bY = iy(b),
-    bH = b.ph == null ? b.h : b.ph + (b.h - b.ph) * A,
+    bH = heldH() ?? (b.ph == null ? b.h : b.ph + (b.h - b.ph) * A),
     tex = makePitch(ppm, true);
   const now = performance.now(),
     dt = Math.min(0.1, (now - (M.camT || now)) / 1000);
@@ -65,8 +65,33 @@ function draw() {
     bh = Math.round(bH * CAM_UP * ppm * bs);
   c.fillStyle = 'rgba(10,30,15,.4)';
   c.fillRect(bx - 1, byg, 3, 1);
+  /* how the ball moves on screen: a squash as it lands, a streak behind a rocket */
+  const bv = M._bp && dt > 0 ? hyp(bX - M._bp[0], bY - M._bp[1]) / dt : 0,
+    bsx = M._bp ? bX - M._bp[0] : 0,
+    bsy = M._bp ? bY - M._bp[1] : 0;
+  if (M._bp && M._bp[2] > 0.35 && bH < 0.15) M._sq = 2;
+  M._bp = [bX, bY, bH];
   const drawBall = () => {
     const y = byg - bh - 2;
+    if (bv > 16 && bv < 80 && !(M.pause > 0 && !M.replay)) {
+      const n = hyp(bsx, bsy) || 1;
+      for (let i = 1; i <= 3; i++) {
+        const [qx, qy] = PJ(bX - (bsx / n) * i * 0.7, bY - (bsy / n) * i * 0.7);
+        c.fillStyle = `rgba(255,255,255,${0.5 - i * 0.13})`;
+        c.fillRect(Math.round(qx), Math.round(qy) - bh - 1, 2, 1);
+      }
+    }
+    if (M._sq > 0) {
+      M._sq--;
+      c.fillStyle = OUT;
+      c.fillRect(bx - 2, y, 5, 1);
+      c.fillRect(bx - 2, y + 3, 5, 1);
+      c.fillRect(bx - 3, y + 1, 1, 2);
+      c.fillRect(bx + 3, y + 1, 1, 2);
+      c.fillStyle = '#fff';
+      c.fillRect(bx - 2, y + 1, 5, 2);
+      return;
+    }
     c.fillStyle = OUT;
     c.fillRect(bx - 1, y - 1, 3, 1);
     c.fillRect(bx - 1, y + 3, 3, 1);
@@ -80,8 +105,8 @@ function draw() {
   };
   const items = [...M.ms, ...(M.ref && !M.replay ? [M.ref] : [])].sort((a, q) => iy(a) - iy(q));
   let drawn = false;
-  drawGoalBack(c, cam, 0);
-  drawGoalBack(c, cam, 1);
+  drawGoalBack(c, cam, 0, bX, bY, bH);
+  drawGoalBack(c, cam, 1, bX, bY, bH);
   /* where a man stands on screen, and how big he is there */
   const at = m => {
     const [x, y, s] = PJ(ix(m), iy(m));
@@ -113,11 +138,28 @@ function draw() {
       mode = (m.diveDir || 1) * -m.face * 1.45 * Math.min(1, pr * 3);
       hop = Math.round(Math.sin(pr * Math.PI) * 6);
     }
-    const an = M.replay ? m.rAn : (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0] : null))(animLook(m));
-    if (an && !(m.stun > 0 && !(m.stag > 0) && !m.gk)) {
+    const an = M.replay ? m.rAn : (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0, l.fx || 0] : null))(animLook(m));
+    if (an && !(m.gk && m.dive > 0)) {
       mode = an[0];
       hop = an[1];
       if (an[2]) flip = -1;
+    }
+    /* a skid (1) or a slide's grass spray (2), thrown up ahead of / behind his feet */
+    if (an && an[3]) {
+      const fw = m.face * flip,
+        ph = Math.floor((M.replay ? M.replay.i : M.t * 30) / 3) % 3;
+      if (an[3] === 2) {
+        c.fillStyle = 'rgba(120,190,90,.9)';
+        c.fillRect(fw * (8 + ph), -3 - ph, 1, 1);
+        c.fillRect(fw * (10 + ph * 2), -5 + ph, 1, 1);
+        c.fillStyle = 'rgba(150,120,80,.8)';
+        c.fillRect(fw * (6 + ph), -1, 2, 1);
+        c.fillRect(fw * (12 - ph), -2 - (ph & 1), 1, 1);
+      } else {
+        c.fillStyle = 'rgba(214,196,150,.8)';
+        c.fillRect(-fw * (4 + ph), -1, 2, 1);
+        c.fillRect(-fw * (6 + ph), -2 - (ph & 1), 1, 1);
+      }
     }
     const lk = M.replay ? null : celeLook(m);
     if (lk || (M.replay && m.rCel)) {

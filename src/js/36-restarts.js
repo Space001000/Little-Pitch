@@ -221,6 +221,7 @@ function rsTick() {
   b.off = null;
 }
 function throwBall(m) {
+  anim(m, 'ti', 0.3);
   const b = M.ball,
     ti = m.ti,
     dr = dir(ti);

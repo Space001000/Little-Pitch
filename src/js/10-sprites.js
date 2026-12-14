@@ -63,7 +63,7 @@ function sprite(p, kit, fr) {
   const tx = [4, 3, 3][p.build],
     tw = [5, 6, 7][p.build],
     run = /^r\d$/.test(fr) ? +fr[1] : -1,
-    cheer = fr[0] === 'c' || fr === 'd';
+    cheer = fr[0] === 'c' || fr === 'd' || fr === 'ti0';
   /* head (nodding forward on a header) */
   ox = fr === 'hd' ? 1 : 0;
   rect(3, y0, 6, 5, SK);
@@ -127,7 +127,7 @@ function sprite(p, kit, fr) {
     set(tx - 1, y0 + 3, HAND);
     rect(tx + tw, y0 + 7, 1, 2, SH);
     set(tx + tw, y0 + 9, HAND);
-  } else if (fr === 'tw1') {
+  } else if (fr === 'tw1' || fr === 'ti1') {
     /* ...and released: the arm comes over the top */
     rect(tx - 1, y0 + 7, 1, 2, SHd);
     set(tx - 1, y0 + 9, HAND);
@@ -140,7 +140,7 @@ function sprite(p, kit, fr) {
     set(tx - 1, y0 + 9, HAND);
     rect(tx + tw, y0 + 7, 1, 4, SH);
     set(tx + tw + 1, y0 + 11, HAND);
-  } else if (fr === 'kf' || fr === 'kv' || fr === 'hd' || fr === 'gu') {
+  } else if (fr === 'kf' || fr === 'kv' || fr === 'hd' || fr === 'gu' || fr === 'sl' || fr === 'tk') {
     /* balance: arms flung out */
     rect(tx - 2, y0 + 6, 2, 1, SHd);
     set(tx - 3, y0 + 5, HAND);
@@ -266,7 +266,21 @@ function sprite(p, kit, fr) {
     for (let i = 1; i <= n; i++) rect(x + 1 + i, ly - i * up, 2, 1, SOCK);
     rect(x + 2 + n, ly - n * up - up, 2, 1, BO);
   };
-  if (fr === 'kp' || fr === 'sn') {
+  if (fr === 'sl') {
+    /* slide: the tackling leg straight out along the grass, the other folded */
+    leg(bl - 1, 2, 0);
+    rect(fl + 1, ly, 2, 1, SK);
+    rect(fl + 3, ly, L, 1, SOCK);
+    rect(fl + 3 + L, ly - 1, 2, 2, BO);
+  } else if (fr === 'tk') {
+    /* standing tackle: a long leg stuck in at the ball */
+    leg(bl - 1, 0, 1);
+    leg(fl + 4, 1, 1);
+  } else if (fr === 'ti0' || fr === 'ti1') {
+    /* throw-in: feet planted, one in front */
+    leg(bl - 1, 0, 1);
+    leg(fl + 1, 0, 1);
+  } else if (fr === 'kp' || fr === 'sn') {
     /* a pass: a short, low swing of the front foot */
     leg(bl, 0, 1);
     leg(fl + (fr === 'sn' ? 3 : 2), 1, 1);

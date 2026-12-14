@@ -77,9 +77,9 @@ function rec() {
       (l => (l ? [l.mode, l.hop] : null))(celeLook(m)),
       sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3 ? 1 : 0,
       m.spark && M.t - m.spark.t0 < 0.7 ? M.t - m.spark.t0 : -1,
-      (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0] : 0))(animLook(m))
+      (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0, l.fx || 0] : 0))(animLook(m))
     ]),
-    b: [b.x, b.y, b.h, b.rot || 0, M.ms.indexOf(b.owner)],
+    b: [b.x, b.y, heldH() ?? b.h, b.rot || 0, M.ms.indexOf(b.owner)],
     /* who the camera follows: the scorer, once his celebration is under way */
     c: M.cele && M.pause < 4.1 ? M.ms.indexOf(M.cele.m) : -1
   });

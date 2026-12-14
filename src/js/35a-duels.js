@@ -12,6 +12,8 @@ function duelAngle(m, own) {
 function knock(m, t, down) {
   m.stun = Math.max(m.stun, t);
   m.stag = down ? 0 : t;
+  /* the look of it only: a tumble (rolling over on the hard ones) or a stumble */
+  if (!m.gk) anim(m, down ? 'fl' : 'sg', t, { roll: down && t > 0.8 });
   m.vx *= down ? 0.3 : 0.5;
   m.vy *= down ? 0.3 : 0.5;
   if (down) matchInjury(m);

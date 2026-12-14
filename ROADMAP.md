@@ -130,6 +130,6 @@ We take the broadcast feel only; art, HUD and screens stay our own.
 - A Counter play style (sits deep, breaks fast).
 - ✅ Goal of the season: every goal in your matches is scored (distance, kind, magic, free kick, late); the top 5 keep a replay, shown at season end and on Club → Overview; each player's best goal is on his card. Last season's winner is kept.
 - ✅ Animations round A+B: kicks by type (pass, shot follow-through, chip, volley), headers and diving headers, jumps for high balls, chest and sole control, skill-move frames; keepers set, full dive, getting up, punch, throw, roll, drop-kick, sitting after conceding.
-- Animations round C+D (next): standing and slide tackles with grass spray, proper falls and rolls, throw-in and corner poses; sprint lean, idle bob, turn skid, ball squash, shot streak, net bulge.
+- ✅ Animations round C+D: standing tackles, shoulder leans, slide tackles with grass spray, tumbles (a roll on hard falls) and getting up, stumbles, throw-ins with the ball overhead, a raised arm before corners and free kicks; sprint lean, idle sway, turn skids, ball squash on landing, a streak behind hard shots, the net bulging.
 - ✅ Celebrations by personality (14 kinds incl. superhero pose, robot, hand to ear, bow, belly-slide dive, fist pump), pile-ons on big goals, replays show them.
 - ✅ Morale within a match: scoring lifts a side, conceding knocks it, fading over ~12 minutes; low-confidence players feel it most, a leader steadies them.

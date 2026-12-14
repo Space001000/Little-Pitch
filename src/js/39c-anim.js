@@ -32,6 +32,10 @@ listeners.push((type, d) => {
     else if (d.kind === 'chip') anim(m, 'cp', 0.38);
     else if (m.rcvH != null && m.rcvH > 0.6 && M.t - (m.rcvT || -9) < 0.3) anim(m, 'vo', 0.4);
     else anim(m, 'sh', 0.42);
+  } else if (type === 'tackle') {
+    if (d.kind === 'slide' && (d.result === 'win' || d.result === 'miss')) anim(m, 'sl', 0.75);
+    else if (d.kind === 'stand') anim(m, 'tk', 0.3);
+    else if (d.kind === 'shoulder') anim(m, 'sb', 0.3);
   } else if (type === 'skill') {
     if (d.mv === 'spin') anim(m, 'spin', 0.36);
   } else if (type === 'aerial') {
@@ -42,10 +46,15 @@ listeners.push((type, d) => {
 });
 /* the pose now: a frame, plus a tilt (mode), a lift (hop) and sometimes a turn (flip) */
 function animLook(m) {
-  const a = m.an;
-  if (!a || !M || M.replay) return null;
-  const t = M.t - a.t;
-  if (t < 0 || t > a.dur) return null;
+  if (!M || M.replay) return null;
+  const a = m.an || { k: '', t: -99, dur: 0 };
+  let t = M.t - a.t;
+  const f0 = m.face || 1,
+    down = m.stun > 0 && !(m.stag > 0) && !m.gk;
+  if (t < 0 || t > a.dur || (down && !DOWNK[a.k])) {
+    if (down) return null;
+    return idleLook(m, f0);
+  }
   const q = t / a.dur,
     arc = h => Math.round(Math.sin(Math.PI * q) * h),
     f = m.face || 1;
@@ -78,8 +87,49 @@ function animLook(m) {
       return { fr: t < 0.1 ? 'k' : 'kf', mode: -f * 0.15, hop: t < 0.1 ? 0 : arc(3) };
     case 'pu':
       return { fr: 'pu', mode: 0, hop: arc(4) };
+    case 'sl':
+      /* slide tackle: down on the hip, leg out, a spray of grass */
+      return { fr: 'sl', mode: -f * 1.25, hop: 0, fx: t < 0.45 ? 2 : 0 };
+    case 'tk':
+      return { fr: 'tk', mode: f * 0.15, hop: 0 };
+    case 'sb':
+      return { fr: 'i', mode: f * 0.28, hop: 0 };
+    case 'fl': {
+      /* a real fall: thrown forward, a roll on the hard ones, then flat out; up on a knee at the end */
+      if (m.stun > 0 && m.stun < 0.25) return { fr: 'gu', mode: 0, hop: 0 };
+      if (t < 0.22)
+        return { fr: 'xa', mode: f * (t / 0.22) * 1.57, hop: Math.round(Math.sin((t / 0.22) * Math.PI) * 3) };
+      if (a.roll && t < 0.5) return { fr: 'i', mode: f * (1.57 + ((t - 0.22) / 0.28) * 6.283), hop: 1 };
+      return { mode: 'fall', hop: 0 };
+    }
+    case 'sg':
+      return { mode: f * Math.sin(t * 22) * 0.18, hop: 0 };
+    case 'ti':
+      return { fr: 'ti1', mode: f * 0.12, hop: 0 };
     case 'spin':
       return { fr: 'xa', mode: 0, hop: 0, flip: Math.floor(t * 8) % 2 === 1 };
   }
   return null;
 }
+const DOWNK = { fl: 1, sl: 1 };
+/* when nothing else is going on: lean into a sprint, skid on a sharp turn, sway a little standing still */
+function idleLook(m, f) {
+  const sp = hyp(m.vx, m.vy);
+  if (m._fc != null && m._fc !== f && sp > 5) m._skid = M.t;
+  m._fc = f;
+  if (m._skid != null && M.t - m._skid < 0.22) return { mode: -f * 0.2, hop: 0, fx: 1 };
+  /* taking a throw: ball held up over the head */
+  const rs = M.rs;
+  if (rs && rs.taker === m && rs.carry) {
+    if (rs.type === 'throw') return { fr: 'ti0', mode: 0, hop: 0 };
+    if (rs.type === 'corner' || rs.type === 'free') return { fr: 'p', mode: 0, hop: 0 };
+  }
+  if (sp > 5.6) return { mode: f * 0.14, hop: 0 };
+  if (sp < 0.3 && !m.gk) {
+    const q = (M.t * 0.6 + (m.ph || 0) * 0.37) % 1;
+    if (q < 0.25) return { mode: Math.sin(q * 4 * Math.PI) * 0.07 * f, hop: 0 };
+  }
+  return null;
+}
+/* a throw-in taker holds the ball up over his head (drawing only) */
+const heldH = () => (M && !M.replay && M.rs && M.rs.type === 'throw' && M.rs.carry ? 2.1 : null);

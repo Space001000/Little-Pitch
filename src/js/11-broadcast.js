@@ -222,9 +222,25 @@ const bar = (c, a, b, w = 1) => {
   for (let j = 0; j <= n; j++)
     c.fillRect(Math.round(a[0] + ((b[0] - a[0]) * j) / n), Math.round(a[1] + ((b[1] - a[1]) * j) / n), w, w);
 };
-function drawGoalBack(c, cam, side) {
+function drawGoalBack(c, cam, side, bx, by, bh) {
   const g = goalPts(cam, side);
   netFill(c, [g.t1, g.u1, g.b1, g.b2, g.u2, g.t2]);
+  /* the net bulges where the ball hits it */
+  const gx = side ? PW : 0,
+    d = side ? 1 : -1;
+  if (bx != null && (bx - gx) * d > 1.3 && Math.abs(by - PH / 2) < 3.66) {
+    const up = (p, h) => [p[0], p[1] - h * CAM_UP * cam.ppm * p[2]],
+      h = clamp(bh, 0.3, 1.4),
+      q = (x, y, z) => up(cam.P(x, y), z);
+    netFill(c, [
+      q(gx + d * 2, by - 1.6, 0),
+      q(gx + d * 2, by - 1.6, h + 0.6),
+      q(gx + d * 2.9, by - 0.6, h + 0.3),
+      q(gx + d * 2.9, by + 0.6, h + 0.3),
+      q(gx + d * 2, by + 1.6, h + 0.6),
+      q(gx + d * 2, by + 1.6, 0)
+    ]);
+  }
   c.fillStyle = 'rgba(255,255,255,.75)';
   bar(c, g.u1, g.b1);
   bar(c, g.u2, g.b2);

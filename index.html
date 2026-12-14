@@ -2566,7 +2566,7 @@ function sprite(p, kit, fr) {
   const tx = [4, 3, 3][p.build],
     tw = [5, 6, 7][p.build],
     run = /^r\d$/.test(fr) ? +fr[1] : -1,
-    cheer = fr[0] === 'c' || fr === 'd';
+    cheer = fr[0] === 'c' || fr === 'd' || fr === 'ti0';
   /* head (nodding forward on a header) */
   ox = fr === 'hd' ? 1 : 0;
   rect(3, y0, 6, 5, SK);
@@ -2630,7 +2630,7 @@ function sprite(p, kit, fr) {
     set(tx - 1, y0 + 3, HAND);
     rect(tx + tw, y0 + 7, 1, 2, SH);
     set(tx + tw, y0 + 9, HAND);
-  } else if (fr === 'tw1') {
+  } else if (fr === 'tw1' || fr === 'ti1') {
     /* ...and released: the arm comes over the top */
     rect(tx - 1, y0 + 7, 1, 2, SHd);
     set(tx - 1, y0 + 9, HAND);
@@ -2643,7 +2643,7 @@ function sprite(p, kit, fr) {
     set(tx - 1, y0 + 9, HAND);
     rect(tx + tw, y0 + 7, 1, 4, SH);
     set(tx + tw + 1, y0 + 11, HAND);
-  } else if (fr === 'kf' || fr === 'kv' || fr === 'hd' || fr === 'gu') {
+  } else if (fr === 'kf' || fr === 'kv' || fr === 'hd' || fr === 'gu' || fr === 'sl' || fr === 'tk') {
     /* balance: arms flung out */
     rect(tx - 2, y0 + 6, 2, 1, SHd);
     set(tx - 3, y0 + 5, HAND);
@@ -2769,7 +2769,21 @@ function sprite(p, kit, fr) {
     for (let i = 1; i <= n; i++) rect(x + 1 + i, ly - i * up, 2, 1, SOCK);
     rect(x + 2 + n, ly - n * up - up, 2, 1, BO);
   };
-  if (fr === 'kp' || fr === 'sn') {
+  if (fr === 'sl') {
+    /* slide: the tackling leg straight out along the grass, the other folded */
+    leg(bl - 1, 2, 0);
+    rect(fl + 1, ly, 2, 1, SK);
+    rect(fl + 3, ly, L, 1, SOCK);
+    rect(fl + 3 + L, ly - 1, 2, 2, BO);
+  } else if (fr === 'tk') {
+    /* standing tackle: a long leg stuck in at the ball */
+    leg(bl - 1, 0, 1);
+    leg(fl + 4, 1, 1);
+  } else if (fr === 'ti0' || fr === 'ti1') {
+    /* throw-in: feet planted, one in front */
+    leg(bl - 1, 0, 1);
+    leg(fl + 1, 0, 1);
+  } else if (fr === 'kp' || fr === 'sn') {
     /* a pass: a short, low swing of the front foot */
     leg(bl, 0, 1);
     leg(fl + (fr === 'sn' ? 3 : 2), 1, 1);
@@ -3278,9 +3292,25 @@ const bar = (c, a, b, w = 1) => {
   for (let j = 0; j <= n; j++)
     c.fillRect(Math.round(a[0] + ((b[0] - a[0]) * j) / n), Math.round(a[1] + ((b[1] - a[1]) * j) / n), w, w);
 };
-function drawGoalBack(c, cam, side) {
+function drawGoalBack(c, cam, side, bx, by, bh) {
   const g = goalPts(cam, side);
   netFill(c, [g.t1, g.u1, g.b1, g.b2, g.u2, g.t2]);
+  /* the net bulges where the ball hits it */
+  const gx = side ? PW : 0,
+    d = side ? 1 : -1;
+  if (bx != null && (bx - gx) * d > 1.3 && Math.abs(by - PH / 2) < 3.66) {
+    const up = (p, h) => [p[0], p[1] - h * CAM_UP * cam.ppm * p[2]],
+      h = clamp(bh, 0.3, 1.4),
+      q = (x, y, z) => up(cam.P(x, y), z);
+    netFill(c, [
+      q(gx + d * 2, by - 1.6, 0),
+      q(gx + d * 2, by - 1.6, h + 0.6),
+      q(gx + d * 2.9, by - 0.6, h + 0.3),
+      q(gx + d * 2.9, by + 0.6, h + 0.3),
+      q(gx + d * 2, by + 1.6, h + 0.6),
+      q(gx + d * 2, by + 1.6, 0)
+    ]);
+  }
   c.fillStyle = 'rgba(255,255,255,.75)';
   bar(c, g.u1, g.b1);
   bar(c, g.u2, g.b2);
@@ -6556,6 +6586,8 @@ function duelAngle(m, own) {
 function knock(m, t, down) {
   m.stun = Math.max(m.stun, t);
   m.stag = down ? 0 : t;
+  /* the look of it only: a tumble (rolling over on the hard ones) or a stumble */
+  if (!m.gk) anim(m, down ? 'fl' : 'sg', t, { roll: down && t > 0.8 });
   m.vx *= down ? 0.3 : 0.5;
   m.vy *= down ? 0.3 : 0.5;
   if (down) matchInjury(m);
@@ -7067,6 +7099,7 @@ function rsTick() {
   b.off = null;
 }
 function throwBall(m) {
+  anim(m, 'ti', 0.3);
   const b = M.ball,
     ti = m.ti,
     dr = dir(ti);
@@ -7263,9 +7296,9 @@ function rec() {
       (l => (l ? [l.mode, l.hop] : null))(celeLook(m)),
       sparkOn(m, 'burst') && hyp(m.vx, m.vy) > 3 ? 1 : 0,
       m.spark && M.t - m.spark.t0 < 0.7 ? M.t - m.spark.t0 : -1,
-      (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0] : 0))(animLook(m))
+      (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0, l.fx || 0] : 0))(animLook(m))
     ]),
-    b: [b.x, b.y, b.h, b.rot || 0, M.ms.indexOf(b.owner)],
+    b: [b.x, b.y, heldH() ?? b.h, b.rot || 0, M.ms.indexOf(b.owner)],
     /* who the camera follows: the scorer, once his celebration is under way */
     c: M.cele && M.pause < 4.1 ? M.ms.indexOf(M.cele.m) : -1
   });
@@ -8458,6 +8491,10 @@ listeners.push((type, d) => {
     else if (d.kind === 'chip') anim(m, 'cp', 0.38);
     else if (m.rcvH != null && m.rcvH > 0.6 && M.t - (m.rcvT || -9) < 0.3) anim(m, 'vo', 0.4);
     else anim(m, 'sh', 0.42);
+  } else if (type === 'tackle') {
+    if (d.kind === 'slide' && (d.result === 'win' || d.result === 'miss')) anim(m, 'sl', 0.75);
+    else if (d.kind === 'stand') anim(m, 'tk', 0.3);
+    else if (d.kind === 'shoulder') anim(m, 'sb', 0.3);
   } else if (type === 'skill') {
     if (d.mv === 'spin') anim(m, 'spin', 0.36);
   } else if (type === 'aerial') {
@@ -8468,10 +8505,15 @@ listeners.push((type, d) => {
 });
 /* the pose now: a frame, plus a tilt (mode), a lift (hop) and sometimes a turn (flip) */
 function animLook(m) {
-  const a = m.an;
-  if (!a || !M || M.replay) return null;
-  const t = M.t - a.t;
-  if (t < 0 || t > a.dur) return null;
+  if (!M || M.replay) return null;
+  const a = m.an || { k: '', t: -99, dur: 0 };
+  let t = M.t - a.t;
+  const f0 = m.face || 1,
+    down = m.stun > 0 && !(m.stag > 0) && !m.gk;
+  if (t < 0 || t > a.dur || (down && !DOWNK[a.k])) {
+    if (down) return null;
+    return idleLook(m, f0);
+  }
   const q = t / a.dur,
     arc = h => Math.round(Math.sin(Math.PI * q) * h),
     f = m.face || 1;
@@ -8504,11 +8546,52 @@ function animLook(m) {
       return { fr: t < 0.1 ? 'k' : 'kf', mode: -f * 0.15, hop: t < 0.1 ? 0 : arc(3) };
     case 'pu':
       return { fr: 'pu', mode: 0, hop: arc(4) };
+    case 'sl':
+      /* slide tackle: down on the hip, leg out, a spray of grass */
+      return { fr: 'sl', mode: -f * 1.25, hop: 0, fx: t < 0.45 ? 2 : 0 };
+    case 'tk':
+      return { fr: 'tk', mode: f * 0.15, hop: 0 };
+    case 'sb':
+      return { fr: 'i', mode: f * 0.28, hop: 0 };
+    case 'fl': {
+      /* a real fall: thrown forward, a roll on the hard ones, then flat out; up on a knee at the end */
+      if (m.stun > 0 && m.stun < 0.25) return { fr: 'gu', mode: 0, hop: 0 };
+      if (t < 0.22)
+        return { fr: 'xa', mode: f * (t / 0.22) * 1.57, hop: Math.round(Math.sin((t / 0.22) * Math.PI) * 3) };
+      if (a.roll && t < 0.5) return { fr: 'i', mode: f * (1.57 + ((t - 0.22) / 0.28) * 6.283), hop: 1 };
+      return { mode: 'fall', hop: 0 };
+    }
+    case 'sg':
+      return { mode: f * Math.sin(t * 22) * 0.18, hop: 0 };
+    case 'ti':
+      return { fr: 'ti1', mode: f * 0.12, hop: 0 };
     case 'spin':
       return { fr: 'xa', mode: 0, hop: 0, flip: Math.floor(t * 8) % 2 === 1 };
   }
   return null;
 }
+const DOWNK = { fl: 1, sl: 1 };
+/* when nothing else is going on: lean into a sprint, skid on a sharp turn, sway a little standing still */
+function idleLook(m, f) {
+  const sp = hyp(m.vx, m.vy);
+  if (m._fc != null && m._fc !== f && sp > 5) m._skid = M.t;
+  m._fc = f;
+  if (m._skid != null && M.t - m._skid < 0.22) return { mode: -f * 0.2, hop: 0, fx: 1 };
+  /* taking a throw: ball held up over the head */
+  const rs = M.rs;
+  if (rs && rs.taker === m && rs.carry) {
+    if (rs.type === 'throw') return { fr: 'ti0', mode: 0, hop: 0 };
+    if (rs.type === 'corner' || rs.type === 'free') return { fr: 'p', mode: 0, hop: 0 };
+  }
+  if (sp > 5.6) return { mode: f * 0.14, hop: 0 };
+  if (sp < 0.3 && !m.gk) {
+    const q = (M.t * 0.6 + (m.ph || 0) * 0.37) % 1;
+    if (q < 0.25) return { mode: Math.sin(q * 4 * Math.PI) * 0.07 * f, hop: 0 };
+  }
+  return null;
+}
+/* a throw-in taker holds the ball up over his head (drawing only) */
+const heldH = () => (M && !M.replay && M.rs && M.rs.type === 'throw' && M.rs.carry ? 2.1 : null);
 
 /* ===== 40-card-season.js ===== */
 /* ---------- player card ---------- */
@@ -10059,7 +10142,9 @@ function packClip(clip) {
           a[7] ? [typeof a[7][0] === 'number' ? r2(a[7][0]) : a[7][0], a[7][1]] : 0,
           a[8] || 0,
           r2(a[9] == null ? -1 : a[9]),
-          a[10] ? [r2(a[10][0]), a[10][1], a[10][2]] : 0
+          a[10]
+            ? [typeof a[10][0] === 'number' ? r2(a[10][0]) : a[10][0], a[10][1], a[10][2], a[10][3] || 0]
+            : 0
         ]),
         b: [r1(f.b[0]), r1(f.b[1]), r2(f.b[2]), r1(f.b[3]), f.b[4]],
         c: f.c == null ? -1 : f.c
@@ -10231,7 +10316,7 @@ function draw() {
   const b = M.ball,
     bX = ix(b),
     bY = iy(b),
-    bH = b.ph == null ? b.h : b.ph + (b.h - b.ph) * A,
+    bH = heldH() ?? (b.ph == null ? b.h : b.ph + (b.h - b.ph) * A),
     tex = makePitch(ppm, true);
   const now = performance.now(),
     dt = Math.min(0.1, (now - (M.camT || now)) / 1000);
@@ -10264,8 +10349,33 @@ function draw() {
     bh = Math.round(bH * CAM_UP * ppm * bs);
   c.fillStyle = 'rgba(10,30,15,.4)';
   c.fillRect(bx - 1, byg, 3, 1);
+  /* how the ball moves on screen: a squash as it lands, a streak behind a rocket */
+  const bv = M._bp && dt > 0 ? hyp(bX - M._bp[0], bY - M._bp[1]) / dt : 0,
+    bsx = M._bp ? bX - M._bp[0] : 0,
+    bsy = M._bp ? bY - M._bp[1] : 0;
+  if (M._bp && M._bp[2] > 0.35 && bH < 0.15) M._sq = 2;
+  M._bp = [bX, bY, bH];
   const drawBall = () => {
     const y = byg - bh - 2;
+    if (bv > 16 && bv < 80 && !(M.pause > 0 && !M.replay)) {
+      const n = hyp(bsx, bsy) || 1;
+      for (let i = 1; i <= 3; i++) {
+        const [qx, qy] = PJ(bX - (bsx / n) * i * 0.7, bY - (bsy / n) * i * 0.7);
+        c.fillStyle = `rgba(255,255,255,${0.5 - i * 0.13})`;
+        c.fillRect(Math.round(qx), Math.round(qy) - bh - 1, 2, 1);
+      }
+    }
+    if (M._sq > 0) {
+      M._sq--;
+      c.fillStyle = OUT;
+      c.fillRect(bx - 2, y, 5, 1);
+      c.fillRect(bx - 2, y + 3, 5, 1);
+      c.fillRect(bx - 3, y + 1, 1, 2);
+      c.fillRect(bx + 3, y + 1, 1, 2);
+      c.fillStyle = '#fff';
+      c.fillRect(bx - 2, y + 1, 5, 2);
+      return;
+    }
     c.fillStyle = OUT;
     c.fillRect(bx - 1, y - 1, 3, 1);
     c.fillRect(bx - 1, y + 3, 3, 1);
@@ -10279,8 +10389,8 @@ function draw() {
   };
   const items = [...M.ms, ...(M.ref && !M.replay ? [M.ref] : [])].sort((a, q) => iy(a) - iy(q));
   let drawn = false;
-  drawGoalBack(c, cam, 0);
-  drawGoalBack(c, cam, 1);
+  drawGoalBack(c, cam, 0, bX, bY, bH);
+  drawGoalBack(c, cam, 1, bX, bY, bH);
   /* where a man stands on screen, and how big he is there */
   const at = m => {
     const [x, y, s] = PJ(ix(m), iy(m));
@@ -10312,11 +10422,28 @@ function draw() {
       mode = (m.diveDir || 1) * -m.face * 1.45 * Math.min(1, pr * 3);
       hop = Math.round(Math.sin(pr * Math.PI) * 6);
     }
-    const an = M.replay ? m.rAn : (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0] : null))(animLook(m));
-    if (an && !(m.stun > 0 && !(m.stag > 0) && !m.gk)) {
+    const an = M.replay ? m.rAn : (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0, l.fx || 0] : null))(animLook(m));
+    if (an && !(m.gk && m.dive > 0)) {
       mode = an[0];
       hop = an[1];
       if (an[2]) flip = -1;
+    }
+    /* a skid (1) or a slide's grass spray (2), thrown up ahead of / behind his feet */
+    if (an && an[3]) {
+      const fw = m.face * flip,
+        ph = Math.floor((M.replay ? M.replay.i : M.t * 30) / 3) % 3;
+      if (an[3] === 2) {
+        c.fillStyle = 'rgba(120,190,90,.9)';
+        c.fillRect(fw * (8 + ph), -3 - ph, 1, 1);
+        c.fillRect(fw * (10 + ph * 2), -5 + ph, 1, 1);
+        c.fillStyle = 'rgba(150,120,80,.8)';
+        c.fillRect(fw * (6 + ph), -1, 2, 1);
+        c.fillRect(fw * (12 - ph), -2 - (ph & 1), 1, 1);
+      } else {
+        c.fillStyle = 'rgba(214,196,150,.8)';
+        c.fillRect(-fw * (4 + ph), -1, 2, 1);
+        c.fillRect(-fw * (6 + ph), -2 - (ph & 1), 1, 1);
+      }
     }
     const lk = M.replay ? null : celeLook(m);
     if (lk || (M.replay && m.rCel)) {
