@@ -11889,17 +11889,32 @@ function genMarket() {
   }
   G.mkt = { key: winKey(), list };
   /* the scout points out one player for the thinnest line in your squad */
-  const need = ['GK', 'DF', 'MF', 'FW'].sort(
-    (a, b) =>
-      T.squad.filter(p => p.pos === a).length / { GK: 2, DF: 5, MF: 5, FW: 3 }[a] -
-      T.squad.filter(p => p.pos === b).length / { GK: 2, DF: 5, MF: 5, FW: 3 }[b]
-  )[0];
+  /* a line is short when it has fewer players than a full squad wants there; two keepers is enough.
+     With no line short, he looks where the starters are weakest */
+  const WANT = { GK: 2, DF: 5, MF: 5, FW: 3 },
+    cnt = k => T.squad.filter(p => p.pos === k).length,
+    top = (k, n) =>
+      T.squad
+        .filter(p => p.pos === k)
+        .map(best)
+        .sort((a, b) => b - a)
+        .slice(0, n),
+    avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0),
+    short = ['GK', 'DF', 'MF', 'FW']
+      .filter(k => cnt(k) < WANT[k])
+      .sort((a, b) => cnt(a) / WANT[a] - cnt(b) / WANT[b]),
+    need = short.length
+      ? short[0]
+      : ['DF', 'MF', 'FW', 'GK'].sort(
+          (a, b) =>
+            avg(top(a, { GK: 1, DF: 4, MF: 4, FW: 2 }[a])) - avg(top(b, { GK: 1, DF: 4, MF: 4, FW: 2 }[b]))
+        )[0];
   const tip = list
     .map(e => ({ e, p: mktPlayer(e) }))
     .filter(x => x.p && x.p.pos === need)
     .sort((a, b) => best(b.p) / (1 + b.e.ask / 3000) - best(a.p) / (1 + a.e.ask / 3000))[0];
   if (tip) {
-    G.mkt.tip = { id: tip.e.id, need };
+    G.mkt.tip = { id: tip.e.id, need, short: short.length > 0 };
     learn(tip.e.id, 0.35);
   }
 }
@@ -12106,7 +12121,7 @@ function renderTransfers() {
  }
  <h3>Scouting</h3><p class="note">Your scout watches up to ${watchMax()} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
  ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${pName(p)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
- ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: you're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>.</div>` : ''}
+ ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: ${G.mkt.tip.short ? `we're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}` : `we could do with a better ${{ GK: 'keeper', DF: 'defender', MF: 'midfielder', FW: 'forward' }[G.mkt.tip.need]}`}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>.</div>` : ''}
  <h3>On the market</h3>${
    !G.mkt
      ? `<p class="note">The market fills up when the window opens (${nextWin}). You can still scout players at other clubs: tap a club's player on the League tab... or just wait for the window.</p>`
