@@ -1882,6 +1882,417 @@ select {
 .crd.red {
   background: #e23b3b;
 }
+
+/* ---------- founding a club ---------- */
+.onb {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  overflow-y: auto;
+  background: var(--chip);
+  color: var(--ink);
+}
+body.onbOn {
+  overflow: hidden;
+}
+.onb .obox {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 18px 16px 28px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.onb h2 {
+  margin: 0;
+  font-family: 'Pixelify Sans', sans-serif;
+  font-size: 22px;
+}
+.onb .go,
+.onb button[data-o='quick'],
+.onb .orow > button {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.osteps {
+  display: flex;
+  gap: 4px;
+}
+.osteps i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.osteps i.on {
+  background: var(--acc);
+}
+.olab {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.olead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--mute);
+}
+.ocard {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ocard p {
+  margin: 0;
+  line-height: 1.45;
+}
+.ocard small {
+  color: var(--mute);
+  font-size: 12px;
+}
+.ocard input {
+  height: 44px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  padding: 0 12px;
+  font:
+    700 16px Nunito,
+    sans-serif;
+  width: 100%;
+}
+.orow {
+  display: flex;
+  gap: 8px;
+}
+.owel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 40px 0 20px;
+}
+.owel h1 {
+  margin: 0;
+  font-family: 'Pixelify Sans', sans-serif;
+  font-size: 46px;
+  line-height: 1;
+  text-align: center;
+}
+.owel h1 span {
+  color: var(--acc);
+}
+.owel canvas {
+  width: min(340px, 100%);
+  aspect-ratio: 17 / 10;
+  image-rendering: pixelated;
+  border-radius: 14px;
+}
+.ostory {
+  text-align: left;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font:
+    15px/1.4 Nunito,
+    sans-serif;
+}
+.ostory > span:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.ostory b {
+  font-family: 'Pixelify Sans', sans-serif;
+  font-size: 19px;
+  font-weight: 500;
+}
+.ostory.on,
+.oopt.on {
+  border-color: var(--selF);
+  background: light-dark(#fff4e2, #26324a);
+}
+.opre {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.badge.big {
+  width: 72px;
+  height: 82px;
+}
+.osb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--navy);
+  color: #fff;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-weight: 800;
+  font-size: 14px;
+}
+.osb i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.opre > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* the kit on a little player */
+.okit {
+  position: relative;
+  width: 30px;
+  height: 52px;
+  flex: none;
+}
+.okit::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  background: #e6b48c;
+  box-shadow: 0 -3px 0 #2b1d12;
+}
+.okit i {
+  position: absolute;
+  left: 3px;
+  top: 13px;
+  width: 24px;
+  height: 17px;
+  background: var(--c1);
+}
+.okit b {
+  position: absolute;
+  left: 7px;
+  top: 30px;
+  width: 16px;
+  height: 9px;
+  background: var(--c2);
+}
+.okit u {
+  position: absolute;
+  left: 8px;
+  top: 39px;
+  width: 14px;
+  height: 13px;
+  background: linear-gradient(90deg, #e6b48c 0 30%, transparent 30% 70%, #e6b48c 70%);
+}
+.oswg {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.osw {
+  height: 34px;
+  border-radius: 8px;
+  border: 3px solid transparent;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.osw.on {
+  border-color: var(--ink);
+}
+.oopts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 6px;
+}
+.oopt {
+  height: 52px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.oopt .badge {
+  width: 34px;
+  height: 39px;
+}
+.odice {
+  height: 34px;
+  border-radius: 10px;
+  padding: 0 12px;
+  font-weight: 800;
+}
+.onote {
+  font-size: 13px;
+  color: var(--mute);
+}
+.onote.warn {
+  color: #b06a00;
+}
+.onote.ok {
+  color: var(--good);
+}
+.olist {
+  gap: 0;
+  padding: 4px 0;
+}
+.olc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.olc:last-child {
+  border-bottom: 0;
+}
+.olc.me {
+  background: light-dark(#fff4e2, #26324a);
+}
+.olc > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.olc b {
+  font-size: 15px;
+}
+.olc em {
+  font-style: normal;
+  font-size: 11px;
+  color: #b06a00;
+  margin-left: 4px;
+}
+.olc span {
+  font-size: 13px;
+  color: var(--mute);
+}
+.olc small {
+  letter-spacing: 1px;
+  font-size: 12px;
+}
+.ochair {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.ochair img {
+  width: 50px;
+  height: 70px;
+  image-rendering: pixelated;
+  background: var(--chip);
+  border-radius: 12px;
+  padding: 6px;
+}
+.ochair div {
+  display: flex;
+  flex-direction: column;
+}
+.ochair b {
+  font-family: 'Pixelify Sans', sans-serif;
+  font-size: 19px;
+  font-weight: 500;
+}
+.ochair span {
+  font-size: 13px;
+  color: var(--mute);
+}
+.oq {
+  font-size: 16px;
+}
+.ogrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ogrid > div {
+  background: var(--chip);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+}
+.osq {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: var(--panel);
+  color: var(--ink);
+  border: 0;
+  border-radius: 16px;
+  padding: 12px 14px;
+  font:
+    14px/1.35 Nunito,
+    sans-serif;
+}
+.osq img {
+  width: 36px;
+  height: 50px;
+  image-rendering: pixelated;
+  flex: none;
+}
+.osq div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.osq span {
+  color: var(--mute);
+}
+.badge.sm {
+  width: 14px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+#clubBadge .badge {
+  width: 34px;
+  height: 38px;
+}
+/* one-time tips */
+.tip {
+  background: light-dark(#fff4e2, #26324a);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.tip p {
+  margin: 0;
+  flex: 1;
+}
+.tip button {
+  flex: none;
+  height: 32px;
+  border-radius: 10px;
+  padding: 0 12px;
+  font-weight: 800;
+}
       @media (prefers-reduced-motion: reduce) {
         .go:active {
           transform: none;
@@ -1892,23 +2303,15 @@ select {
   <body>
     <div class="dev">
       <div class="top">
-        <svg class="badge" viewBox="0 0 30 34" aria-hidden="true">
-          <path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="#1d2a44" />
-          <path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="#f2a93b" />
-          <circle cx="15" cy="16" r="5" fill="#fff" stroke="#1d2a44" stroke-width="1.5" />
-          <path
-            d="M15 11v3m-4.6 .3 2.6 1.6m7-1.6L17.4 16M12 20.3l1.6-2.4m4.8 2.4-1.6-2.4"
-            stroke="#1d2a44"
-            stroke-width="1.2"
-          />
-        </svg>
+        <span id="clubBadge"></span>
         <div>
           <h1 id="clubName">Mossbank Rovers</h1>
-          <div class="sub">Little Pitch FC · a pocket football manager</div>
+          <div class="sub" id="clubSub">Little Pitch FC</div>
         </div>
         <div class="sp"></div>
         <span class="chip" id="chipSeason">Season 1</span><span class="chip" id="chipWeek">Week 1 of 14</span
-        ><span class="chip" id="chipRec">0W 0D 0L</span>
+        ><span class="chip" id="chipRec">0W 0D 0L</span
+        ><button class="chip" id="helpBtn" title="Show the tips again">?</button>
       </div>
 
       <section id="hub" data-tab="today">
@@ -1958,6 +2361,7 @@ select {
         <span>Your club is saved in this browser.</span><button id="reset">Start a new club</button>
       </div>
     </div>
+    <div id="onb" class="onb" hidden></div>
     <div class="modal" id="modal"><div class="card" id="mcard"></div></div>
 
     <script>
@@ -2963,9 +3367,36 @@ function roundRobin(n) {
   return rs.concat(rs.map(r => r.map(([a, b]) => [b, a])));
 }
 const blankRow = () => ({ p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
-function newGame() {
+/* where a new club starts: how strong the squad is, the money, and what the board hopes for */
+const STORIES = {
+  under: {
+    n: 'Underdogs',
+    lvl: 44,
+    cash: 2600,
+    stars: 2,
+    d: 'Bottom of the league last season. A young squad and a small crowd, with a little money put aside.',
+    wish: 'youth'
+  },
+  mid: {
+    n: 'Mid-table',
+    lvl: 50,
+    cash: 2000,
+    stars: 3,
+    d: 'Somewhere between fifth and seventh for years now. A settled squad, and a board that would like to see some progress.',
+    wish: 'style'
+  },
+  giant: {
+    n: 'Fallen giants',
+    lvl: 57,
+    cash: 1300,
+    stars: 4,
+    d: 'Champions not long ago. Most of that side is still here, older now and on big contracts.',
+    wish: 'books'
+  }
+};
+function newGame(story = 'mid') {
   NAMES_USED.clear();
-  const lv = [50, ...shuffle([44, 46, 48, 50, 52, 54, 56])];
+  const lv = [STORIES[story].lvl, ...shuffle([44, 46, 48, 50, 52, 54, 56])];
   const teams = CLUBS.map((c, i) => {
     /* the two weakest clubs sit deep and hit on the break; the rest pick one of the other plans */
     let sty = pick(['short', 'direct', 'wing', 'shoot']);
@@ -2991,7 +3422,9 @@ let G;
 try {
   G = JSON.parse(localStorage.getItem(KEY));
 } catch (e) {}
-if (!G || G.v !== 1) G = newGame();
+/* no save yet: the first visit, so the club-founding screens open */
+const FRESH = !G || G.v !== 1;
+if (FRESH) G = newGame();
 if (G.day == null) {
   G.day = 0;
   G.dayLog = [];
@@ -3899,6 +4332,84 @@ function drawGoalFront(c, cam, side) {
 /* sprites keep their exact pixel size at every depth: scaling pixel art by fractions smudges it */
 const camQ = () => 1;
 
+/* ===== 12-badge.js ===== */
+/* ---------- club badges: a shape, a pattern and an emblem in the club's two colours ----------
+   Clubs without one (AI clubs, old saves) get a fixed badge worked out from their name, so it never changes.
+   Drawing only: nothing here touches a match. */
+const BADGE_SHAPES = {
+  shield: 'M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z',
+  round: 'M15 2a15 15 0 1 0 .01 0z',
+  crest: 'M3 3h24v14c0 8-6 13-12 16C9 30 3 25 3 17z',
+  diamond: 'M15 1 29 17 15 33 1 17z',
+  square: 'M3 3h24v28H3z'
+};
+const BADGE_PATTERNS = ['plain', 'halves', 'stripes', 'hoops', 'sash', 'chevron', 'quarters'];
+const BADGE_EMBLEMS = {
+  ball: ['..####..', '.##..##.', '#..##..#', '#.####.#', '#.####.#', '#..##..#', '.##..##.', '..####..'],
+  star: ['...##...', '...##...', '########', '.######.', '..####..', '.##..##.', '##....##', '........'],
+  oak: ['.######.', '########', '########', '.######.', '...##...', '...##...', '..####..', '........'],
+  anchor: ['...##...', '..#..#..', '...##...', '########', '...##...', '#..##..#', '.#.##.#.', '..####..'],
+  crown: ['#..##..#', '##.##.##', '########', '########', '.######.', '.######.', '........', '........'],
+  bird: ['........', '##....##', '.##..##.', '..####..', '...##...', '........', '........', '........'],
+  fish: ['........', '...###..', '#.#####.', '########', '#.#####.', '...###..', '........', '........'],
+  castle: ['#.#..#.#', '########', '########', '.######.', '.##..##.', '.##..##.', '.######.', '........']
+};
+/* the three letters on the scoreboard */
+const shortOf = T =>
+  T.short ||
+  T.name
+    .replace(/[^A-Za-z ]/g, '')
+    .split(' ')[0]
+    .slice(0, 3)
+    .toUpperCase();
+/* his badge, or one worked out from the club name */
+function badgeOf(T) {
+  if (T.badge) return T.badge;
+  const h = k => hashN(T.name + k),
+    pk = (a, k) => a[Math.floor(h(k) * a.length)];
+  return {
+    shape: pk(Object.keys(BADGE_SHAPES), 's'),
+    pattern: pk(BADGE_PATTERNS, 'p'),
+    emblem: pk(Object.keys(BADGE_EMBLEMS), 'e')
+  };
+}
+let badgeN = 0;
+/* the badge as inline SVG; c1/c2 default to the club's colours */
+function badgeSVG(b, c1, c2, cls = 'badge') {
+  const p = BADGE_SHAPES[b.shape] || BADGE_SHAPES.shield,
+    id = 'bc' + ++badgeN;
+  let pat = '';
+  if (b.pattern === 'halves') pat = `<rect x="15" y="0" width="15" height="34" fill="${c2}"/>`;
+  if (b.pattern === 'stripes')
+    pat = [3, 11, 19, 27].map(x => `<rect x="${x - 2}" y="0" width="4" height="34" fill="${c2}"/>`).join('');
+  if (b.pattern === 'hoops')
+    pat = [5, 15, 25].map(y => `<rect x="0" y="${y - 2.5}" width="30" height="5" fill="${c2}"/>`).join('');
+  if (b.pattern === 'sash') pat = `<path d="M-2 6 6 -2 32 28 24 36z" fill="${c2}"/>`;
+  if (b.pattern === 'chevron') pat = `<path d="M0 10 15 22 30 10v7L15 29 0 17z" fill="${c2}"/>`;
+  if (b.pattern === 'quarters')
+    pat = `<rect x="15" y="0" width="15" height="17" fill="${c2}"/><rect x="0" y="17" width="15" height="17" fill="${c2}"/>`;
+  const busy = b.pattern && b.pattern !== 'plain';
+  let em = '';
+  const g = b.emblem && BADGE_EMBLEMS[b.emblem];
+  if (g || b.initials) {
+    if (busy) em += `<circle cx="15" cy="16.5" r="7.6" fill="${c1}" stroke="${c2}" stroke-width="1"/>`;
+    if (g) {
+      const s = 1.4,
+        ox = 15 - 4 * s,
+        oy = 16.5 - 4 * s;
+      g.forEach((row, y) =>
+        [...row].forEach((ch, x) => {
+          if (ch === '#')
+            em += `<rect x="${(ox + x * s).toFixed(2)}" y="${(oy + y * s).toFixed(2)}" width="${s}" height="${s}" fill="${c2}"/>`;
+        })
+      );
+    } else
+      em += `<text x="15" y="19.5" text-anchor="middle" font-family="monospace" font-weight="700" font-size="7.5" fill="${c2}">${esc(String(b.initials).slice(0, 3))}</text>`;
+  }
+  return `<svg class="${cls}" viewBox="-1 -1 32 36" shape-rendering="crispEdges" aria-hidden="true"><defs><clipPath id="${id}"><path d="${p}"/></clipPath></defs><path d="${p}" fill="${c1}"/><g clip-path="url(#${id})">${pat}${em}</g><path d="${p}" fill="none" stroke="#13261a" stroke-width="1.2"/></svg>`;
+}
+const badgeH = (T, cls) => badgeSVG(badgeOf(T), T.col, T.col2, cls);
+
 /* ===== 20-hub.js ===== */
 /* ---------- hub preview ---------- */
 const prev = $('#prev');
@@ -3955,6 +4466,9 @@ let tab = 'today',
   sel = null;
 function renderTop() {
   const r = US().row;
+  $('#clubBadge').innerHTML = badgeH(US());
+  $('#clubName').textContent = US().name;
+  $('#clubSub').textContent = G.div || 'Little Pitch FC';
   $('#chipSeason').textContent = `Season ${G.season}`;
   $('#chipWeek').textContent =
     G.pre > 0
@@ -3995,7 +4509,7 @@ function renderNext() {
   const pos = table().findIndex(x => x.i !== 0 && x.t === opp) + 1;
   const inj = US().squad.filter(p => p.inj > 0).length;
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
- <div class="vs"><svg class="badge" viewBox="0 0 30 34"><path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="${opp.col2}"/><path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="${opp.col}"/></svg><h2>${esc(opp.name)}</h2></div>
+ <div class="vs">${badgeH(opp)}<h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
@@ -4286,7 +4800,7 @@ function renderLeague() {
  ${rows
    .map((x, k) => {
      const r = x.t.row;
-     return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${x.t.col};border:2px solid ${x.t.col2};vertical-align:-1px;margin-right:6px"></span>${esc(x.t.name)}</td><td></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
+     return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td>${badgeH(x.t, 'badge sm')}${esc(x.t.name)}</td><td></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
    })
    .join('')}</tbody></table></div>
  ${ourPoints()}
@@ -4308,7 +4822,8 @@ function renderPanel() {
     .querySelectorAll('#tabs button')
     .forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
   $('#panel').innerHTML =
-    tab === 'squad'
+    (tab === 'today' ? '' : tipHTML(tab)) +
+    (tab === 'squad'
       ? renderSquad()
       : tab === 'train'
         ? renderTrain()
@@ -4316,7 +4831,7 @@ function renderPanel() {
           ? tacticsHTML(false)
           : tab === 'club'
             ? renderClub()
-            : '';
+            : '');
   renderAttn();
 }
 function goTo(t) {
@@ -4374,6 +4889,7 @@ $('#tabs').addEventListener('click', e => {
   goTo(b.dataset.t);
 });
 $('#attn').addEventListener('click', e => {
+  if (tipClick(e)) return;
   const b = e.target.closest('[data-go]');
   if (b) goTo(b.dataset.go);
 });
@@ -4382,6 +4898,11 @@ if (typeof addEventListener === 'function')
     if (tab === 'today' && wide()) renderPanel();
   });
 $('#panel').addEventListener('click', e => {
+  if (tipClick(e)) return;
+  if (e.target.closest('[data-o="edit"]')) {
+    openOnb('edit');
+    return;
+  }
   const T = US();
   const gb = e.target.closest('[data-goty]');
   if (gb) {
@@ -4501,6 +5022,459 @@ $('#next').addEventListener('click', e => {
   if (e.target.closest('#dTrain')) dayAction('train');
   if (e.target.closest('#dRest')) dayAction('rest');
   if (e.target.closest('#newSeason')) newSeason();
+});
+
+/* ===== 22-onboarding.js ===== */
+/* ---------- founding a club: the first screens a new player sees ----------
+   Welcome, where the club starts from, its name, colours and badge, the league, the board and the squad.
+   "Just throw me in" skips all of it with a random club. Also reused as the "Edit club" screen. */
+const DIVISION = 'County League Three';
+const SWATCHES = [
+  '#b23a2c',
+  '#e07a5f',
+  '#f2a93b',
+  '#ffd23f',
+  '#2a9d8f',
+  '#1f8a3a',
+  '#7fb3d5',
+  '#2e5aa8',
+  '#1d2a44',
+  '#6a3d9a',
+  '#13261a',
+  '#f4f1de'
+];
+const TOWNS = [
+  'Ashcombe',
+  'Fernley',
+  'Holloway',
+  'Kettlewick',
+  'Lowmoor',
+  'Pennick',
+  'Redbrook',
+  'Stanmere',
+  'Thornby',
+  'Wexley'
+];
+const SUFFIX = ['Town', 'United', 'Athletic', 'Rovers', 'FC', 'Albion', 'Wanderers'];
+const GROUNDS = [
+  'The Allotments',
+  'Mill Lane',
+  'Station Road',
+  'The Rec',
+  'Brewery Field',
+  'Church Meadow',
+  'Canal Side'
+];
+const WISHES = {
+  youth: ['Play our youngsters', "We'd also like to see some of the academy lads get games this year."],
+  style: ['Play good football', "We'd like the team to keep the ball on the floor and play a bit."],
+  books: ['Bring the wages down', "The wage bill worries me. If we can bring it down, I'd be grateful."]
+};
+const JOBS = [
+  'Runs a carpet shop on the high street.',
+  'Owns the garage on Mill Road.',
+  'A retired headteacher.',
+  'Runs the bakery by the station.',
+  'Owns a small building firm.'
+];
+let ONB = null;
+const onbPick = a => a[Math.floor(RV() * a.length)];
+const autoShort = n =>
+  n
+    .replace(/[^A-Za-z ]/g, '')
+    .split(' ')[0]
+    .slice(0, 3)
+    .toUpperCase();
+function onbFresh() {
+  const town = onbPick(TOWNS),
+    name = `${town} ${onbPick(SUFFIX)}`;
+  return {
+    step: 0,
+    story: 'mid',
+    name,
+    short: autoShort(name),
+    shortSet: false,
+    ground: onbPick(GROUNDS),
+    c1: onbPick(SWATCHES),
+    c2: '#f4f1de',
+    shape: onbPick(Object.keys(BADGE_SHAPES)),
+    pattern: onbPick(BADGE_PATTERNS),
+    emblem: onbPick(Object.keys(BADGE_EMBLEMS))
+  };
+}
+function openOnb(mode = 'new') {
+  if (mode === 'edit') {
+    const T = US(),
+      b = badgeOf(T);
+    ONB = {
+      edit: true,
+      step: 2,
+      name: T.name,
+      short: shortOf(T),
+      shortSet: true,
+      ground: T.ground || onbPick(GROUNDS),
+      c1: T.col,
+      c2: T.col2,
+      shape: b.shape,
+      pattern: b.pattern,
+      emblem: b.emblem || null,
+      initials: b.initials
+    };
+  } else ONB = onbFresh();
+  if (ONB.c1 === ONB.c2) ONB.c2 = '#13261a';
+  $('#onb').hidden = false;
+  document.body.classList.add('onbOn');
+  renderOnb();
+}
+function closeOnb() {
+  $('#onb').hidden = true;
+  document.body.classList.remove('onbOn');
+  ONB = null;
+}
+const onbBadge = (o, cls = 'badge') =>
+  badgeSVG(
+    {
+      shape: o.shape,
+      pattern: o.pattern,
+      emblem: o.emblem,
+      initials: o.emblem ? null : o.initials || autoShort(o.name)
+    },
+    o.c1,
+    o.c2,
+    cls
+  );
+const steps = n =>
+  `<div class="osteps">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+/* the club as the player is building it, applied to the real team */
+function onbApply(T) {
+  const o = ONB;
+  T.name = o.name.trim() || T.name;
+  T.short = (o.short.trim() || autoShort(T.name)).toUpperCase().slice(0, 3);
+  T.ground = o.ground.trim();
+  T.col = o.c1;
+  T.col2 = o.c2;
+  T.badge = {
+    shape: o.shape,
+    pattern: o.pattern,
+    emblem: o.emblem || null,
+    initials: o.emblem ? null : T.short
+  };
+  SPR_URL.clear();
+}
+/* make the new game for the chosen story, with the player's club in it */
+function onbFound() {
+  const o = ONB,
+    st = STORIES[o.story];
+  G = newGame(o.story);
+  const T = US();
+  onbApply(T);
+  /* an underdog squad is young, a fallen giant's has grown old together */
+  for (const p of T.squad) {
+    if (o.story === 'under' && p.age > 23) p.age = Math.max(19, p.age - 4);
+    if (o.story === 'giant' && p.age < 30 && p.pos !== 'GK') p.age += 4;
+  }
+  G.story = o.story;
+  G.div = DIVISION;
+  const nm = NATIONS[0];
+  G.board = {
+    name: `${onbPick(nm.f)} ${onbPick(nm.l)}`,
+    job: onbPick(JOBS),
+    wish: st.wish
+  };
+  clubInit();
+  const C = G.club;
+  C.cash = st.cash;
+  if (o.story === 'giant') C.wageCap = Math.ceil((wages(T) * 1.02) / 5) * 5;
+  G.tips = {};
+  save();
+}
+/* a one-line description of a league club from its real data */
+function clubLine(T, champ) {
+  const sty = {
+      short: 'Keep the ball and pass it short.',
+      direct: 'Play it long and early.',
+      wing: 'Use the wings a lot.',
+      shoot: 'Shoot from distance whenever they can.',
+      counter: 'Sit deep and counter.'
+    }[T.tactic.style],
+    age = T.squad.reduce((a, p) => a + p.age, 0) / T.squad.length;
+  return `${T === champ ? 'Champions last season. ' : ''}${sty}${age > 28 ? ' An experienced squad.' : age < 23.5 ? ' A young squad.' : ''}`;
+}
+function onbLeague() {
+  const us = US(),
+    others = G.teams.filter(T => T !== us),
+    champ = [...others].sort((a, b) => rating(b) - rating(a))[0],
+    rival = [...others]
+      .filter(T => T !== champ)
+      .sort((a, b) => Math.abs(rating(a) - rating(us)) - Math.abs(rating(b) - rating(us)))[0],
+    rk = T => [...G.teams].sort((a, b) => rating(b) - rating(a)).indexOf(T),
+    stars = T => '★'.repeat(5 - Math.floor(rk(T) / 2)).padEnd(5, '☆');
+  const rows = [us, ...[...others].sort((a, b) => rating(b) - rating(a))]
+    .map(
+      T =>
+        `<div class="olc${T === us ? ' me' : ''}">${badgeH(T)}<div><b>${esc(T.name)}${T === us ? ' <em>YOU</em>' : T === champ ? ' <em>CHAMPIONS</em>' : T === rival ? ' <em>RIVALS</em>' : ''}</b><span>${T === us ? `Your club. ${STORIES[G.story || 'mid'].n}.` : clubLine(T, champ) + (T === rival ? ' The nearest club to you in strength.' : '')}</span></div><small>${stars(T)}</small></div>`
+    )
+    .join('');
+  return `${steps(3)}<p class="olab">Your league</p><h2>${esc(G.div || DIVISION)}</h2>
+  <p class="olead">Eight clubs, and everyone plays everyone home and away. ${esc(champ.name)} won it last season.</p>
+  <div class="ocard olist">${rows}</div>
+  <div class="ocard"><p class="olab">How a season goes</p>
+  <p>Three weeks of pre-season first, with friendlies and the transfer window open.</p>
+  <p>Then fourteen league weeks. The window opens again around week seven.</p>
+  <p>At the end, contracts run out and the youth coach brings in his new players.</p></div>
+  <button class="go" data-o="next">Next</button>`;
+}
+function onbBoard() {
+  const C = G.club,
+    B = G.board,
+    st = G.story || 'mid',
+    tgt = ord(C.target);
+  const first = {
+    under: `"We know the squad is young. Finishing ${tgt} or better would be a good season for us."`,
+    mid: `"We've been in mid-table for a while now. ${tgt[0].toUpperCase() + tgt.slice(1)} or better and we'd call it progress."`,
+    giant: `"People here remember the title years. They'll expect us to be up there again, ${tgt} at the least."`
+  }[st];
+  const money =
+    st === 'giant'
+      ? '"The wages are already as high as we can go, so be careful with new contracts."'
+      : '"Money is tight, so please don\'t spend what we haven\'t got."';
+  return `${steps(4)}<p class="olab">Meet the board</p>
+  <div class="ocard"><div class="ochair"><img src="${chairURL()}" alt=""><div><b>${esc(B.name)}</b><span>Chairman. ${esc(B.job)}</span></div></div>
+  <p class="oq">${first}</p><p class="oq">${money}</p><p class="oq">"${esc(WISHES[B.wish][1].replace(/^"|"$/g, ''))}"</p></div>
+  <div class="ocard"><p class="olab">In small print</p><div class="ogrid">
+  <div><small>Target</small><b>${tgt} or better</b></div><div><small>Transfer budget</small><b>${money_(C.budget)}</b></div>
+  <div><small>Wage limit</small><b>${money_(C.wageCap)} a week</b></div><div><small>Their wish</small><b>${WISHES[B.wish][0]}</b></div></div>
+  <p class="onote">If you miss the target, the budget will be smaller next summer. If you beat it, there will be more to spend.</p></div>
+  <button class="go" data-o="next">Meet the squad</button>`;
+}
+const money_ = k => money(k);
+function chairURL() {
+  const c = document.createElement('canvas');
+  c.width = 10;
+  c.height = 14;
+  const x = c.getContext('2d'),
+    r = (a, b, w, h, f) => {
+      x.fillStyle = f;
+      x.fillRect(a, b, w, h);
+    };
+  r(3, 0, 4, 1, '#b0b0b0');
+  r(3, 1, 4, 3, '#f1c9a5');
+  r(2, 4, 6, 5, '#3a4a6b');
+  r(4, 4, 2, 3, '#ffffff');
+  r(4, 5, 1, 3, US().col);
+  r(1, 4, 1, 4, '#3a4a6b');
+  r(8, 4, 1, 4, '#3a4a6b');
+  r(3, 9, 4, 3, '#2b2b2b');
+  r(3, 12, 1, 2, '#2b2b2b');
+  r(6, 12, 1, 2, '#2b2b2b');
+  return c.toDataURL();
+}
+function onbSquad() {
+  const T = US(),
+    sq = [...T.squad],
+    top = [...sq].sort((a, b) => best(b) - best(a))[0],
+    kid = [...sq].filter(p => p !== top && p.age <= 20).sort((a, b) => best(b) - best(a))[0],
+    tr = sq.find(p => p !== top && p !== kid && p.tr && p.tr.some(t => !TRAITS[t.id].flaw)),
+    lines = { GK: 0, DF: 0, MF: 0, FW: 0 };
+  for (const p of sq) lines[p.pos] = (lines[p.pos] || 0) + 1;
+  const thin = Object.entries({ DF: 'at the back', MF: 'in midfield', FW: 'up front' }).sort(
+    (a, b) => lines[a[0]] - lines[b[0]]
+  )[0];
+  const card = (p, t) =>
+    p
+      ? `<button class="osq" data-pid="${p.id}"><img src="${sprURL(T, p)}" alt=""><div><b>${pName(p)}</b><span>${p.np} · ${p.age} · rated ${best(p)}</span><span>${t}</span></div></button>`
+      : '';
+  const trT = tr && tr.tr.find(t => !TRAITS[t.id].flaw);
+  return `${steps(5)}<p class="olab">Your squad</p><h2>${T.squad.length} players</h2>
+  ${card(top, 'Your best player. The others look up to him.')}
+  ${card(kid, `Only ${kid ? kid.age : ''}. The youth coach thinks he could go a long way.`)}
+  ${card(tr, trT ? `The coaches have noticed something in him when it comes to ${TRAITS[trT.id].how}.` : '')}
+  <p class="olead">We're light ${thin[1]}, with only ${lines[thin[0]]} players there. Worth looking at in the transfer window.</p>
+  <button class="go" data-o="done">Into pre-season</button>`;
+}
+function onbClub() {
+  const o = ONB,
+    near = G.teams.slice(1).find(T => {
+      const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)),
+        a = h(T.col),
+        b = h(o.c1);
+      return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 70;
+    });
+  const sw = k =>
+    SWATCHES.map(
+      c =>
+        `<button class="osw${o[k] === c ? ' on' : ''}" data-o="${k}" data-v="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`
+    ).join('');
+  const opt = (list, k, mk) =>
+    list
+      .map(
+        v =>
+          `<button class="oopt${o[k] === v ? ' on' : ''}" data-o="${k}" data-v="${v ?? ''}" aria-label="${v || 'initials'}">${badgeSVG(mk(v), o.c1, o.c2)}</button>`
+      )
+      .join('');
+  const kit = `<span class="okit" style="--c1:${o.c1};--c2:${o.c2}"><i></i><b></b><u></u></span>`;
+  return `${o.edit ? '' : steps(2)}<h2>${o.edit ? 'Edit club' : 'Your club'}</h2>
+  <div class="ocard opre">${onbBadge(o, 'badge big')}${kit}<div><span class="osb"><i style="background:${o.c1}"></i>${esc((o.short || autoShort(o.name)).toUpperCase())} 0 – 0 ${esc(shortOf(G.teams[1]))}</span><small>On the scoreboard</small></div></div>
+  <div class="ocard"><p class="olab">Name</p><input id="oName" maxlength="26" value="${esc(o.name)}" aria-label="Club name">
+  <div class="orow"><input id="oShort" maxlength="3" value="${esc(o.short)}" aria-label="Short name" style="width:80px;text-transform:uppercase"><input id="oGround" maxlength="24" value="${esc(o.ground)}" aria-label="Ground"></div></div>
+  <div class="ocard"><p class="olab">Colours</p><div class="oswg">${sw('c1')}</div><small>Second colour</small><div class="oswg">${sw('c2')}</div>
+  <p class="onote ${near ? 'warn' : 'ok'}">${near ? `${esc(near.name)} wear a similar colour.` : 'No other club in the league wears this colour.'}</p></div>
+  <div class="ocard"><div class="orow" style="justify-content:space-between;align-items:center"><p class="olab">Badge</p><button class="odice" data-o="dice">🎲 Surprise me</button></div>
+  <small>Shape</small><div class="oopts">${opt(Object.keys(BADGE_SHAPES), 'shape', v => ({ shape: v, pattern: 'plain' }))}</div>
+  <small>Pattern</small><div class="oopts">${opt(BADGE_PATTERNS, 'pattern', v => ({ shape: o.shape, pattern: v }))}</div>
+  <small>Emblem</small><div class="oopts">${opt([...Object.keys(BADGE_EMBLEMS), null], 'emblem', v => ({ shape: o.shape, pattern: 'plain', emblem: v, initials: v ? null : o.short || autoShort(o.name) }))}</div></div>
+  ${o.edit ? `<div class="orow"><button data-o="cancel" style="flex:1">Cancel</button><button class="go" data-o="save" style="flex:1">Save</button></div>` : `<div class="orow"><button data-o="back" style="flex:1">Back</button><button class="go" data-o="next" style="flex:2">Next</button></div>`}`;
+}
+function onbStory() {
+  return `${steps(1)}<h2>Where are we starting from?</h2><p class="olead">This sets your squad, your money and what the board expects.</p>
+  ${Object.entries(STORIES)
+    .map(
+      ([k, s]) =>
+        `<button class="ostory${ONB.story === k ? ' on' : ''}" data-o="story" data-v="${k}"><span><b>${s.n}</b><small>${'★'.repeat(s.stars)}${'☆'.repeat(5 - s.stars)}</small></span><span>${s.d}</span></button>`
+    )
+    .join('')}
+  <div class="orow"><button data-o="back" style="flex:1">Back</button><button class="go" data-o="next" style="flex:2">Next</button></div>`;
+}
+function onbWelcome() {
+  return `<div class="owel"><h1>Little Pitch<br><span>FC</span></h1><canvas id="oScene" width="170" height="100"></canvas></div>
+  <button class="go" data-o="next">Start a club</button><button data-o="quick">Just throw me in</button>`;
+}
+function onbScene() {
+  const cv = $('#oScene');
+  if (!cv || !cv.getContext) return;
+  const x = cv.getContext('2d'),
+    r = (a, b, w, h, f) => {
+      x.fillStyle = f;
+      x.fillRect(a, b, w, h);
+    };
+  for (let i = 0; i < 10; i++) r(i * 17, 0, 17, 100, i % 2 ? '#3f9a4e' : '#46a656');
+  x.strokeStyle = '#e9f5ea';
+  x.lineWidth = 1.5;
+  x.strokeRect(6, 6, 158, 88);
+  r(85, 6, 1.5, 88, '#e9f5ea');
+  x.beginPath();
+  x.arc(85.7, 50, 13, 0, 7);
+  x.stroke();
+  x.strokeRect(150, 38, 14, 24);
+  const guy = (a, b, c1, c2) => {
+    r(a + 1, b, 3, 1, '#2b1d12');
+    r(a + 1, b + 1, 3, 2, '#e6b48c');
+    r(a, b + 3, 5, 3, c1);
+    r(a + 1, b + 6, 3, 2, c2);
+    r(a + 1, b + 8, 1, 2, '#e6b48c');
+    r(a + 3, b + 8, 1, 2, '#e6b48c');
+  };
+  guy(98, 46, '#f2a93b', '#1d2a44');
+  guy(124, 52, '#1d2a44', '#ffffff');
+  guy(60, 30, '#f2a93b', '#1d2a44');
+  r(112, 56, 2, 2, '#ffffff');
+}
+function renderOnb() {
+  const o = ONB,
+    el = $('#onb');
+  el.innerHTML = `<div class="obox">${[onbWelcome, onbStory, onbClub, onbLeague, onbBoard, onbSquad][o.step]()}</div>`;
+  if (o.step === 0) onbScene();
+  el.scrollTop = 0;
+}
+function onbFinish() {
+  closeOnb();
+  tab = 'today';
+  renderHub();
+}
+if (typeof addEventListener === 'function') {
+  $('#onb').addEventListener('click', e => {
+    const b = e.target.closest('[data-o],[data-pid]');
+    if (!b || !ONB) return;
+    if (b.dataset.pid) {
+      const p = US().squad.find(q => String(q.id) === b.dataset.pid);
+      if (p) openCard(p);
+      return;
+    }
+    const o = ONB,
+      k = b.dataset.o,
+      v = b.dataset.v;
+    if (k === 'next') {
+      if (o.step === 2) onbFound();
+      o.step++;
+    } else if (k === 'back') o.step--;
+    else if (k === 'quick') {
+      o.story = 'mid';
+      onbFound();
+      onbFinish();
+      return;
+    } else if (k === 'done') {
+      onbFinish();
+      return;
+    } else if (k === 'story') o.story = v;
+    else if (k === 'c1' || k === 'c2' || k === 'shape' || k === 'pattern') o[k] = v;
+    else if (k === 'emblem') o.emblem = v || null;
+    else if (k === 'dice') {
+      o.c1 = onbPick(SWATCHES);
+      do o.c2 = onbPick(SWATCHES);
+      while (o.c2 === o.c1);
+      o.shape = onbPick(Object.keys(BADGE_SHAPES));
+      o.pattern = onbPick(BADGE_PATTERNS);
+      o.emblem = onbPick(Object.keys(BADGE_EMBLEMS));
+    } else if (k === 'cancel') {
+      closeOnb();
+      return;
+    } else if (k === 'save') {
+      onbApply(US());
+      save();
+      closeOnb();
+      renderHub();
+      return;
+    } else return;
+    renderOnb();
+  });
+  $('#onb').addEventListener('input', e => {
+    if (!ONB) return;
+    const o = ONB;
+    if (e.target.id === 'oName') {
+      o.name = e.target.value;
+      if (!o.shortSet) {
+        o.short = autoShort(o.name);
+        const s = $('#oShort');
+        if (s) s.value = o.short;
+      }
+    } else if (e.target.id === 'oShort') {
+      o.short = e.target.value.toUpperCase();
+      o.shortSet = true;
+    } else if (e.target.id === 'oGround') o.ground = e.target.value;
+  });
+  /* the previews follow the name once typing stops */
+  $('#onb').addEventListener('change', e => {
+    if (ONB && (e.target.id === 'oName' || e.target.id === 'oShort')) renderOnb();
+  });
+}
+/* ---------- first-week tips: one card per screen, shown once ---------- */
+const TIPS = {
+  today:
+    'Every week has three days: Monday, Wednesday and Saturday. You train on the first two and play on Saturday. The card at the top always shows what is next.',
+  squad:
+    'Tap a player and then another to swap them. The number under each player is how good he is in that spot, so watch for red ones.',
+  train:
+    'The drill is for the whole squad. Extra work lets a few players spend time on one thing of their own. Slow learners still improve, just slowly.',
+  tactics:
+    'A new style takes some weeks of training before the players are comfortable with it. The bar under each style shows how well they know it.',
+  club: 'Keep the wages under the limit the board gave you. If the money runs out, transfers and building work stop until it comes back.'
+};
+const tipHTML = k =>
+  G.tips && !G.tips[k] && TIPS[k]
+    ? `<div class="tip"><p>${TIPS[k]}</p><button data-tipok="${k}">Got it</button></div>`
+    : '';
+function tipClick(e) {
+  const b = e.target.closest('[data-tipok]');
+  if (!b) return false;
+  G.tips[b.dataset.tipok] = 1;
+  save();
+  b.closest('.tip').remove();
+  return true;
+}
+$('#helpBtn').addEventListener('click', () => {
+  G.tips = {};
+  save();
+  renderHub();
 });
 
 /* ===== 30-match-setup.js ===== */
@@ -4666,8 +5640,7 @@ function startMatch(fr) {
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(frame);
 }
-const badgeH = T =>
-  `<svg class="badge" viewBox="0 0 30 34"><path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="${T.col2}"/><path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="${T.col}"/></svg>`;
+
 function kickoff(ti) {
   M.cele = null;
   M.possTi = ti;
@@ -9923,11 +10896,7 @@ $('#mcard').addEventListener('click', e => {
   }
   if (e.target.closest('#rsYes')) {
     closeModal();
-    localStorage.removeItem(KEY);
-    G = newGame();
-    save();
-    tab = 'today';
-    renderHub();
+    openOnb();
     return;
   }
   if (e.target.closest('#nsRev')) {
@@ -10584,9 +11553,11 @@ function attention() {
 }
 function renderAttn() {
   const a = attention();
-  $('#attn').innerHTML = a.length
-    ? `<h3 class="sm">Needs attention</h3>${a.map(([c, ic, t, go]) => `<button class="att ${c}" data-go="${go}"><i>${ic}</i><span>${t}</span><em>›</em></button>`).join('')}`
-    : '';
+  $('#attn').innerHTML =
+    tipHTML('today') +
+    (a.length
+      ? `<h3 class="sm">Needs attention</h3>${a.map(([c, ic, t, go]) => `<button class="att ${c}" data-go="${go}"><i>${ic}</i><span>${t}</span><em>›</em></button>`).join('')}`
+      : '');
 }
 /* ---------- Club: sub-sections ---------- */
 let clubSub = 'over';
@@ -10615,6 +11586,7 @@ function renderClubTabs() {
 }
 function clubOverview() {
   const C = G.club,
+    B = G.board,
     T = US(),
     w = wages(T),
     { pts, perWk } = cashTrend(),
@@ -10632,8 +11604,10 @@ function clubOverview() {
  <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · stadium ${capNow().toLocaleString('en-GB')}</small></div>
  <div class="kpi"><span>The board</span><b>${pos && US().row.p ? ord(pos) : '–'} <small>target ${ord(C.target)}</small></b><small>${C.verdict ? esc(C.verdict) : !US().row.p ? 'No matches yet.' : pos <= C.target ? 'On track.' : 'Below target so far.'}</small></div>
  </div>
+ ${B ? `<div class="res">${esc(B.name)}, chairman: "${esc(WISHES[B.wish][1])}"</div>` : ''}
  ${b ? `<button class="att warn" data-cs="fac"><i>🏗️</i><span>Building ${b.n} level ${fl(b.k) + 1}: ${C.build.left} week${C.build.left > 1 ? 's' : ''} left. ${b.bd}</span><em>›</em></button>` : ''}
- ${ending.length ? `<button class="att warn" data-cs="con"><i>📝</i><span>Last season of contract: ${ending.map(p => esc(p.name)).join(', ')}. Renew them or they leave at season end.</span><em>›</em></button>` : ''}`;
+ ${ending.length ? `<button class="att warn" data-cs="con"><i>📝</i><span>Last season of contract: ${ending.map(p => esc(p.name)).join(', ')}. Renew them or they leave at season end.</span><em>›</em></button>` : ''}
+ <div class="orow" style="margin-top:12px"><button class="opt" data-o="edit">Edit club name, colours and badge</button></div>`;
 }
 function clubContracts() {
   const T = US(),
@@ -11929,6 +12903,7 @@ const loop = () => {
 };
 if (G.week >= WEEKS && !G.history.find(h => h.s === G.season)) seasonEnd();
 renderHub();
+if (FRESH) openOnb();
 loop();
 document.fonts &&
   document.fonts.ready.then(() => {

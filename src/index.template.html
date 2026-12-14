@@ -26,23 +26,15 @@
   <body>
     <div class="dev">
       <div class="top">
-        <svg class="badge" viewBox="0 0 30 34" aria-hidden="true">
-          <path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="#1d2a44" />
-          <path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="#f2a93b" />
-          <circle cx="15" cy="16" r="5" fill="#fff" stroke="#1d2a44" stroke-width="1.5" />
-          <path
-            d="M15 11v3m-4.6 .3 2.6 1.6m7-1.6L17.4 16M12 20.3l1.6-2.4m4.8 2.4-1.6-2.4"
-            stroke="#1d2a44"
-            stroke-width="1.2"
-          />
-        </svg>
+        <span id="clubBadge"></span>
         <div>
           <h1 id="clubName">Mossbank Rovers</h1>
-          <div class="sub">Little Pitch FC · a pocket football manager</div>
+          <div class="sub" id="clubSub">Little Pitch FC</div>
         </div>
         <div class="sp"></div>
         <span class="chip" id="chipSeason">Season 1</span><span class="chip" id="chipWeek">Week 1 of 14</span
-        ><span class="chip" id="chipRec">0W 0D 0L</span>
+        ><span class="chip" id="chipRec">0W 0D 0L</span
+        ><button class="chip" id="helpBtn" title="Show the tips again">?</button>
       </div>
 
       <section id="hub" data-tab="today">
@@ -92,6 +84,7 @@
         <span>Your club is saved in this browser.</span><button id="reset">Start a new club</button>
       </div>
     </div>
+    <div id="onb" class="onb" hidden></div>
     <div class="modal" id="modal"><div class="card" id="mcard"></div></div>
 
     <script>

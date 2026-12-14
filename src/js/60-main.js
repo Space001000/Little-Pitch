@@ -36,6 +36,7 @@ const loop = () => {
 };
 if (G.week >= WEEKS && !G.history.find(h => h.s === G.season)) seasonEnd();
 renderHub();
+if (FRESH) openOnb();
 loop();
 document.fonts &&
   document.fonts.ready.then(() => {

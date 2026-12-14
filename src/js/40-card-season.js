@@ -156,11 +156,7 @@ $('#mcard').addEventListener('click', e => {
   }
   if (e.target.closest('#rsYes')) {
     closeModal();
-    localStorage.removeItem(KEY);
-    G = newGame();
-    save();
-    tab = 'today';
-    renderHub();
+    openOnb();
     return;
   }
   if (e.target.closest('#nsRev')) {

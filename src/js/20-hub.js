@@ -53,6 +53,9 @@ let tab = 'today',
   sel = null;
 function renderTop() {
   const r = US().row;
+  $('#clubBadge').innerHTML = badgeH(US());
+  $('#clubName').textContent = US().name;
+  $('#clubSub').textContent = G.div || 'Little Pitch FC';
   $('#chipSeason').textContent = `Season ${G.season}`;
   $('#chipWeek').textContent =
     G.pre > 0
@@ -93,7 +96,7 @@ function renderNext() {
   const pos = table().findIndex(x => x.i !== 0 && x.t === opp) + 1;
   const inj = US().squad.filter(p => p.inj > 0).length;
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
- <div class="vs"><svg class="badge" viewBox="0 0 30 34"><path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="${opp.col2}"/><path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="${opp.col}"/></svg><h2>${esc(opp.name)}</h2></div>
+ <div class="vs">${badgeH(opp)}<h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
@@ -384,7 +387,7 @@ function renderLeague() {
  ${rows
    .map((x, k) => {
      const r = x.t.row;
-     return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${x.t.col};border:2px solid ${x.t.col2};vertical-align:-1px;margin-right:6px"></span>${esc(x.t.name)}</td><td></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
+     return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td>${badgeH(x.t, 'badge sm')}${esc(x.t.name)}</td><td></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
    })
    .join('')}</tbody></table></div>
  ${ourPoints()}
@@ -406,7 +409,8 @@ function renderPanel() {
     .querySelectorAll('#tabs button')
     .forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
   $('#panel').innerHTML =
-    tab === 'squad'
+    (tab === 'today' ? '' : tipHTML(tab)) +
+    (tab === 'squad'
       ? renderSquad()
       : tab === 'train'
         ? renderTrain()
@@ -414,7 +418,7 @@ function renderPanel() {
           ? tacticsHTML(false)
           : tab === 'club'
             ? renderClub()
-            : '';
+            : '');
   renderAttn();
 }
 function goTo(t) {
@@ -472,6 +476,7 @@ $('#tabs').addEventListener('click', e => {
   goTo(b.dataset.t);
 });
 $('#attn').addEventListener('click', e => {
+  if (tipClick(e)) return;
   const b = e.target.closest('[data-go]');
   if (b) goTo(b.dataset.go);
 });
@@ -480,6 +485,11 @@ if (typeof addEventListener === 'function')
     if (tab === 'today' && wide()) renderPanel();
   });
 $('#panel').addEventListener('click', e => {
+  if (tipClick(e)) return;
+  if (e.target.closest('[data-o="edit"]')) {
+    openOnb('edit');
+    return;
+  }
   const T = US();
   const gb = e.target.closest('[data-goty]');
   if (gb) {

@@ -60,9 +60,36 @@ function roundRobin(n) {
   return rs.concat(rs.map(r => r.map(([a, b]) => [b, a])));
 }
 const blankRow = () => ({ p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
-function newGame() {
+/* where a new club starts: how strong the squad is, the money, and what the board hopes for */
+const STORIES = {
+  under: {
+    n: 'Underdogs',
+    lvl: 44,
+    cash: 2600,
+    stars: 2,
+    d: 'Bottom of the league last season. A young squad and a small crowd, with a little money put aside.',
+    wish: 'youth'
+  },
+  mid: {
+    n: 'Mid-table',
+    lvl: 50,
+    cash: 2000,
+    stars: 3,
+    d: 'Somewhere between fifth and seventh for years now. A settled squad, and a board that would like to see some progress.',
+    wish: 'style'
+  },
+  giant: {
+    n: 'Fallen giants',
+    lvl: 57,
+    cash: 1300,
+    stars: 4,
+    d: 'Champions not long ago. Most of that side is still here, older now and on big contracts.',
+    wish: 'books'
+  }
+};
+function newGame(story = 'mid') {
   NAMES_USED.clear();
-  const lv = [50, ...shuffle([44, 46, 48, 50, 52, 54, 56])];
+  const lv = [STORIES[story].lvl, ...shuffle([44, 46, 48, 50, 52, 54, 56])];
   const teams = CLUBS.map((c, i) => {
     /* the two weakest clubs sit deep and hit on the break; the rest pick one of the other plans */
     let sty = pick(['short', 'direct', 'wing', 'shoot']);
@@ -88,7 +115,9 @@ let G;
 try {
   G = JSON.parse(localStorage.getItem(KEY));
 } catch (e) {}
-if (!G || G.v !== 1) G = newGame();
+/* no save yet: the first visit, so the club-founding screens open */
+const FRESH = !G || G.v !== 1;
+if (FRESH) G = newGame();
 if (G.day == null) {
   G.day = 0;
   G.dayLog = [];

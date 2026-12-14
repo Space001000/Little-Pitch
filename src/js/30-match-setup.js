@@ -160,8 +160,7 @@ function startMatch(fr) {
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(frame);
 }
-const badgeH = T =>
-  `<svg class="badge" viewBox="0 0 30 34"><path d="M15 1 28 5v11c0 9-6 14-13 17C8 30 2 25 2 16V5z" fill="${T.col2}"/><path d="M15 4 25 7v9c0 7-4.5 11-10 13.6C9.5 27 5 23 5 16V7z" fill="${T.col}"/></svg>`;
+
 function kickoff(ti) {
   M.cele = null;
   M.possTi = ti;

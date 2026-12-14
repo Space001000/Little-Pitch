@@ -1,5 +1,5 @@
 /* UI smoke test: opens the built index.html on a phone and a desktop viewport, visits every
-   tab and Club section, swaps two players, opens the extra-work sheet, plays a match to full time.
+   new-club screen, tab and Club section, swaps two players, opens the extra-work sheet, plays a match to full time.
    Fails on any page error or horizontal overflow. Screenshots go to tools/ui/out/ (not committed).
    Keep this in step with the UI: when a screen, id or data attribute changes, change it here too. */
 const { chromium, devices } = require('playwright');
@@ -41,6 +41,22 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.evaluate(() => localStorage.clear());
     await p.reload();
     await p.waitForTimeout(400);
+    // a fresh load opens the new-club screens: go through all of them once (phone), or skip (desktop)
+    if (tag === 'phone') {
+      for (const n of ['welcome', 'story', 'club', 'league', 'board', 'squad']) {
+        await shot('onb-' + n);
+        await overflow('onb-' + n);
+        if (n === 'story') await p.click('#onb [data-o="story"][data-v="under"]');
+        if (n === 'club') {
+          await p.fill('#oName', 'Harbour Wanderers');
+          await p.click('#onb [data-o="dice"]');
+        }
+        await p.click('#onb [data-o="next"], #onb [data-o="done"]');
+      }
+    } else await p.click('#onb [data-o="quick"]');
+    if (!(await p.evaluate(() => document.getElementById('onb').hidden)))
+      errs.push('new-club screens still open');
+    if (await p.$('[data-tipok]')) await p.click('[data-tipok] >> nth=0');
     if (await p.$('#youthDone')) await p.click('#youthDone');
     for (let k = 0; k < 3 && (await p.evaluate(() => __lp.G.pre > 0)); k++) {
       await p.click('#dRest');
@@ -72,7 +88,8 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.click('[data-f="4-2-3-1"]');
     await tab('squad');
     if ((await p.locator('.lpitch .dot').count()) !== 11) throw new Error('line-up should show 11 players');
-    if (!(await p.locator('.lpitch .dot .ps', { hasText: 'AM' }).count())) throw new Error('no AM spot in 4-2-3-1');
+    if (!(await p.locator('.lpitch .dot .ps', { hasText: 'AM' }).count()))
+      throw new Error('no AM spot in 4-2-3-1');
     await shot('squad-4231');
     await overflow('squad-4231');
     await tab('tactics');
@@ -82,6 +99,10 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
       await shot('club-' + s);
       await overflow('club-' + s);
     }
+    await p.click('[data-cs="over"]');
+    await p.click('[data-o="edit"]');
+    await shot('club-edit');
+    await p.click('#onb [data-o="cancel"]');
     if (tag === 'phone') await tab('today');
     await p.click('#dTrain');
     /* the session's result is a training report card */

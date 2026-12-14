@@ -249,9 +249,11 @@ function attention() {
 }
 function renderAttn() {
   const a = attention();
-  $('#attn').innerHTML = a.length
-    ? `<h3 class="sm">Needs attention</h3>${a.map(([c, ic, t, go]) => `<button class="att ${c}" data-go="${go}"><i>${ic}</i><span>${t}</span><em>›</em></button>`).join('')}`
-    : '';
+  $('#attn').innerHTML =
+    tipHTML('today') +
+    (a.length
+      ? `<h3 class="sm">Needs attention</h3>${a.map(([c, ic, t, go]) => `<button class="att ${c}" data-go="${go}"><i>${ic}</i><span>${t}</span><em>›</em></button>`).join('')}`
+      : '');
 }
 /* ---------- Club: sub-sections ---------- */
 let clubSub = 'over';
@@ -280,6 +282,7 @@ function renderClubTabs() {
 }
 function clubOverview() {
   const C = G.club,
+    B = G.board,
     T = US(),
     w = wages(T),
     { pts, perWk } = cashTrend(),
@@ -297,8 +300,10 @@ function clubOverview() {
  <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · stadium ${capNow().toLocaleString('en-GB')}</small></div>
  <div class="kpi"><span>The board</span><b>${pos && US().row.p ? ord(pos) : '–'} <small>target ${ord(C.target)}</small></b><small>${C.verdict ? esc(C.verdict) : !US().row.p ? 'No matches yet.' : pos <= C.target ? 'On track.' : 'Below target so far.'}</small></div>
  </div>
+ ${B ? `<div class="res">${esc(B.name)}, chairman: "${esc(WISHES[B.wish][1])}"</div>` : ''}
  ${b ? `<button class="att warn" data-cs="fac"><i>🏗️</i><span>Building ${b.n} level ${fl(b.k) + 1}: ${C.build.left} week${C.build.left > 1 ? 's' : ''} left. ${b.bd}</span><em>›</em></button>` : ''}
- ${ending.length ? `<button class="att warn" data-cs="con"><i>📝</i><span>Last season of contract: ${ending.map(p => esc(p.name)).join(', ')}. Renew them or they leave at season end.</span><em>›</em></button>` : ''}`;
+ ${ending.length ? `<button class="att warn" data-cs="con"><i>📝</i><span>Last season of contract: ${ending.map(p => esc(p.name)).join(', ')}. Renew them or they leave at season end.</span><em>›</em></button>` : ''}
+ <div class="orow" style="margin-top:12px"><button class="opt" data-o="edit">Edit club name, colours and badge</button></div>`;
 }
 function clubContracts() {
   const T = US(),

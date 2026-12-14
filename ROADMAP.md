@@ -9,7 +9,8 @@ From the audit (`AUDIT.md`), in the suggested order. Not yet chosen which comes 
    a board target that doesn't drop with a weakening squad. Money over many seasons is untested.
 2. **A living league:** AI clubs renew, release, buy cheaply and promote youth; players retire (ours too).
 3. **Saves:** a version number with step-by-step upgrades; export and import.
-4. **First-time guidance:** a short how-to-play and a sensible first screen (today a new club opens on youth day).
+4. ✅ **First-time guidance / founding a club:** welcome screen, a starting story (Underdogs, Mid-table, Fallen giants: squad level, money, board target), name, colours and a badge editor, the league with every club's character, the chairman and his wish, three players worth knowing, then a one-time tip card per screen (the ? in the header shows them again). "Just throw me in" skips it all. Edit club on Club → Overview. Old saves keep their club, with a badge made from the name.
+   - Open: the board's wish is shown but not yet judged at season end.
 5. **Management tests in the repo** (only the UI smoke test, `npm run ui`, exists).
 
 ## Later 💭
