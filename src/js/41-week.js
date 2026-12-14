@@ -247,7 +247,7 @@ function benchInjured(T) {
     for (let j = 11; j < T.squad.length; j++) {
       const q = T.squad[j];
       if (q.inj > 0) continue;
-      const v = ovr(q, sl[i][2]) * (1 + 2 * comfort(npFit(q.np, sl[i])));
+      const v = rateAt(q, sl[i]) * (1 + 2 * comfort(npFit(q.np, sl[i])));
       if (v > bv) {
         bv = v;
         bj = j;

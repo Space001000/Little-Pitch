@@ -10,6 +10,34 @@ const ovr = (p, r) =>
           ? 0.34 * p.pas + 0.14 * p.drb + 0.12 * p.tac + 0.15 * p.sho + 0.15 * p.sta + 0.1 * p.pac
           : 0.42 * p.sho + 0.22 * p.pac + 0.18 * p.drb + 0.1 * p.pas + 0.08 * p.str
   );
+/* rating in a natural position: what that spot actually asks for */
+const NP_W = {
+  CB: { tac: 0.4, str: 0.26, pac: 0.12, pas: 0.12, sta: 0.1 },
+  FB: { tac: 0.3, pac: 0.25, sta: 0.2, pas: 0.15, drb: 0.1 },
+  DM: { tac: 0.3, pas: 0.3, sta: 0.2, str: 0.1, pac: 0.1 },
+  CM: { pas: 0.38, sta: 0.17, drb: 0.15, tac: 0.1, sho: 0.1, pac: 0.1 },
+  AM: { pas: 0.3, drb: 0.25, sho: 0.25, pac: 0.1, sta: 0.1 },
+  W: { pac: 0.3, drb: 0.28, sho: 0.15, pas: 0.15, sta: 0.12 },
+  ST: { sho: 0.45, pac: 0.2, drb: 0.15, str: 0.12, pas: 0.08 }
+};
+const ovrNP = (p, np) => {
+  const w = NP_W[np];
+  if (!w) return ovr(p, 'GK');
+  let s = 0;
+  for (const k in w) s += w[k] * p[k];
+  return Math.round(s);
+};
+/* rating in a formation slot (a number 10 counts as AM) */
+const rateAt = (p, s) => ovrNP(p, s[3] === 'AM' ? 'AM' : slotNP(s));
+/* strong foot: R, L or B (both) */
+const footOf = k => (x => (x < 0.72 ? 'R' : x < 0.94 ? 'L' : 'B'))(hashN(k + 'ft'));
+const FOOT_NAME = { R: 'Right foot', L: 'Left foot', B: 'Both feet' };
+/* is his strong foot the inside one at this y? (a right-footer on the left, a left-footer on the right) */
+const footIn = (p, y, ti) => {
+  if (p.ft === 'B') return true;
+  const left = y < PH / 2 === dir(ti) > 0;
+  return left ? p.ft !== 'L' : p.ft === 'L';
+};
 
 /* ---------- natural positions: what a player really is, beyond GK/DF/MF/FW ---------- */
 const NP_NAME = {
@@ -197,5 +225,7 @@ function mkPlayer(pos, lvl, used) {
   for (const k of STATS) p.pot[k] = rollGrade();
   persona(p);
   if (p.tall) b('str', 7);
+  /* strong foot, from who he is (no draw, so leagues stay the same) */
+  p.ft = footOf(p.first + p.name + p.pac + p.sho + p.age);
   return p;
 }

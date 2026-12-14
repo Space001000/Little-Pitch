@@ -160,7 +160,7 @@ function renderSquad() {
           role = sl[i][3] === 'AM' ? 'AM' : want,
           f = fitC(i),
           pos = p.np === role ? role : `${p.np}<i>→</i>${role}`;
-        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${ovr(p, sl[i][2])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span><span class="ps"><b>${ovr(p, sl[i][2])}</b>${pos}</span></button>`;
+        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${rateAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span><span class="ps"><b>${rateAt(p, sl[i])}</b>${pos}</span></button>`;
       })
       .join(''),
     bench = T.squad

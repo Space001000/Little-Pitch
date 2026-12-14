@@ -58,7 +58,7 @@ function aiSubs() {
     bv = -1;
   for (const p of bench) {
     if (p.pos === 'GK') continue;
-    const v = ovr(p, m.sl[2]) * (1 + 2 * comfort(npFit(p.np, m.sl)));
+    const v = rateAt(p, m.sl) * (1 + 2 * comfort(npFit(p.np, m.sl)));
     if (v > bv) {
       bv = v;
       best = p;
@@ -86,7 +86,7 @@ function subsHTML() {
      ? bench
          .map(
            p =>
-             `<button class="opt subp" data-sin="${p.id}" ${left && subSel ? '' : 'disabled'}><b>${esc(p.first[0])}. ${esc(p.name)}</b><span>${p.np} · ${ovr(p, subSel ? subSel.sl[2] : p.pos)} in that slot</span><span>${fitTag(p.fit)}</span></button>`
+             `<button class="opt subp" data-sin="${p.id}" ${left && subSel ? '' : 'disabled'}><b>${esc(p.first[0])}. ${esc(p.name)}</b><span>${p.np} · ${subSel ? rateAt(p, subSel.sl) : best(p)} in that slot</span><span>${fitTag(p.fit)}</span></button>`
          )
          .join('')
      : '<p class="note">Nobody left on the bench.</p>'

@@ -12,7 +12,7 @@ function gkMargin(k, b, gx, ty, hT, v, kind) {
       0.33 -
       k.p.ref / 600 -
       (has(k.p, 'cat') ? 0.07 : 0) +
-      (kind === 'curl' ? 0.06 : 0) +
+      (kind === 'curl' ? 0.16 : 0) +
       (k.stun > 0 ? 0.3 : 0);
   const ta = Math.max(0, T - react),
     reach = Math.min(
@@ -74,7 +74,10 @@ function shoot(m) {
         ? 'head'
         : D < 15 && h < 1.5
           ? 'placed'
-          : D > (has(m.p, 'finesse') ? 14 : 17) && (m.p.pas > 55 || has(m.p, 'finesse')) && far && h < 1.5
+          : D > (has(m.p, 'finesse') || (m.cutT != null && M.t - m.cutT < 4) ? 13 : 16) &&
+              far &&
+              /* curled round the keeper with the inside of the strong foot */
+              (has(m.p, 'finesse') || (footIn(m.p, m.y, m.ti) && m.p.sho + 0.5 * m.p.pas > 66))
             ? 'curl'
             : 'blast';
       cands.push({ ty, h, kind });

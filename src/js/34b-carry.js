@@ -84,15 +84,16 @@ function carryOptions(m, opts, here, noise, opp, f, st, cnt, ment) {
     );
     const wide = Math.abs(b.y - PH / 2) > 14 && fx(b.x, ti) > PW * 0.45,
       inward = Math.abs(py - PH / 2) < Math.abs(b.y - PH / 2) - 2;
+    /* an inverted winger (strong foot on the inside) likes to come in; a classic one goes down the line */
+    const inv = wide && m.sl[2] !== 'DF' && footIn(m.p, b.y, ti);
     const wf = !wide
       ? 1
       : inward
-        ? has(m.p, 'inside')
-          ? 1.35
-          : has(m.p, 'crosser')
-            ? 0.8
-            : 1
-        : (has(m.p, 'crosser') ? 1.3 : 1) * (st === 'wing' ? 1 + 0.3 * f : 1);
+        ? (has(m.p, 'inside') ? 1.35 : has(m.p, 'crosser') ? 0.8 : 1) *
+          (m.sl[2] === 'DF' ? 1 : inv ? 1.2 + (0.3 * m.p.sho) / 100 : 0.9)
+        : (has(m.p, 'crosser') ? 1.3 : 1) *
+          (st === 'wing' ? 1 + 0.3 * f : 1) *
+          (m.sl[2] === 'DF' ? 1 : inv ? 0.92 : 1.08);
     let gain = val(px, py, ti) - (wide ? wingV(px, py, ti) : 0);
     /* cutting across: worth it for the look at goal it opens, not the ground it gains */
     if (across) {

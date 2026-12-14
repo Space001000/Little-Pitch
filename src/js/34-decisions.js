@@ -141,6 +141,10 @@ function habit(m, o, D, press) {
   if (o.k === 'shoot')
     return (
       (ps.ego - 0.5) * 0.03 +
+      /* just cut in onto his strong foot: that's what he came inside for */
+      (m.cutT != null && M.t - m.cutT < 3 && D < 26 && footIn(p, M.ball.y, m.ti)
+        ? 0.012 + (0.018 * p.sho) / 100
+        : 0) +
       (has(p, 'rocket') && D > 20 ? 0.015 : 0) +
       (D < 14 ? 0.01 : 0) +
       (st === 'shoot' ? 0.008 : 0)
@@ -168,8 +172,11 @@ function habit(m, o, D, press) {
           0.012 +
           (has(p, 'crosser') ? 0.01 : 0) +
           (st === 'wing' ? 0.008 : 0) -
-          (has(p, 'inside') ? 0.01 : 0);
+          (has(p, 'inside') ? 0.01 : 0) -
+          (m.sl[2] !== 'DF' && footIn(p, b.y, m.ti) ? 0.006 : 0);
       if (o.cut && has(p, 'inside')) h += 0.015;
+      if (o.cut && m.sl[2] !== 'DF' && footIn(p, b.y, m.ti))
+        h += 0.008 + (0.01 * p.sho) / 100 + 0.008 * ps.ego;
     }
     return h;
   }

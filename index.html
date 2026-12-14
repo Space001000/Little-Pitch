@@ -2139,6 +2139,34 @@ const ovr = (p, r) =>
           ? 0.34 * p.pas + 0.14 * p.drb + 0.12 * p.tac + 0.15 * p.sho + 0.15 * p.sta + 0.1 * p.pac
           : 0.42 * p.sho + 0.22 * p.pac + 0.18 * p.drb + 0.1 * p.pas + 0.08 * p.str
   );
+/* rating in a natural position: what that spot actually asks for */
+const NP_W = {
+  CB: { tac: 0.4, str: 0.26, pac: 0.12, pas: 0.12, sta: 0.1 },
+  FB: { tac: 0.3, pac: 0.25, sta: 0.2, pas: 0.15, drb: 0.1 },
+  DM: { tac: 0.3, pas: 0.3, sta: 0.2, str: 0.1, pac: 0.1 },
+  CM: { pas: 0.38, sta: 0.17, drb: 0.15, tac: 0.1, sho: 0.1, pac: 0.1 },
+  AM: { pas: 0.3, drb: 0.25, sho: 0.25, pac: 0.1, sta: 0.1 },
+  W: { pac: 0.3, drb: 0.28, sho: 0.15, pas: 0.15, sta: 0.12 },
+  ST: { sho: 0.45, pac: 0.2, drb: 0.15, str: 0.12, pas: 0.08 }
+};
+const ovrNP = (p, np) => {
+  const w = NP_W[np];
+  if (!w) return ovr(p, 'GK');
+  let s = 0;
+  for (const k in w) s += w[k] * p[k];
+  return Math.round(s);
+};
+/* rating in a formation slot (a number 10 counts as AM) */
+const rateAt = (p, s) => ovrNP(p, s[3] === 'AM' ? 'AM' : slotNP(s));
+/* strong foot: R, L or B (both) */
+const footOf = k => (x => (x < 0.72 ? 'R' : x < 0.94 ? 'L' : 'B'))(hashN(k + 'ft'));
+const FOOT_NAME = { R: 'Right foot', L: 'Left foot', B: 'Both feet' };
+/* is his strong foot the inside one at this y? (a right-footer on the left, a left-footer on the right) */
+const footIn = (p, y, ti) => {
+  if (p.ft === 'B') return true;
+  const left = y < PH / 2 === dir(ti) > 0;
+  return left ? p.ft !== 'L' : p.ft === 'L';
+};
 
 /* ---------- natural positions: what a player really is, beyond GK/DF/MF/FW ---------- */
 const NP_NAME = {
@@ -2326,6 +2354,8 @@ function mkPlayer(pos, lvl, used) {
   for (const k of STATS) p.pot[k] = rollGrade();
   persona(p);
   if (p.tall) b('str', 7);
+  /* strong foot, from who he is (no draw, so leagues stay the same) */
+  p.ft = footOf(p.first + p.name + p.pac + p.sho + p.age);
   return p;
 }
 
@@ -2539,6 +2569,7 @@ const SUPER = [
 /* dribbling and strength came later: players from older saves get them from what they already are */
 function addStats(p) {
   if (!p.np) p.np = npFromStats(p);
+  if (!p.ft) p.ft = footOf(p.id);
   if (p.drb == null)
     p.drb = clamp(
       Math.round(
@@ -2679,7 +2710,7 @@ function autoPick(T) {
       bv = -1;
     pool.forEach((p, j) => {
       const v =
-        ovr(p, sl[i][2]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100) -
+        rateAt(p, sl[i]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100) -
         (p.inj > 0 ? 1000 : 0);
       if (v > bv) {
         bv = v;
@@ -2689,7 +2720,7 @@ function autoPick(T) {
     xi[i] = pool.splice(bi, 1)[0];
   }
   /* the bench: the best fit player of each line first, then the rest */
-  const ok = p => (p.inj > 0 ? 0 : ovr(p, p.pos)),
+  const ok = p => (p.inj > 0 ? 0 : ovrNP(p, p.np)),
     bench = [];
   for (const r of ['GK', 'DF', 'MF', 'FW']) {
     const c = pool.filter(p => p.pos === r).sort((a, b) => ok(b) - ok(a))[0];
@@ -2699,7 +2730,7 @@ function autoPick(T) {
 }
 const rating = T => {
   const sl = FORM[T.tactic.form];
-  return T.squad.slice(0, 11).reduce((a, p, i) => a + ovr(p, sl[i][2]), 0) / 11;
+  return T.squad.slice(0, 11).reduce((a, p, i) => a + rateAt(p, sl[i]), 0) / 11;
 };
 function roundRobin(n) {
   const ids = shuffle([...Array(n).keys()]),
@@ -3805,7 +3836,7 @@ function renderSquad() {
           role = sl[i][3] === 'AM' ? 'AM' : want,
           f = fitC(i),
           pos = p.np === role ? role : `${p.np}<i>→</i>${role}`;
-        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${ovr(p, sl[i][2])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span><span class="ps"><b>${ovr(p, sl[i][2])}</b>${pos}</span></button>`;
+        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${rateAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span><span class="ps"><b>${rateAt(p, sl[i])}</b>${pos}</span></button>`;
       })
       .join(''),
     bench = T.squad
@@ -5293,7 +5324,7 @@ function gkMargin(k, b, gx, ty, hT, v, kind) {
       0.33 -
       k.p.ref / 600 -
       (has(k.p, 'cat') ? 0.07 : 0) +
-      (kind === 'curl' ? 0.06 : 0) +
+      (kind === 'curl' ? 0.16 : 0) +
       (k.stun > 0 ? 0.3 : 0);
   const ta = Math.max(0, T - react),
     reach = Math.min(
@@ -5355,7 +5386,10 @@ function shoot(m) {
         ? 'head'
         : D < 15 && h < 1.5
           ? 'placed'
-          : D > (has(m.p, 'finesse') ? 14 : 17) && (m.p.pas > 55 || has(m.p, 'finesse')) && far && h < 1.5
+          : D > (has(m.p, 'finesse') || (m.cutT != null && M.t - m.cutT < 4) ? 13 : 16) &&
+              far &&
+              /* curled round the keeper with the inside of the strong foot */
+              (has(m.p, 'finesse') || (footIn(m.p, m.y, m.ti) && m.p.sho + 0.5 * m.p.pas > 66))
             ? 'curl'
             : 'blast';
       cands.push({ ty, h, kind });
@@ -5630,6 +5664,10 @@ function habit(m, o, D, press) {
   if (o.k === 'shoot')
     return (
       (ps.ego - 0.5) * 0.03 +
+      /* just cut in onto his strong foot: that's what he came inside for */
+      (m.cutT != null && M.t - m.cutT < 3 && D < 26 && footIn(p, M.ball.y, m.ti)
+        ? 0.012 + (0.018 * p.sho) / 100
+        : 0) +
       (has(p, 'rocket') && D > 20 ? 0.015 : 0) +
       (D < 14 ? 0.01 : 0) +
       (st === 'shoot' ? 0.008 : 0)
@@ -5657,8 +5695,11 @@ function habit(m, o, D, press) {
           0.012 +
           (has(p, 'crosser') ? 0.01 : 0) +
           (st === 'wing' ? 0.008 : 0) -
-          (has(p, 'inside') ? 0.01 : 0);
+          (has(p, 'inside') ? 0.01 : 0) -
+          (m.sl[2] !== 'DF' && footIn(p, b.y, m.ti) ? 0.006 : 0);
       if (o.cut && has(p, 'inside')) h += 0.015;
+      if (o.cut && m.sl[2] !== 'DF' && footIn(p, b.y, m.ti))
+        h += 0.008 + (0.01 * p.sho) / 100 + 0.008 * ps.ego;
     }
     return h;
   }
@@ -6309,15 +6350,16 @@ function carryOptions(m, opts, here, noise, opp, f, st, cnt, ment) {
     );
     const wide = Math.abs(b.y - PH / 2) > 14 && fx(b.x, ti) > PW * 0.45,
       inward = Math.abs(py - PH / 2) < Math.abs(b.y - PH / 2) - 2;
+    /* an inverted winger (strong foot on the inside) likes to come in; a classic one goes down the line */
+    const inv = wide && m.sl[2] !== 'DF' && footIn(m.p, b.y, ti);
     const wf = !wide
       ? 1
       : inward
-        ? has(m.p, 'inside')
-          ? 1.35
-          : has(m.p, 'crosser')
-            ? 0.8
-            : 1
-        : (has(m.p, 'crosser') ? 1.3 : 1) * (st === 'wing' ? 1 + 0.3 * f : 1);
+        ? (has(m.p, 'inside') ? 1.35 : has(m.p, 'crosser') ? 0.8 : 1) *
+          (m.sl[2] === 'DF' ? 1 : inv ? 1.2 + (0.3 * m.p.sho) / 100 : 0.9)
+        : (has(m.p, 'crosser') ? 1.3 : 1) *
+          (st === 'wing' ? 1 + 0.3 * f : 1) *
+          (m.sl[2] === 'DF' ? 1 : inv ? 0.92 : 1.08);
     let gain = val(px, py, ti) - (wide ? wingV(px, py, ti) : 0);
     /* cutting across: worth it for the look at goal it opens, not the ground it gains */
     if (across) {
@@ -8370,7 +8412,7 @@ function aiSubs() {
     bv = -1;
   for (const p of bench) {
     if (p.pos === 'GK') continue;
-    const v = ovr(p, m.sl[2]) * (1 + 2 * comfort(npFit(p.np, m.sl)));
+    const v = rateAt(p, m.sl) * (1 + 2 * comfort(npFit(p.np, m.sl)));
     if (v > bv) {
       bv = v;
       best = p;
@@ -8398,7 +8440,7 @@ function subsHTML() {
      ? bench
          .map(
            p =>
-             `<button class="opt subp" data-sin="${p.id}" ${left && subSel ? '' : 'disabled'}><b>${esc(p.first[0])}. ${esc(p.name)}</b><span>${p.np} · ${ovr(p, subSel ? subSel.sl[2] : p.pos)} in that slot</span><span>${fitTag(p.fit)}</span></button>`
+             `<button class="opt subp" data-sin="${p.id}" ${left && subSel ? '' : 'disabled'}><b>${esc(p.first[0])}. ${esc(p.name)}</b><span>${p.np} · ${subSel ? rateAt(p, subSel.sl) : best(p)} in that slot</span><span>${fitTag(p.fit)}</span></button>`
          )
          .join('')
      : '<p class="note">Nobody left on the bench.</p>'
@@ -9026,7 +9068,7 @@ function openCard(p) {
               : ['Steady form', '–'];
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
-  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''}</span><span>Ovr ${ovr(p, p.pos)}</span></div>
+  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}</span><span>Ovr ${best(p)}</span></div>
   <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
@@ -9427,7 +9469,7 @@ function benchInjured(T) {
     for (let j = 11; j < T.squad.length; j++) {
       const q = T.squad[j];
       if (q.inj > 0) continue;
-      const v = ovr(q, sl[i][2]) * (1 + 2 * comfort(npFit(q.np, sl[i])));
+      const v = rateAt(q, sl[i]) * (1 + 2 * comfort(npFit(q.np, sl[i])));
       if (v > bv) {
         bv = v;
         bj = j;
@@ -9504,7 +9546,7 @@ const money = k =>
   (Math.abs(k) >= 1000
     ? `£${(Math.abs(k) / 1000).toFixed(Math.abs(k) >= 10000 ? 0 : 1)}m`
     : `£${Math.round(Math.abs(k))}k`);
-const best = p => ovr(p, p.pos);
+const best = p => ovrNP(p, p.np);
 /* what a player is worth, and what he earns: both grow steeply with quality */
 function value(p) {
   const o = best(p),

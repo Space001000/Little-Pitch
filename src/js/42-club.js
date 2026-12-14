@@ -7,7 +7,7 @@ const money = k =>
   (Math.abs(k) >= 1000
     ? `£${(Math.abs(k) / 1000).toFixed(Math.abs(k) >= 10000 ? 0 : 1)}m`
     : `£${Math.round(Math.abs(k))}k`);
-const best = p => ovr(p, p.pos);
+const best = p => ovrNP(p, p.np);
 /* what a player is worth, and what he earns: both grow steeply with quality */
 function value(p) {
   const o = best(p),

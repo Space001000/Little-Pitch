@@ -22,7 +22,7 @@ function autoPick(T) {
       bv = -1;
     pool.forEach((p, j) => {
       const v =
-        ovr(p, sl[i][2]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100) -
+        rateAt(p, sl[i]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100) -
         (p.inj > 0 ? 1000 : 0);
       if (v > bv) {
         bv = v;
@@ -32,7 +32,7 @@ function autoPick(T) {
     xi[i] = pool.splice(bi, 1)[0];
   }
   /* the bench: the best fit player of each line first, then the rest */
-  const ok = p => (p.inj > 0 ? 0 : ovr(p, p.pos)),
+  const ok = p => (p.inj > 0 ? 0 : ovrNP(p, p.np)),
     bench = [];
   for (const r of ['GK', 'DF', 'MF', 'FW']) {
     const c = pool.filter(p => p.pos === r).sort((a, b) => ok(b) - ok(a))[0];
@@ -42,7 +42,7 @@ function autoPick(T) {
 }
 const rating = T => {
   const sl = FORM[T.tactic.form];
-  return T.squad.slice(0, 11).reduce((a, p, i) => a + ovr(p, sl[i][2]), 0) / 11;
+  return T.squad.slice(0, 11).reduce((a, p, i) => a + rateAt(p, sl[i]), 0) / 11;
 };
 function roundRobin(n) {
   const ids = shuffle([...Array(n).keys()]),
