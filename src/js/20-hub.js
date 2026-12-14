@@ -225,7 +225,7 @@ function renderSquad() {
                `<span class="tg ${TRAITS[t.id].flaw ? 'warn' : 'star'}">${TRAITS[t.id].flaw ? '⚠' : '★'} ${TRAITS[t.id].n}</span>`
            )
        ].join('');
-     return `<button class="pc" data-card="${i}"><span class="ov"><b>${best(p)}</b><small>${p.np}</small></span><span class="pcm"><span class="pcn"><b>${pName(p)}</b> <small>#${p.num} · ${p.age}</small></span><span class="ks">${KEY_STATS[p.np].map(k => `<span>${AB[k]} <b>${p[k]}</b></span>`).join('')}</span><span class="tgs">${tags}</span><span class="fit" title="Fitness ${Math.round(p.fit)}"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span></span></button>`;
+     return `<button class="pc" data-card="${i}"><span class="por"><img src="${sprURL(T, p)}" alt=""><b class="tier ${best(p) >= 65 ? 't3' : best(p) >= 55 ? 't2' : 't1'}">${best(p)}</b><small>${p.np}</small></span><span class="pcm"><span class="pcn"><b>${pName(p)}</b> <small>#${p.num} · ${p.age}</small></span><span class="ks">${KEY_STATS[p.np].map(k => `<span>${AB[k]} <b>${p[k]}</b></span>`).join('')}</span><span class="tgs">${tags}</span><span class="fit" title="Fitness ${Math.round(p.fit)}"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span></span></button>`;
    })
    .join('')}</div>`;
 }

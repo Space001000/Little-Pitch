@@ -1272,25 +1272,60 @@ select {
   padding: 10px;
   font-weight: 600;
 }
-.pc .ov {
+/* portrait: the player in our kit on a patch of grass, rating badge in the corner */
+.pc .por {
   flex: none;
-  width: 46px;
+  position: relative;
+  width: 58px;
+  min-height: 76px;
   border-radius: 10px;
-  background: var(--navy);
-  color: #fff;
+  overflow: hidden;
+  background: #3e9447 repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 25%, transparent 25% 50%);
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  line-height: 1.1;
 }
-.pc .ov b {
-  font-family: 'Pixelify Sans', sans-serif;
-  font-size: 22px;
+.pc .por img {
+  width: 36px;
+  height: 54px;
+  margin-bottom: 14px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3));
 }
-.pc .ov small {
-  font-size: 11px;
-  opacity: 0.8;
+.pc .por .tier {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  min-width: 24px;
+  padding: 0 3px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 18px;
+  text-align: center;
+  color: #1d2a44;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+.tier.t3 {
+  background: linear-gradient(#ffe07a, #e8b23a);
+}
+.tier.t2 {
+  background: linear-gradient(#eef1f4, #b9c2cc);
+}
+.tier.t1 {
+  background: linear-gradient(#f0b98a, #c47d4a);
+}
+.pc .por small {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+  color: #fff;
+  background: rgba(10, 25, 15, 0.7);
 }
 .pcm {
   flex: 1;
@@ -3835,7 +3870,7 @@ function renderSquad() {
                `<span class="tg ${TRAITS[t.id].flaw ? 'warn' : 'star'}">${TRAITS[t.id].flaw ? '⚠' : '★'} ${TRAITS[t.id].n}</span>`
            )
        ].join('');
-     return `<button class="pc" data-card="${i}"><span class="ov"><b>${best(p)}</b><small>${p.np}</small></span><span class="pcm"><span class="pcn"><b>${pName(p)}</b> <small>#${p.num} · ${p.age}</small></span><span class="ks">${KEY_STATS[p.np].map(k => `<span>${AB[k]} <b>${p[k]}</b></span>`).join('')}</span><span class="tgs">${tags}</span><span class="fit" title="Fitness ${Math.round(p.fit)}"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span></span></button>`;
+     return `<button class="pc" data-card="${i}"><span class="por"><img src="${sprURL(T, p)}" alt=""><b class="tier ${best(p) >= 65 ? 't3' : best(p) >= 55 ? 't2' : 't1'}">${best(p)}</b><small>${p.np}</small></span><span class="pcm"><span class="pcn"><b>${pName(p)}</b> <small>#${p.num} · ${p.age}</small></span><span class="ks">${KEY_STATS[p.np].map(k => `<span>${AB[k]} <b>${p[k]}</b></span>`).join('')}</span><span class="tgs">${tags}</span><span class="fit" title="Fitness ${Math.round(p.fit)}"><i style="width:${p.fit}%;background:${fitCol(p.fit)}"></i></span></span></button>`;
    })
    .join('')}</div>`;
 }
