@@ -312,35 +312,119 @@ function onbWelcome() {
   return `<div class="owel"><h1>Little Pitch<br><span>FC</span></h1><canvas id="oScene" width="170" height="100"></canvas>
   <div class="owb"><button class="go" data-o="next">Start a club</button><button data-o="quick">Just throw me in</button></div></div>`;
 }
+/* the welcome scene: three players knocking a ball about on a whole little pitch. Looks only: RV(), never R() */
 function onbScene() {
   const cv = $('#oScene');
   if (!cv || !cv.getContext) return;
   const x = cv.getContext('2d'),
+    W = 170,
+    H = 100,
     r = (a, b, w, h, f) => {
       x.fillStyle = f;
-      x.fillRect(a, b, w, h);
-    };
-  for (let i = 0; i < 10; i++) r(i * 17, 0, 17, 100, i % 2 ? '#3f9a4e' : '#46a656');
-  x.strokeStyle = '#e9f5ea';
-  x.lineWidth = 1.5;
-  x.strokeRect(6, 6, 158, 88);
-  r(85, 6, 1.5, 88, '#e9f5ea');
-  x.beginPath();
-  x.arc(85.7, 50, 13, 0, 7);
-  x.stroke();
-  x.strokeRect(150, 38, 14, 24);
-  const guy = (a, b, c1, c2) => {
+      x.fillRect(Math.round(a), Math.round(b), w, h);
+    },
+    LINE = '#e9f5ea',
+    spot = () => ({ x: 28 + RV() * 114, y: 18 + RV() * 64 }),
+    P = [
+      { x: 60, y: 34, c1: '#f2a93b', c2: '#1d2a44' },
+      { x: 100, y: 52, c1: '#f2a93b', c2: '#1d2a44' },
+      { x: 124, y: 62, c1: '#1d2a44', c2: '#ffffff' }
+    ].map(p => ({ ...p, tx: p.x, ty: p.y, f: 1, step: 0 })),
+    B = { x: 104, y: 60, h: 0, from: 1, to: 1, t: 0, dur: 0, sx: 0, sy: 0, ex: 0, ey: 0, hold: 0.8 };
+  const pitch = () => {
+    for (let i = 0; i < 10; i++) r(i * 17, 0, 17, H, i % 2 ? '#3f9a4e' : '#46a656');
+    x.strokeStyle = LINE;
+    x.lineWidth = 1;
+    x.strokeRect(6.5, 6.5, W - 13, H - 13);
+    r(84, 7, 1, H - 14, LINE);
+    x.beginPath();
+    x.arc(84.5, 50, 12, 0, 7);
+    x.stroke();
+    for (const side of [0, 1]) {
+      const gx = side ? W - 7 : 7,
+        d = side ? -1 : 1;
+      x.strokeRect(side ? W - 6.5 - 18 : 6.5, 30.5, 18, 39); /* the box */
+      x.strokeRect(side ? W - 6.5 - 7 : 6.5, 40.5, 7, 19); /* the six-yard box */
+      r(gx + d * 13 - (side ? 1 : 0), 50, 1, 1, LINE); /* penalty spot */
+      r(side ? W - 6 : 3, 44, 3, 12, 'rgba(255,255,255,.55)'); /* the goal */
+    }
+    r(84, 50, 1, 1, LINE);
+  };
+  const guy = p => {
+    const a = Math.round(p.x) - 2,
+      b = Math.round(p.y) - 9,
+      run = Math.hypot(p.tx - p.x, p.ty - p.y) > 0.5,
+      leg = run ? Math.floor(p.step * 8) % 2 : 0;
     r(a + 1, b, 3, 1, '#2b1d12');
     r(a + 1, b + 1, 3, 2, '#e6b48c');
-    r(a, b + 3, 5, 3, c1);
-    r(a + 1, b + 6, 3, 2, c2);
-    r(a + 1, b + 8, 1, 2, '#e6b48c');
-    r(a + 3, b + 8, 1, 2, '#e6b48c');
+    r(a + (p.f > 0 ? 3 : 1), b + 1, 1, 1, '#c98d68');
+    r(a, b + 3, 5, 3, p.c1);
+    r(a + 1, b + 6, 3, 2, p.c2);
+    r(a + 1, b + 8 - (leg ? 1 : 0), 1, 2, '#e6b48c');
+    r(a + 3, b + 8 - (leg ? 0 : 1), 1, 2, '#e6b48c');
   };
-  guy(98, 46, '#f2a93b', '#1d2a44');
-  guy(124, 52, '#1d2a44', '#ffffff');
-  guy(60, 30, '#f2a93b', '#1d2a44');
-  r(112, 56, 2, 2, '#ffffff');
+  const pass = () => {
+    const from = B.to,
+      to = [0, 1, 2].filter(i => i !== from)[RV() < 0.5 ? 0 : 1],
+      q = P[to],
+      s = spot(),
+      dist = Math.hypot(s.x - P[from].x, s.y - P[from].y);
+    q.tx = s.x;
+    q.ty = s.y;
+    Object.assign(B, {
+      from,
+      to,
+      t: 0,
+      dur: Math.max(0.7, dist / 55),
+      sx: B.x,
+      sy: B.y,
+      ex: s.x + 2,
+      ey: s.y,
+      lob: dist > 60
+    });
+  };
+  let last = 0;
+  const frame = now => {
+    if (!cv.isConnected) return;
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    if (B.hold > 0) {
+      B.hold -= dt;
+      const h = P[B.to];
+      B.x += (h.x + 2 * h.f - B.x) * Math.min(1, dt * 10);
+      B.y += (h.y - B.y) * Math.min(1, dt * 10);
+      if (B.hold <= 0) pass();
+    } else {
+      B.t += dt / B.dur;
+      const k = Math.min(1, B.t),
+        e = 1 - (1 - k) * (1 - k);
+      B.x = B.sx + (B.ex - B.sx) * e;
+      B.y = B.sy + (B.ey - B.sy) * e;
+      B.h = B.lob ? Math.sin(k * Math.PI) * 8 : 0;
+      if (k >= 1) B.hold = 0.5 + RV() * 0.9;
+    }
+    /* the two without the ball drift into space now and then */
+    for (const [i, p] of P.entries()) {
+      if (i !== B.to && RV() < dt * 0.4) Object.assign(p, (s => ({ tx: s.x, ty: s.y }))(spot()));
+      const dx = p.tx - p.x,
+        dy = p.ty - p.y,
+        d = Math.hypot(dx, dy),
+        sp = (i === B.to && B.hold <= 0 ? 42 : 18) * dt;
+      if (d > 0.5) {
+        p.x += (dx / d) * Math.min(d, sp);
+        p.y += (dy / d) * Math.min(d, sp);
+        p.step += dt;
+        if (Math.abs(dx) > 0.5) p.f = dx > 0 ? 1 : -1;
+      } else p.f = B.x > p.x ? 1 : -1;
+    }
+    pitch();
+    r(B.x - 1, B.y, 2, 1, 'rgba(0,0,0,.25)');
+    const order = [...P].sort((a, b) => a.y - b.y);
+    for (const p of order) guy(p);
+    r(B.x - 1, B.y - 1 - B.h, 2, 2, '#ffffff');
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 function renderOnb() {
   const o = ONB,
