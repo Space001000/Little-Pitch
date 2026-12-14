@@ -40,6 +40,11 @@ function anchor(m) {
   const ctr = T.tactic.style === 'counter';
   let ax = L + (m.sl[0] - 0.19) * PW * (att ? 0.78 : ctr ? 0.5 : 0.58);
   if (!att && r === 'FW') ax += (1 - m.p.wr) * 12;
+  const role = m.sl[3];
+  /* a holding mid stays in front of the back line, with or without the ball */
+  if (role === 'DM') ax = L + (m.sl[0] - 0.19) * PW * (att ? 0.5 : 0.55);
+  /* a number 10 finds the pocket between their midfield and defence, and doesn't track all the way back */
+  if (role === 'AM') ax = att ? Math.max(ax, Math.min(lastLine(m.ti) - 7, PW * 0.8)) : ax + 4;
   /* the out-ball waits on the shoulder of the last defender */
   if (!att && ctr && m === outletOf(m.ti)) ax = Math.max(ax, Math.min(lastLine(m.ti) - 1, PW * 0.62));
   if (att && r !== 'DF') ax += (m.p.wr - 0.8) * 4;
@@ -50,10 +55,13 @@ function anchor(m) {
   if (att) {
     ay = 0.5 + (ay - 0.5) * (T.tactic.style === 'wing' && r !== 'DF' ? 1.3 + (0.2 * T.fam.wing) / 100 : 1.25);
     ay += (b.y / PH - ay) * 0.06;
+    if (m.sl[3] === 'AM') ay += (b.y / PH - ay) * 0.35;
   } else {
     ay = 0.5 + (ay - 0.5) * 0.78;
     ay += (b.y / PH - 0.5) * 0.32;
   }
+  /* the holding mid screens the middle */
+  if (m.sl[3] === 'DM') ay = 0.5 + (ay - 0.5) * 0.6;
   return [wx + m.ox * 0.5, clamp(clamp(ay, 0.04, 0.96) * PH + m.oy, 1.5, PH - 1.5)];
 }
 const settle = m => {
@@ -108,7 +116,7 @@ function offBall(m, poss) {
       wide = Math.abs(m.sl[1] - 0.5) > 0.3;
     const runner =
       r === 'FW' ||
-      (r === 'MF' && R() < 0.3) ||
+      (r === 'MF' && m.sl[3] !== 'DM' && R() < 0.3) ||
       (r === 'DF' && wide && (T.tactic.style === 'wing' || T.tactic.ment === 2) && R() < 0.4);
     if (
       m.run <= 0 &&
@@ -127,7 +135,8 @@ function offBall(m, poss) {
     const bfx = fx(b.x, m.ti),
       wideB = Math.abs(b.y - PH / 2) > 13,
       own = b.owner;
-    const threat = own && own !== m && own.ti === m.ti && (wideB ? bfx > 52 : bfx > 76) && r !== 'DF';
+    const threat =
+      own && own !== m && own.ti === m.ti && (wideB ? bfx > 52 : bfx > 76) && r !== 'DF' && m.sl[3] !== 'DM';
     if (
       (m.run <= 0 || (r === 'FW' && wideB && bfx > 60)) &&
       !m.box &&

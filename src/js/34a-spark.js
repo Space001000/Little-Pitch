@@ -30,7 +30,7 @@ function sparkCheck(m, D, press) {
     need = behind > 0 && mn > 60 ? 1.6 : behind > 0 ? 1.2 : 1;
   const chance =
     0.11 *
-    (m.sl[2] === 'FW' ? 1 : 0.6) *
+    (m.sl[2] === 'FW' || m.sl[3] === 'AM' ? 1 : 0.6) *
     (0.55 + 0.6 * ps.cnf + 0.35 * ps.ego) *
     (1 + 0.35 * (p.form || 0)) *
     (1 - 0.4 * (1 - ps.cmp) * (press < 2 ? 1 : 0)) *

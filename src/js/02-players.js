@@ -27,6 +27,8 @@ function slotNP(s) {
     w = Math.abs(s[1] - 0.5);
   if (r === 'GK') return 'GK';
   if (r === 'DF') return w > 0.25 ? 'FB' : 'CB';
+  if (s[3] === 'DM') return 'DM';
+  if (s[3] === 'AM') return 'CM';
   if (r === 'MF') return w > 0.3 ? 'W' : s[0] < 0.39 ? 'DM' : 'CM';
   return w > 0.25 ? 'W' : 'ST';
 }

@@ -122,7 +122,7 @@ We take the broadcast feel only; art, HUD and screens stay our own.
 - Morale and form across matches, injuries, suspensions from cards.
 
 ## Smaller items 💭
-- 📋 Formation variants (engine work): 4-4-2 diamond, 4-3-3 with a holding midfielder, 4-2-3-1, 4-1-4-1, 3-4-3. Each needs slots, roles, pressing and runs in the engine; the Tactics screen already has room for a swipeable row.
+- ✅ Formation variants: 4-4-2 diamond, 4-3-3 with a holding midfielder, 4-2-3-1, 4-1-4-1 and 3-4-3, with two roles: a holding midfielder (stays in front of the back line, central, no forward runs) and a number 10 (sits between the lines, drifts to the ball side, gets the forwards' share of moments of magic). AI clubs pick from all nine. Squad line-up now shows kit sprites with name, rating in that spot and natural → played position.
 - ✅ Set pieces in the box: corner routine (near post, far post, short), box runs while a cross is in the air, aerial duels (height, strength, Aerial threat, keepers coming for it).
 - 💭 Still few corners (~1 a match): the ball rarely gets near the byline. About 30% of corners lead to a shot, which is realistic.
 - 💭 Built-up attacks: most goals come from mistakes punished within seconds. Revisit only if it still feels stale after playing.

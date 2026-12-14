@@ -139,23 +139,35 @@ const Cap = s => s[0].toUpperCase() + s.slice(1);
 const pName = p => `${esc(p.first[0])}. ${esc(p.name)}`;
 let sqF = 'all',
   sqS = 'ovr';
+/* a player's pixel sprite in our kit, as an image for the line-up */
+const SPR_URL = new Map();
+function sprURL(T, p) {
+  const kit = kitOf(T, p.pos === 'GK' ? { gk: 1, ti: 0 } : null),
+    key = p.id + kit.shirt + kit.shorts;
+  if (!SPR_URL.has(key)) SPR_URL.set(key, sprite(p, kit, 'i').toDataURL());
+  return SPR_URL.get(key);
+}
 function renderSquad() {
   const T = US(),
     sl = FORM[T.tactic.form],
-    ring = i => (i < 11 ? ['bad', 'near', 'ok'][npFit(T.squad[i].np, sl[i]) * 2] : ''),
+    fitC = i => ['bad', 'near', 'ok'][npFit(T.squad[i].np, sl[i]) * 2],
     dots = T.squad
       .slice(0, 11)
       .map((p, i) => {
-        const top = clamp(100 - sl[i][0] * 1.25 * 100, 7, 90),
-          left = clamp(sl[i][1] * 100, 9, 91);
-        return `<button class="dot ${ring(i)}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${sl[i][2]}"><b>${p.num}</b><span>${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span></button>`;
+        const top = clamp(91 - ((sl[i][0] - 0.04) / 0.7) * 80, 10, 91),
+          left = clamp(sl[i][1] * 100, 10, 90),
+          want = slotNP(sl[i]),
+          role = sl[i][3] === 'AM' ? 'AM' : want,
+          f = fitC(i),
+          pos = p.np === role ? role : `${p.np}<i>→</i>${role}`;
+        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${ovr(p, sl[i][2])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span><span class="ps"><b>${ovr(p, sl[i][2])}</b>${pos}</span></button>`;
       })
       .join(''),
     bench = T.squad
       .slice(11)
       .map(
         (p, j) =>
-          `<button class="btile${sel === j + 11 ? ' sel' : ''}" data-i="${j + 11}"><span class="np">${p.np}</span><b>${esc(p.name)}</b><small>${best(p)}${p.inj > 0 ? ' · 🩹' : ''}</small></button>`
+          `<button class="btile${sel === j + 11 ? ' sel' : ''}" data-i="${j + 11}"><img src="${sprURL(T, p)}" alt=""><span class="bt"><b>${esc(p.name)}</b><small><span class="np">${p.np}</span> OVR ${best(p)}${p.inj > 0 ? ' · 🩹' : ''}</small></span></button>`
       )
       .join(''),
     hint =
@@ -187,7 +199,7 @@ function renderSquad() {
   return `<div class="phead"><h3>Line-up · ${T.tactic.form}</h3><button id="auto">Auto-pick best XI</button></div>
  <div class="sqtop"><div class="lpitch"><i class="box b1"></i><i class="box b2"></i><i class="half"></i>${dots}</div>
  <div class="bwrap"><p class="note hintl">${hint}</p><h3 class="sm">Bench</h3><div class="bench">${bench}</div>
- <p class="note">Ring colour: white in his natural position, amber near it, red out of position.</p></div></div>
+ <p class="note">Under each name: his rating in that spot, then his natural position, with an arrow to the spot he plays when it differs. Green fits, amber is close, red is out of position.</p></div></div>
  <div class="phead" style="margin-top:16px"><h3>Squad · ${T.squad.length}</h3><span class="sp"></span>
  <div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-sqf="${f}" aria-pressed="${sqF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
  <select id="sqS" aria-label="Sort by">${[

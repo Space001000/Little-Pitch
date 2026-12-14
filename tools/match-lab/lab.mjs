@@ -22,6 +22,6 @@ for(let k=0;k<B;k++){
   for(const r in DB.dec){all.dec[r]=all.dec[r]||{};for(const q in DB.dec[r])all.dec[r][q]=(all.dec[r][q]||0)+DB.dec[r][q]}
   for(const r in DB.players){const A=all.players[r]=all.players[r]||{n:0,dist:0,spr:0,fit:0};for(const q in DB.players[r])A[q]+=DB.players[r][q]}}
 }
-const out=new URL(`db_${FORM||'base'}.json`,here);
+const out=new URL(`db_${(FORM||'base').replace(/[^\w-]+/g,'_')}.json`,here);
 writeFileSync(out,JSON.stringify({res,DB:all}));
 process.stdout.write(execFileSync('python3',[new URL('crunch.py',here).pathname,out.pathname],{encoding:'utf8'}));

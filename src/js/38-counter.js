@@ -45,7 +45,7 @@ function counterTick() {
     }
     const r = m.sl[2],
       ahead = fx(m.x, ti) > fx(b.x, ti) - 8;
-    if (r === 'FW' || (r === 'MF' && ahead && R() < 0.25 + 0.5 * m.p.wr)) {
+    if (r === 'FW' || (r === 'MF' && m.sl[3] !== 'DM' && ahead && R() < 0.25 + 0.5 * m.p.wr)) {
       const px = clamp(ll + rnd(8, 18), 10, PW - 4);
       m.run = rnd(2.5, 3.8);
       m.box = null;

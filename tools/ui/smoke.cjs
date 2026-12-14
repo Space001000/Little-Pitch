@@ -68,6 +68,14 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.click('[data-s="counter"]');
     await shot('tactics');
     await overflow('tactics');
+    /* a formation with roles: the line-up shows the number 10 and the holding mids */
+    await p.click('[data-f="4-2-3-1"]');
+    await tab('squad');
+    if ((await p.locator('.lpitch .dot').count()) !== 11) throw new Error('line-up should show 11 players');
+    if (!(await p.locator('.lpitch .dot .ps', { hasText: 'AM' }).count())) throw new Error('no AM spot in 4-2-3-1');
+    await shot('squad-4231');
+    await overflow('squad-4231');
+    await tab('tactics');
     await tab('club');
     for (const s of ['over', 'mkt', 'league', 'fac', 'con', 'money']) {
       await p.click(`[data-cs="${s}"]`);

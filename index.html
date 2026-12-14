@@ -718,38 +718,160 @@ h3 {
   flex: 1;
   min-width: 0;
 }
-.ctl2 { margin: 4px 0 8px; font-size: 12px; }
-.ctl2 .shl { opacity: 0.7; }
-.ctl2 button.on { outline: 2px solid #ffd84a; }
-.ctl2 button:disabled { opacity: 0.45; }
-.subcols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.subcols button { display: block; width: 100%; text-align: left; margin: 2px 0; }
-.subp.on { outline: 2px solid #ffd84a; }
-.res.fr { background: #2d5a3a; }
-.subp b { display: block; }
-.subp span { font-size: 11px; opacity: 0.8; margin-right: 6px; }
-.clubg { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }
-.kpi { background: var(--chip); border-radius: 12px; padding: 10px 12px; }
-.kpi span { display: block; font-size: 12px; color: var(--mute); }
-.kpi b { font-size: 22px; display: block; }
-.kpi small { font-size: 11px; color: var(--mute); }
-.ctr { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid #0001; }
-.ctr .opt { padding: 6px 10px; margin-left: 4px; font-size: 12px; }
-.ctr .ok { color: #2fb35a; font-weight: 700; }
-.ctr .no { color: #e2574c; font-weight: 700; }
-.lnk { background: none; border: 0; text-decoration: underline; cursor: pointer; color: inherit; }
-.scg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.scg div { background: var(--panel); border-radius: 8px; padding: 6px 8px; }
-.scg span { display: block; font-size: 11px; color: var(--mute); }
-.scg b { font-size: 16px; display: block; }
-.scg small { font-size: 11px; color: var(--mute); }
-.mkd { background: var(--chip); border-radius: 12px; padding: 10px; margin: 4px 0 8px; }
-.opt.on { outline: 2px solid #ffd84a; }
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1d2a44; color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 99; font-size: 14px; }
-.facg { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
-.fac { background: var(--chip); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-.fac.bld { background: color-mix(in srgb, var(--acc) 22%, var(--panel)); }
-.fac small { color: var(--mute); }
+.ctl2 {
+  margin: 4px 0 8px;
+  font-size: 12px;
+}
+.ctl2 .shl {
+  opacity: 0.7;
+}
+.ctl2 button.on {
+  outline: 2px solid #ffd84a;
+}
+.ctl2 button:disabled {
+  opacity: 0.45;
+}
+.subcols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.subcols button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 2px 0;
+}
+.subp.on {
+  outline: 2px solid #ffd84a;
+}
+.res.fr {
+  background: #2d5a3a;
+}
+.subp b {
+  display: block;
+}
+.subp span {
+  font-size: 11px;
+  opacity: 0.8;
+  margin-right: 6px;
+}
+.clubg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.kpi {
+  background: var(--chip);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.kpi span {
+  display: block;
+  font-size: 12px;
+  color: var(--mute);
+}
+.kpi b {
+  font-size: 22px;
+  display: block;
+}
+.kpi small {
+  font-size: 11px;
+  color: var(--mute);
+}
+.ctr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-bottom: 1px solid #0001;
+}
+.ctr .opt {
+  padding: 6px 10px;
+  margin-left: 4px;
+  font-size: 12px;
+}
+.ctr .ok {
+  color: #2fb35a;
+  font-weight: 700;
+}
+.ctr .no {
+  color: #e2574c;
+  font-weight: 700;
+}
+.lnk {
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+  color: inherit;
+}
+.scg {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.scg div {
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.scg span {
+  display: block;
+  font-size: 11px;
+  color: var(--mute);
+}
+.scg b {
+  font-size: 16px;
+  display: block;
+}
+.scg small {
+  font-size: 11px;
+  color: var(--mute);
+}
+.mkd {
+  background: var(--chip);
+  border-radius: 12px;
+  padding: 10px;
+  margin: 4px 0 8px;
+}
+.opt.on {
+  outline: 2px solid #ffd84a;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: #1d2a44;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  z-index: 99;
+  font-size: 14px;
+}
+.facg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+}
+.fac {
+  background: var(--chip);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fac.bld {
+  background: color-mix(in srgb, var(--acc) 22%, var(--panel));
+}
+.fac small {
+  color: var(--mute);
+}
 
 /* ===================== phone-first hub (UI rework) ===================== */
 .hubg {
@@ -1020,50 +1142,72 @@ select {
 }
 .dot {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -62%);
   background: none;
+  border: 0;
+  box-shadow: none;
   padding: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  width: 76px;
+  gap: 1px;
+  width: 84px;
 }
-.dot b {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--navy);
+.dot img {
+  width: 24px;
+  height: 36px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+.dot.sel img {
+  transform: translateY(-3px) scale(1.15);
+  filter: drop-shadow(0 0 4px #ffd25a) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+.dot .nm {
+  max-width: 84px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: rgba(10, 25, 15, 0.78);
   color: #fff;
-  border: 3px solid #fff;
-  font-family: 'Pixelify Sans', sans-serif;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
-}
-.dot.near b {
-  border-color: var(--acc);
-}
-.dot.bad b {
-  border-color: #ff6b5b;
-}
-.dot.sel b {
-  background: var(--acc);
-  color: var(--navy);
-  transform: scale(1.15);
-}
-.dot span {
   font-size: 11px;
   font-weight: 800;
-  color: #fff;
-  background: rgba(10, 30, 15, 0.55);
-  border-radius: 6px;
-  padding: 0 5px;
-  max-width: 76px;
+  line-height: 16px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.dot.sel .nm {
+  background: var(--acc);
+  color: var(--navy);
+}
+.dot .ps {
+  display: flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
+  padding: 0 5px 0 0;
+  border-radius: 5px;
+  overflow: hidden;
+  color: #fff;
+  background: #1f8a3a;
+}
+.dot .ps b {
+  background: rgba(0, 0, 0, 0.35);
+  padding: 0 4px;
+  margin-right: 4px;
+}
+.dot .ps i {
+  font-style: normal;
+  opacity: 0.85;
+  margin: 0 1px;
+}
+.dot.near .ps {
+  background: #c97d10;
+}
+.dot.bad .ps {
+  background: #c0392b;
 }
 .hintl {
   min-height: 40px;
@@ -1076,11 +1220,23 @@ select {
 }
 .btile {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-direction: row;
+  gap: 6px;
+  align-items: center;
   padding: 6px 8px;
   line-height: 1.2;
   text-align: left;
+}
+.btile img {
+  width: 18px;
+  height: 27px;
+  image-rendering: pixelated;
+  flex: none;
+}
+.btile .bt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .btile b {
   font-size: 13px;
@@ -1309,9 +1465,15 @@ select {
 }
 /* --- Tactics --- */
 .forms {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
   gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scroll-snap-type: x proximity;
+}
+.forms .opt {
+  flex: 0 0 120px;
+  scroll-snap-align: start;
 }
 .forms .opt {
   padding: 8px;
@@ -1423,8 +1585,10 @@ select {
 }
 @media (max-width: 600px) {
   .forms {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
+  }
+  .forms .opt {
+    flex-basis: 96px;
   }
   .forms .opt {
     padding: 6px;
@@ -1836,6 +2000,72 @@ const FORM = {
     [0.42, 0.7, 'MF'],
     [0.68, 0.4, 'FW'],
     [0.68, 0.6, 'FW']
+  ],
+  /* a fourth slot value is a role: DM holds in front of the back line, AM drifts between the lines */
+  '4-4-2 ◆': [
+    [0.04, 0.5, 'GK'],
+    [0.2, 0.15, 'DF'],
+    [0.18, 0.38, 'DF'],
+    [0.18, 0.62, 'DF'],
+    [0.2, 0.85, 'DF'],
+    [0.33, 0.5, 'MF', 'DM'],
+    [0.44, 0.27, 'MF'],
+    [0.44, 0.73, 'MF'],
+    [0.56, 0.5, 'MF', 'AM'],
+    [0.69, 0.38, 'FW'],
+    [0.69, 0.62, 'FW']
+  ],
+  '4-3-3 DM': [
+    [0.04, 0.5, 'GK'],
+    [0.2, 0.15, 'DF'],
+    [0.18, 0.38, 'DF'],
+    [0.18, 0.62, 'DF'],
+    [0.2, 0.85, 'DF'],
+    [0.33, 0.5, 'MF', 'DM'],
+    [0.45, 0.3, 'MF'],
+    [0.45, 0.7, 'MF'],
+    [0.7, 0.16, 'FW'],
+    [0.74, 0.5, 'FW'],
+    [0.7, 0.84, 'FW']
+  ],
+  '4-2-3-1': [
+    [0.04, 0.5, 'GK'],
+    [0.2, 0.15, 'DF'],
+    [0.18, 0.38, 'DF'],
+    [0.18, 0.62, 'DF'],
+    [0.2, 0.85, 'DF'],
+    [0.35, 0.37, 'MF', 'DM'],
+    [0.35, 0.63, 'MF', 'DM'],
+    [0.56, 0.5, 'MF', 'AM'],
+    [0.64, 0.16, 'FW'],
+    [0.74, 0.5, 'FW'],
+    [0.64, 0.84, 'FW']
+  ],
+  '4-1-4-1': [
+    [0.04, 0.5, 'GK'],
+    [0.2, 0.15, 'DF'],
+    [0.18, 0.38, 'DF'],
+    [0.18, 0.62, 'DF'],
+    [0.2, 0.85, 'DF'],
+    [0.33, 0.5, 'MF', 'DM'],
+    [0.47, 0.15, 'MF'],
+    [0.45, 0.38, 'MF'],
+    [0.45, 0.62, 'MF'],
+    [0.47, 0.85, 'MF'],
+    [0.72, 0.5, 'FW']
+  ],
+  '3-4-3': [
+    [0.04, 0.5, 'GK'],
+    [0.2, 0.28, 'DF'],
+    [0.18, 0.5, 'DF'],
+    [0.2, 0.72, 'DF'],
+    [0.42, 0.1, 'MF'],
+    [0.4, 0.38, 'MF'],
+    [0.4, 0.62, 'MF'],
+    [0.42, 0.9, 'MF'],
+    [0.68, 0.18, 'FW'],
+    [0.72, 0.5, 'FW'],
+    [0.68, 0.82, 'FW']
   ]
 };
 const STYLES = {
@@ -1891,6 +2121,8 @@ function slotNP(s) {
     w = Math.abs(s[1] - 0.5);
   if (r === 'GK') return 'GK';
   if (r === 'DF') return w > 0.25 ? 'FB' : 'CB';
+  if (s[3] === 'DM') return 'DM';
+  if (s[3] === 'AM') return 'CM';
   if (r === 'MF') return w > 0.3 ? 'W' : s[0] < 0.39 ? 'DM' : 'CM';
   return w > 0.25 ? 'W' : 'ST';
 }
@@ -3517,23 +3749,35 @@ const Cap = s => s[0].toUpperCase() + s.slice(1);
 const pName = p => `${esc(p.first[0])}. ${esc(p.name)}`;
 let sqF = 'all',
   sqS = 'ovr';
+/* a player's pixel sprite in our kit, as an image for the line-up */
+const SPR_URL = new Map();
+function sprURL(T, p) {
+  const kit = kitOf(T, p.pos === 'GK' ? { gk: 1, ti: 0 } : null),
+    key = p.id + kit.shirt + kit.shorts;
+  if (!SPR_URL.has(key)) SPR_URL.set(key, sprite(p, kit, 'i').toDataURL());
+  return SPR_URL.get(key);
+}
 function renderSquad() {
   const T = US(),
     sl = FORM[T.tactic.form],
-    ring = i => (i < 11 ? ['bad', 'near', 'ok'][npFit(T.squad[i].np, sl[i]) * 2] : ''),
+    fitC = i => ['bad', 'near', 'ok'][npFit(T.squad[i].np, sl[i]) * 2],
     dots = T.squad
       .slice(0, 11)
       .map((p, i) => {
-        const top = clamp(100 - sl[i][0] * 1.25 * 100, 7, 90),
-          left = clamp(sl[i][1] * 100, 9, 91);
-        return `<button class="dot ${ring(i)}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${sl[i][2]}"><b>${p.num}</b><span>${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span></button>`;
+        const top = clamp(91 - ((sl[i][0] - 0.04) / 0.7) * 80, 10, 91),
+          left = clamp(sl[i][1] * 100, 10, 90),
+          want = slotNP(sl[i]),
+          role = sl[i][3] === 'AM' ? 'AM' : want,
+          f = fitC(i),
+          pos = p.np === role ? role : `${p.np}<i>→</i>${role}`;
+        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${ovr(p, sl[i][2])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span><span class="ps"><b>${ovr(p, sl[i][2])}</b>${pos}</span></button>`;
       })
       .join(''),
     bench = T.squad
       .slice(11)
       .map(
         (p, j) =>
-          `<button class="btile${sel === j + 11 ? ' sel' : ''}" data-i="${j + 11}"><span class="np">${p.np}</span><b>${esc(p.name)}</b><small>${best(p)}${p.inj > 0 ? ' · 🩹' : ''}</small></button>`
+          `<button class="btile${sel === j + 11 ? ' sel' : ''}" data-i="${j + 11}"><img src="${sprURL(T, p)}" alt=""><span class="bt"><b>${esc(p.name)}</b><small><span class="np">${p.np}</span> OVR ${best(p)}${p.inj > 0 ? ' · 🩹' : ''}</small></span></button>`
       )
       .join(''),
     hint =
@@ -3565,7 +3809,7 @@ function renderSquad() {
   return `<div class="phead"><h3>Line-up · ${T.tactic.form}</h3><button id="auto">Auto-pick best XI</button></div>
  <div class="sqtop"><div class="lpitch"><i class="box b1"></i><i class="box b2"></i><i class="half"></i>${dots}</div>
  <div class="bwrap"><p class="note hintl">${hint}</p><h3 class="sm">Bench</h3><div class="bench">${bench}</div>
- <p class="note">Ring colour: white in his natural position, amber near it, red out of position.</p></div></div>
+ <p class="note">Under each name: his rating in that spot, then his natural position, with an arrow to the spot he plays when it differs. Green fits, amber is close, red is out of position.</p></div></div>
  <div class="phead" style="margin-top:16px"><h3>Squad · ${T.squad.length}</h3><span class="sp"></span>
  <div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-sqf="${f}" aria-pressed="${sqF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
  <select id="sqS" aria-label="Sort by">${[
@@ -4205,6 +4449,11 @@ function anchor(m) {
   const ctr = T.tactic.style === 'counter';
   let ax = L + (m.sl[0] - 0.19) * PW * (att ? 0.78 : ctr ? 0.5 : 0.58);
   if (!att && r === 'FW') ax += (1 - m.p.wr) * 12;
+  const role = m.sl[3];
+  /* a holding mid stays in front of the back line, with or without the ball */
+  if (role === 'DM') ax = L + (m.sl[0] - 0.19) * PW * (att ? 0.5 : 0.55);
+  /* a number 10 finds the pocket between their midfield and defence, and doesn't track all the way back */
+  if (role === 'AM') ax = att ? Math.max(ax, Math.min(lastLine(m.ti) - 7, PW * 0.8)) : ax + 4;
   /* the out-ball waits on the shoulder of the last defender */
   if (!att && ctr && m === outletOf(m.ti)) ax = Math.max(ax, Math.min(lastLine(m.ti) - 1, PW * 0.62));
   if (att && r !== 'DF') ax += (m.p.wr - 0.8) * 4;
@@ -4215,10 +4464,13 @@ function anchor(m) {
   if (att) {
     ay = 0.5 + (ay - 0.5) * (T.tactic.style === 'wing' && r !== 'DF' ? 1.3 + (0.2 * T.fam.wing) / 100 : 1.25);
     ay += (b.y / PH - ay) * 0.06;
+    if (m.sl[3] === 'AM') ay += (b.y / PH - ay) * 0.35;
   } else {
     ay = 0.5 + (ay - 0.5) * 0.78;
     ay += (b.y / PH - 0.5) * 0.32;
   }
+  /* the holding mid screens the middle */
+  if (m.sl[3] === 'DM') ay = 0.5 + (ay - 0.5) * 0.6;
   return [wx + m.ox * 0.5, clamp(clamp(ay, 0.04, 0.96) * PH + m.oy, 1.5, PH - 1.5)];
 }
 const settle = m => {
@@ -4273,7 +4525,7 @@ function offBall(m, poss) {
       wide = Math.abs(m.sl[1] - 0.5) > 0.3;
     const runner =
       r === 'FW' ||
-      (r === 'MF' && R() < 0.3) ||
+      (r === 'MF' && m.sl[3] !== 'DM' && R() < 0.3) ||
       (r === 'DF' && wide && (T.tactic.style === 'wing' || T.tactic.ment === 2) && R() < 0.4);
     if (
       m.run <= 0 &&
@@ -4292,7 +4544,8 @@ function offBall(m, poss) {
     const bfx = fx(b.x, m.ti),
       wideB = Math.abs(b.y - PH / 2) > 13,
       own = b.owner;
-    const threat = own && own !== m && own.ti === m.ti && (wideB ? bfx > 52 : bfx > 76) && r !== 'DF';
+    const threat =
+      own && own !== m && own.ti === m.ti && (wideB ? bfx > 52 : bfx > 76) && r !== 'DF' && m.sl[3] !== 'DM';
     if (
       (m.run <= 0 || (r === 'FW' && wideB && bfx > 60)) &&
       !m.box &&
@@ -5794,7 +6047,7 @@ function sparkCheck(m, D, press) {
     need = behind > 0 && mn > 60 ? 1.6 : behind > 0 ? 1.2 : 1;
   const chance =
     0.11 *
-    (m.sl[2] === 'FW' ? 1 : 0.6) *
+    (m.sl[2] === 'FW' || m.sl[3] === 'AM' ? 1 : 0.6) *
     (0.55 + 0.6 * ps.cnf + 0.35 * ps.ego) *
     (1 + 0.35 * (p.form || 0)) *
     (1 - 0.4 * (1 - ps.cmp) * (press < 2 ? 1 : 0)) *
@@ -7884,7 +8137,7 @@ function counterTick() {
     }
     const r = m.sl[2],
       ahead = fx(m.x, ti) > fx(b.x, ti) - 8;
-    if (r === 'FW' || (r === 'MF' && ahead && R() < 0.25 + 0.5 * m.p.wr)) {
+    if (r === 'FW' || (r === 'MF' && m.sl[3] !== 'DM' && ahead && R() < 0.25 + 0.5 * m.p.wr)) {
       const px = clamp(ll + rnd(8, 18), 10, PW - 4);
       m.run = rnd(2.5, 3.8);
       m.box = null;
