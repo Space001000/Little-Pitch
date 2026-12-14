@@ -80,3 +80,4 @@ Only worth doing if playing shows they matter.
   portraits; Training as drill cards; Club with sub-tabs and a cash forecast; full-time card with team columns.
 - Dark mode.
 - Published as a claude.ai artifact and on GitHub Pages.
+- ✅ Transfer market: position chips, sort (best, cheapest, youngest, best scouted), Can afford and Watching toggles; cards on the phone, rows on desktop. The scout's tip has a Show me button and now points at a line that is really short, otherwise at the weakest starters.

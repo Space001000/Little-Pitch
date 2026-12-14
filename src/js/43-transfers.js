@@ -266,7 +266,25 @@ function sell(o) {
 }
 
 /* ----- the Transfers tab ----- */
-let mktSel = null;
+/* free agents train in a plain grey kit */
+const FREE_KIT = { col: '#9aa3a8', col2: '#5b6266', name: '' };
+let mktSel = null,
+  mktF = 'all',
+  mktS = 'ovr',
+  mktAff = false,
+  mktWat = false;
+const MKT_SORTS = [
+  ['ovr', 'Best first'],
+  ['fee', 'Cheapest first'],
+  ['age', 'Youngest first'],
+  ['known', 'Best scouted first']
+];
+/* fee and wages both fit what the board allows right now */
+const affordable = (e, p) => {
+  const C = G.club,
+    fee = e.club < 0 ? 0 : e.ask;
+  return fee <= C.budget && fee <= C.cash && wages(US()) + buyWage(p, e) <= C.wageCap;
+};
 function renderTransfers() {
   clubInit();
   ensureMarket();
@@ -275,10 +293,22 @@ function renderTransfers() {
     T = US(),
     open = winOpen(),
     nextWin = G.week < 6 ? `week 7` : 'pre-season';
-  const list = (G.mkt ? G.mkt.list : [])
-    .map(e => ({ e, p: mktPlayer(e) }))
-    .filter(x => x.p)
-    .sort((a, b) => ovrRange(b.p, seen(b.p, b.e))[1] - ovrRange(a.p, seen(a.p, a.e))[1]);
+  const all = (G.mkt ? G.mkt.list : []).map(e => ({ e, p: mktPlayer(e) })).filter(x => x.p),
+    key = {
+      ovr: x => -ovrRange(x.p, seen(x.p, x.e))[1],
+      fee: x => (x.e.club < 0 ? 0 : x.e.ask),
+      age: x => x.p.age,
+      known: x => -seen(x.p, x.e)
+    }[mktS],
+    list = all
+      .filter(
+        x =>
+          (mktF === 'all' || x.p.pos === mktF) &&
+          (!mktAff || affordable(x.e, x.p)) &&
+          (!mktWat || (G.watch || []).includes(x.p.id))
+      )
+      .map(x => ({ ...x, k: key(x) }))
+      .sort((a, b) => a.k - b.k);
   const offers = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id));
   const watch = (G.watch || []).map(findAny).filter(Boolean);
   return `<div class="clubg">
@@ -298,17 +328,27 @@ function renderTransfers() {
  }
  <h3>Scouting</h3><p class="note">Your scout watches up to ${watchMax()} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
  ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${pName(p)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
- ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: ${G.mkt.tip.short ? `we're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}` : `we could do with a better ${{ GK: 'keeper', DF: 'defender', MF: 'midfielder', FW: 'forward' }[G.mkt.tip.need]}`}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>.</div>` : ''}
+ ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: ${G.mkt.tip.short ? `we're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}` : `we could do with a better ${{ GK: 'keeper', DF: 'defender', MF: 'midfielder', FW: 'forward' }[G.mkt.tip.need]}`}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>. <button class="lnk" data-mshow="1">Show me</button></div>` : ''}
  <h3>On the market</h3>${
    !G.mkt
      ? `<p class="note">The market fills up when the window opens (${nextWin}). You can still scout players at other clubs: tap a club's player on the League tab... or just wait for the window.</p>`
-     : `<div class="scroll"><table><thead><tr><th>Player</th><th>Pos</th><th>Age</th><th>Club</th><th>Ovr</th><th>Fee</th><th></th></tr></thead><tbody>${list
+     : `<div class="mfil"><div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-mf="${f}" aria-pressed="${mktF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
+ <select id="mkS" aria-label="Sort by">${MKT_SORTS.map(([k, n]) => `<option value="${k}"${mktS === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
+ <div class="segs"><button data-mt="aff" aria-pressed="${mktAff}">Can afford</button><button data-mt="wat" aria-pressed="${mktWat}">Watching</button></div></div>
+ <p class="note">${list.length} of ${all.length} players</p>
+ <div class="mlist"><div class="mhead"><span></span><span>Player</span><span>Club</span><span>Rating</span><span>Fee</span><span></span></div>${
+   list.length
+     ? list
          .map(({ e, p }) => {
            const kn = seen(p, e),
-             w = (G.watch || []).includes(p.id);
-           return `<tr class="${mktSel === p.id ? 'sel' : ''}"><td><button class="lnk" data-mk="${p.id}">${pName(p)}</button>${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</td><td>${p.np}</td><td>${p.age}</td><td>${e.club < 0 ? '<i>Free agent</i>' : esc(G.teams[e.club].name)}</td><td>${rangeTxt(ovrRange(p, kn))}</td><td>${e.club < 0 ? 'free' : money(e.ask)}</td><td>${w ? '🔭' : `<button class="opt" data-wat="${p.id}">Scout</button>`}</td></tr>${mktSel === p.id ? `<tr><td colspan="7">${detailHTML(e, p)}</td></tr>` : ''}`;
+             w = (G.watch || []).includes(p.id),
+             club = e.club < 0 ? null : G.teams[e.club],
+             ok = affordable(e, p);
+           return `<div class="mrow${mktSel === p.id ? ' sel' : ''}"><button class="mmain" data-mk="${p.id}"><img src="${sprURL(club || FREE_KIT, p)}" alt=""><span class="mnm"><b>${pName(p)}${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</b><small>${p.np} · age ${p.age}</small></span><span class="mcl">${club ? esc(club.name) : '<i>Free agent</i>'}</span><span class="mov"><b>${rangeTxt(ovrRange(p, kn))}</b><small class="fit" title="Scouted ${Math.round(kn * 100)}%"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></small></span><span class="mfee${ok ? '' : ' neg'}">${club ? money(e.ask) : 'free'}</span></button>${w ? '<span class="mwat">🔭</span>' : `<button class="opt" data-wat="${p.id}">Scout</button>`}${mktSel === p.id ? `<div class="mdet">${detailHTML(e, p)}</div>` : ''}</div>`;
          })
-         .join('')}</tbody></table></div>`
+         .join('')
+     : '<p class="note">Nobody on the market fits these filters.</p>'
+ }</div>`
  }
  <h3>Sell</h3><p class="note">List a player and other clubs start bidding during a window. Good players sometimes get bids even when not listed. Sales add half the fee to your transfer budget.</p>
  <div class="seg" style="flex-wrap:wrap">${T.squad.map(p => `<button class="opt${p.list ? ' on' : ''}" data-lst="${p.id}" aria-pressed="${!!p.list}">${pName(p)} · ${best(p)}</button>`).join('')}</div>`;
@@ -324,10 +364,18 @@ function detailHTML(e, p) {
 function transfersClick(e) {
   if (standoutClick(e)) return true;
   const t = e.target.closest(
-    '[data-mk],[data-wat],[data-unw],[data-buy],[data-low],[data-acc],[data-dec],[data-lst]'
+    '[data-mk],[data-wat],[data-unw],[data-buy],[data-low],[data-acc],[data-dec],[data-lst],[data-mf],[data-mt],[data-mshow]'
   );
   if (!t) return false;
   const d = t.dataset;
+  if (d.mf) mktF = d.mf;
+  if (d.mt === 'aff') mktAff = !mktAff;
+  if (d.mt === 'wat') mktWat = !mktWat;
+  if (d.mshow && G.mkt && G.mkt.tip) {
+    mktF = G.mkt.tip.need;
+    mktAff = mktWat = false;
+    mktSel = G.mkt.tip.id;
+  }
   if (d.mk) mktSel = mktSel === d.mk ? null : d.mk;
   if (d.wat) {
     G.watch = G.watch || [];

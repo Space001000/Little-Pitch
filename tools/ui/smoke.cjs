@@ -57,6 +57,19 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     if (!(await p.evaluate(() => document.getElementById('onb').hidden)))
       errs.push('new-club screens still open');
     if (await p.$('[data-tipok]')) await p.click('[data-tipok] >> nth=0');
+    /* the market's filters, while the pre-season window is open: a position, a sort and the affordability toggle */
+    await p.click('#tabs [data-t="club"]');
+    await p.click('[data-cs="mkt"]');
+    {
+      await p.click('[data-mf="DF"]');
+      await p.selectOption('#mkS', 'fee');
+      await p.click('[data-mt="aff"]');
+      await shot('club-mkt-filtered');
+      await overflow('club-mkt-filtered');
+      await p.click('[data-mf="all"]');
+      await p.click('[data-mt="aff"]');
+    }
+    if (tag === 'phone') await p.click('#tabs [data-t="today"]');
     if (await p.$('#youthDone')) await p.click('#youthDone');
     for (let k = 0; k < 3 && (await p.evaluate(() => __lp.G.pre > 0)); k++) {
       await p.click('#dRest');

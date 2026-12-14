@@ -563,6 +563,11 @@ $('#panel').addEventListener('click', e => {
   }
 });
 $('#panel').addEventListener('change', e => {
+  if (e.target.id === 'mkS') {
+    mktS = e.target.value;
+    renderPanel();
+    return;
+  }
   if (e.target.id === 'sqS') {
     sqS = e.target.value;
     renderPanel();
