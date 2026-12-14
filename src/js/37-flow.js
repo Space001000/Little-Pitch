@@ -338,6 +338,7 @@ function step() {
   }
   const pt = M.ball.owner ? M.ball.owner.ti : M.ball.last ? M.ball.last.ti : -1;
   if (pt >= 0) M.poss[pt] += DT;
+  flavour(pt);
   refTick();
   moodTick();
   rec();
@@ -555,4 +556,85 @@ function endPostReplay(R_) {
   M.cx = R_.save.cx;
   draw();
   openModal(ftHTML);
+}
+
+/* ---------- colour commentary: how the match is going, and who is having a game.
+   Cosmetic only: its own dice (RV) and quiet lines, so the engine never notices it ---------- */
+function flavour(pt) {
+  const F = (M.flav = M.flav || { win: [0, 0], wt: 0, said: {}, next: 0 });
+  if (pt >= 0) F.win[pt] += DT;
+  if (M.pause > 0 || M.replay || M.t < F.next || M.t - M.lastMsgT < 2.5) return;
+  F.next = M.t + 1;
+  const min = M.t * MPS,
+    once = (key, t, big) => {
+      if (F.said[key]) return false;
+      F.said[key] = true;
+      if (/^(sv|bt|er)/.test(key)) F.form = (F.form || 0) + 1;
+      say(t, big, true);
+      F.next = M.t + 12;
+      return true;
+    };
+  /* someone is having a game, for better or worse: not too early, and only a few a match */
+  if (min > 15 && (F.form || 0) < 3)
+    for (const m of M.ms) {
+      const n = m.p.name;
+      if (
+        m.gk &&
+        (m.sv || 0) >= 3 &&
+        once('sv' + n, vp([`${n} is having a game.`, `${n} is unbeatable today.`]), '🧤')
+      )
+        return;
+      if (
+        (m.beat || 0) >= 5 &&
+        once(
+          'bt' + n,
+          Math.abs(m.y - PH / 2) > PH * 0.25
+            ? `${n} is running riot down the ${m.y < PH / 2 === (m.ti === 0) ? 'left' : 'right'}.`
+            : vp([`${n} is running the show.`, `Nobody can get near ${n}.`]),
+          '⭐'
+        )
+      )
+        return;
+      if (
+        (m.err || 0) >= 4 &&
+        once('er' + n, vp([`${n} can't put a foot right today.`, `Not ${n}'s day, this.`]))
+      )
+        return;
+    }
+  /* how the match is going: a late reminder, and long spells on the ball, at most every few minutes */
+  const diff = Math.abs(M.score[0] - M.score[1]);
+  if (
+    M.half === 2 &&
+    min > 80 &&
+    diff <= 1 &&
+    once(
+      'late',
+      vp(["Ten minutes left, and it's all to play for.", 'Into the last ten minutes, and nothing in it.'])
+    )
+  )
+    return;
+  if (M.t - F.wt > 4.5 / MPS && min > 5) {
+    const [a, b] = F.win,
+      tot = a + b;
+    F.win = [0, 0];
+    F.wt = M.t;
+    if (tot > 0) {
+      const top = a > b ? 0 : 1,
+        share = Math.max(a, b) / tot;
+      if (share > 0.7 && RV() < 0.6) {
+        const T = M.teams[top].name,
+          O = M.teams[1 - top].name;
+        say(
+          vp([
+            `${T} are camped in their half.`,
+            `Long spell of possession for ${T}.`,
+            `${O} just can't get hold of the ball.`
+          ]),
+          false,
+          true
+        );
+        F.next = M.t + 12;
+      }
+    }
+  }
 }

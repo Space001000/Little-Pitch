@@ -1,3 +1,17 @@
+/* a few words on what the goal means: his second, the leveller, the winner, a consolation */
+function goalContext(s) {
+  if (s.og) return '';
+  const n = M.scorers.filter(x => x.pid === s.m.p.id).length,
+    us = M.score[s.ti],
+    them = M.score[1 - s.ti],
+    late = M.half === 2 && M.t * MPS > 80;
+  if (n === 3) return ' Hat-trick!';
+  if (n === 2) return vp([" That's his second of the day!", ' He has two now!']);
+  if (late && us === them + 1) return vp([' That has to be the winner!', ' Surely that wins it!']);
+  if (us === them) return vp([' Level again!', ' All square!']);
+  if (late && them - us >= 2) return ' A consolation, at least.';
+  return '';
+}
 function goal(s) {
   refCall('goal', PW / 2, PH / 2);
   M.score[s.ti]++;
@@ -32,16 +46,28 @@ function goal(s) {
   say(
     s.og
       ? `GOAL! Own goal, ${s.og.p.name} turns it into his own net!`
-      : s.kind === 'tap'
-        ? pick([
-            `GOAL! ${s.m.p.name} bundles it over the line!`,
-            `GOAL! ${s.m.p.name} is there to finish it!`
-          ])
-        : pick([
-            `GOAL! ${s.m.p.name} finds the corner!`,
-            `GOAL! ${s.m.p.name} buries it!`,
-            `GOAL! What a finish from ${s.m.p.name}!`
-          ]) + (ast ? ` Assist: ${ast.p.name}.` : ''),
+      : (s.kind === 'tap'
+          ? (pick([0, 0]),
+            vp([
+              `GOAL! ${s.m.p.name} bundles it over the line!`,
+              `GOAL! ${s.m.p.name} is there to finish it!`,
+              `GOAL! ${s.m.p.name} slots it home!`,
+              `GOAL! Never in doubt!`,
+              `GOAL! The net bulges!`
+            ]))
+          : (pick([0, 0, 0]),
+            vp([
+              `GOAL! ${s.m.p.name} finds the corner!`,
+              `GOAL! ${s.m.p.name} buries it!`,
+              `GOAL! What a finish from ${s.m.p.name}!`,
+              `GOAL! ${s.m.p.name} slots it home!`,
+              `GOAL! The net bulges!`,
+              ...(M.ball.h > 1.5
+                ? [`GOAL! Into the top corner!`, `GOAL! ${s.m.p.name} picks out the top corner!`]
+                : [`GOAL! Low and hard, the keeper had no chance!`])
+            ]))) +
+          (ast ? ` Assist: ${ast.p.name}.` : '') +
+          goalContext(s),
     'goal'
   );
   M.banner = { t: 3.2, col: M.teams[s.ti].col, txt: 'GOAL!' };
@@ -224,14 +250,22 @@ function ballStep() {
         }
         say(
           s.tip
-            ? pick([
+            ? (pick([0, 0, 0]),
+              vp([
                 `Fingertips! ${k.p.name} tips it away!`,
                 `What a save from ${k.p.name}!`,
-                `${k.p.name} just gets a hand to it!`
-              ])
-            : `${k.p.name} parries it away!`,
+                `${k.p.name} just gets a hand to it!`,
+                `${k.p.name} says no!`,
+                `Strong hand from ${k.p.name}!`
+              ]))
+            : vp([
+                `${k.p.name} parries it away!`,
+                `Strong hand from ${k.p.name}!`,
+                `${k.p.name} beats it out!`
+              ]),
           '🧤'
         );
+        k.sv = (k.sv || 0) + 1;
       } else {
         b.owner = k;
         k.cd = rnd(1.3, 2.5);
@@ -242,13 +276,18 @@ function ballStep() {
           k.stun = 0.35;
         }
         say(
-          pick([
+          (pick([0, 0, 0]),
+          vp([
             `Saved! ${k.p.name} holds on.`,
             `Big save from ${k.p.name}!`,
-            `${k.p.name} gets down well to stop it.`
-          ]),
+            `${k.p.name} gets down well to stop it.`,
+            `${k.p.name} stands up tall and blocks it!`,
+            `He was right behind that one.`,
+            `${k.p.name} says no!`
+          ])),
           '🧤'
         );
+        k.sv = (k.sv || 0) + 1;
       }
       return;
     }
@@ -287,11 +326,24 @@ function ballStep() {
         );
       } else {
         say(
-          pick(
+          (pick([0, 0]),
+          vp(
             b.h > 2.5
-              ? [`Over the bar from ${s.m.p.name}.`, `${s.m.p.name} skies it.`]
-              : [`${s.m.p.name} drags it wide.`, `Just wide! ${s.m.p.name} can't believe it.`]
-          ),
+              ? [
+                  `Over the bar from ${s.m.p.name}.`,
+                  `${s.m.p.name} skies it.`,
+                  `Into row Z!`,
+                  ...(s.D < 12 ? [`He'll feel he should have scored there.`] : [])
+                ]
+              : offY < 1.2
+                ? [
+                    `Just wide! ${s.m.p.name} can't believe it.`,
+                    `Inches wide!`,
+                    `The crowd were already on their feet…`,
+                    ...(s.D < 12 ? [`He'll feel he should have scored there.`] : [])
+                  ]
+                : [`${s.m.p.name} drags it wide.`, `Wide from ${s.m.p.name}.`, `${s.m.p.name} pulls it wide.`]
+          )),
           offY < 1.2 && b.h < BAR + 0.6 ? '😱' : false
         );
         b.shot = null;
@@ -414,6 +466,7 @@ function contests() {
         b.kid++;
         b.recv = null;
         emit('heavy', { m });
+        m.err = (m.err || 0) + 1;
         if (chat() && R() < 0.4) say(`Heavy touch from ${m.p.name}.`);
         return;
       }

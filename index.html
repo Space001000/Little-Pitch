@@ -4644,16 +4644,18 @@ function clock() {
   return M.half === 1 ? (m > 45 ? `45+${m - 45}'` : `${m}'`) : m > 90 ? `90+${m - 90}'` : `${m}'`;
 }
 /* big: 'goal' for goals; an icon (or true) for a big moment; nothing for normal play */
-function say(t, big) {
+function say(t, big, quiet) {
   if (!M) return;
   const e = { c: clock(), t, big, n: (M.logN = (M.logN || 0) + 1) };
   M.log.unshift(e);
   (M.hist = M.hist || []).push(e);
   if (M.hist.length > 400) M.hist.shift();
   M.log.length = Math.min(M.log.length, 7);
-  M.lastMsgT = M.t;
+  if (!quiet) M.lastMsgT = M.t;
   M.dirty = true;
 }
+/* a cosmetic choice of words: never the engine's dice */
+const vp = a => a[Math.floor(RV() * a.length)];
 const chat = () => M.t - M.lastMsgT > 3.5;
 
 /* ===== 31-team-ai.js ===== */
@@ -5702,7 +5704,18 @@ function shoot(m) {
                     `${m.p.name} tries one from ${Math.round(D)} yards!`,
                     `${m.p.name} lets fly from distance!`
                   ]
-                : [`${m.p.name} shoots!`, `${m.p.name} pulls the trigger!`, `Chance for ${m.p.name}!`]
+                : [
+                    vp([
+                      `${m.p.name} shoots!`,
+                      `${m.p.name} pulls the trigger!`,
+                      `Chance for ${m.p.name}!`,
+                      `${m.p.name} lines it up…`,
+                      `Here's ${m.p.name}, with the goal in sight!`,
+                      `${m.p.name} takes aim!`,
+                      `He's got to shoot… and he does!`,
+                      ...(D > 15 ? [`Room for ${m.p.name} on the edge, he lets go!`] : [])
+                    ])
+                  ]
       ),
       D > 22 && kind !== 'chip' ? '🚀' : false
     );
@@ -6276,7 +6289,17 @@ function decide(m) {
     else if (ch.kind === 'through' || (ch.kind === 'long' && ch.t.run > 0))
       say(`${m.p.name} slides ${ch.t.p.name} through!`);
     else if (ch.kind === 'long' && R() < 0.3) say(`${m.p.name} sends ${ch.t.p.name} through!`);
-    else if (R() < 0.12) say(`${m.p.name} finds ${ch.t.p.name}`);
+    else if (R() < 0.12)
+      say(
+        vp([
+          `${m.p.name} finds ${ch.t.p.name}.`,
+          `Lovely ball from ${m.p.name}.`,
+          `${m.p.name} picks out ${ch.t.p.name}.`,
+          `Quick feet, quick pass.`,
+          ...(Math.abs(ch.t.y - PH / 2) > PH * 0.3 ? [`${m.p.name} spreads it wide to ${ch.t.p.name}.`] : []),
+          ...(Math.abs(ch.t.y - m.y) > PH * 0.45 ? [`${m.p.name} switches the play.`] : [])
+        ])
+      );
   }
 }
 
@@ -6413,6 +6436,7 @@ function sparkTick() {
       evid(m, 'show', 1);
       p.hl = p.hl || { bang: 0, head: 0, tip: 0, big: 0 };
       p.hl.magic = (p.hl.magic || 0) + 1;
+      m.beat = (m.beat || 0) + 1;
       say(
         {
           step: `Step-over from ${p.name}, and ${o.p.name} is gone!`,
@@ -6425,6 +6449,7 @@ function sparkTick() {
     } else {
       /* it goes wrong. A clumsy player trips over his own trick; otherwise the defender reads it */
       if (R() < 0.15 + 0.5 * (1 - tecOf(p) / 100)) {
+        m.err = (m.err || 0) + 1;
         knock(m, rnd(0.7, 1.1), true);
         looseBall(m, 1.5, 3.5);
         say(
@@ -6663,6 +6688,20 @@ function passVision(m, t, tx, ty) {
 }
 
 /* ===== 35-play.js ===== */
+/* a few words on what the goal means: his second, the leveller, the winner, a consolation */
+function goalContext(s) {
+  if (s.og) return '';
+  const n = M.scorers.filter(x => x.pid === s.m.p.id).length,
+    us = M.score[s.ti],
+    them = M.score[1 - s.ti],
+    late = M.half === 2 && M.t * MPS > 80;
+  if (n === 3) return ' Hat-trick!';
+  if (n === 2) return vp([" That's his second of the day!", ' He has two now!']);
+  if (late && us === them + 1) return vp([' That has to be the winner!', ' Surely that wins it!']);
+  if (us === them) return vp([' Level again!', ' All square!']);
+  if (late && them - us >= 2) return ' A consolation, at least.';
+  return '';
+}
 function goal(s) {
   refCall('goal', PW / 2, PH / 2);
   M.score[s.ti]++;
@@ -6697,16 +6736,28 @@ function goal(s) {
   say(
     s.og
       ? `GOAL! Own goal, ${s.og.p.name} turns it into his own net!`
-      : s.kind === 'tap'
-        ? pick([
-            `GOAL! ${s.m.p.name} bundles it over the line!`,
-            `GOAL! ${s.m.p.name} is there to finish it!`
-          ])
-        : pick([
-            `GOAL! ${s.m.p.name} finds the corner!`,
-            `GOAL! ${s.m.p.name} buries it!`,
-            `GOAL! What a finish from ${s.m.p.name}!`
-          ]) + (ast ? ` Assist: ${ast.p.name}.` : ''),
+      : (s.kind === 'tap'
+          ? (pick([0, 0]),
+            vp([
+              `GOAL! ${s.m.p.name} bundles it over the line!`,
+              `GOAL! ${s.m.p.name} is there to finish it!`,
+              `GOAL! ${s.m.p.name} slots it home!`,
+              `GOAL! Never in doubt!`,
+              `GOAL! The net bulges!`
+            ]))
+          : (pick([0, 0, 0]),
+            vp([
+              `GOAL! ${s.m.p.name} finds the corner!`,
+              `GOAL! ${s.m.p.name} buries it!`,
+              `GOAL! What a finish from ${s.m.p.name}!`,
+              `GOAL! ${s.m.p.name} slots it home!`,
+              `GOAL! The net bulges!`,
+              ...(M.ball.h > 1.5
+                ? [`GOAL! Into the top corner!`, `GOAL! ${s.m.p.name} picks out the top corner!`]
+                : [`GOAL! Low and hard, the keeper had no chance!`])
+            ]))) +
+          (ast ? ` Assist: ${ast.p.name}.` : '') +
+          goalContext(s),
     'goal'
   );
   M.banner = { t: 3.2, col: M.teams[s.ti].col, txt: 'GOAL!' };
@@ -6889,14 +6940,22 @@ function ballStep() {
         }
         say(
           s.tip
-            ? pick([
+            ? (pick([0, 0, 0]),
+              vp([
                 `Fingertips! ${k.p.name} tips it away!`,
                 `What a save from ${k.p.name}!`,
-                `${k.p.name} just gets a hand to it!`
-              ])
-            : `${k.p.name} parries it away!`,
+                `${k.p.name} just gets a hand to it!`,
+                `${k.p.name} says no!`,
+                `Strong hand from ${k.p.name}!`
+              ]))
+            : vp([
+                `${k.p.name} parries it away!`,
+                `Strong hand from ${k.p.name}!`,
+                `${k.p.name} beats it out!`
+              ]),
           '🧤'
         );
+        k.sv = (k.sv || 0) + 1;
       } else {
         b.owner = k;
         k.cd = rnd(1.3, 2.5);
@@ -6907,13 +6966,18 @@ function ballStep() {
           k.stun = 0.35;
         }
         say(
-          pick([
+          (pick([0, 0, 0]),
+          vp([
             `Saved! ${k.p.name} holds on.`,
             `Big save from ${k.p.name}!`,
-            `${k.p.name} gets down well to stop it.`
-          ]),
+            `${k.p.name} gets down well to stop it.`,
+            `${k.p.name} stands up tall and blocks it!`,
+            `He was right behind that one.`,
+            `${k.p.name} says no!`
+          ])),
           '🧤'
         );
+        k.sv = (k.sv || 0) + 1;
       }
       return;
     }
@@ -6952,11 +7016,24 @@ function ballStep() {
         );
       } else {
         say(
-          pick(
+          (pick([0, 0]),
+          vp(
             b.h > 2.5
-              ? [`Over the bar from ${s.m.p.name}.`, `${s.m.p.name} skies it.`]
-              : [`${s.m.p.name} drags it wide.`, `Just wide! ${s.m.p.name} can't believe it.`]
-          ),
+              ? [
+                  `Over the bar from ${s.m.p.name}.`,
+                  `${s.m.p.name} skies it.`,
+                  `Into row Z!`,
+                  ...(s.D < 12 ? [`He'll feel he should have scored there.`] : [])
+                ]
+              : offY < 1.2
+                ? [
+                    `Just wide! ${s.m.p.name} can't believe it.`,
+                    `Inches wide!`,
+                    `The crowd were already on their feet…`,
+                    ...(s.D < 12 ? [`He'll feel he should have scored there.`] : [])
+                  ]
+                : [`${s.m.p.name} drags it wide.`, `Wide from ${s.m.p.name}.`, `${s.m.p.name} pulls it wide.`]
+          )),
           offY < 1.2 && b.h < BAR + 0.6 ? '😱' : false
         );
         b.shot = null;
@@ -7079,6 +7156,7 @@ function contests() {
         b.kid++;
         b.recv = null;
         emit('heavy', { m });
+        m.err = (m.err || 0) + 1;
         if (chat() && R() < 0.4) say(`Heavy touch from ${m.p.name}.`);
         return;
       }
@@ -7296,6 +7374,7 @@ function duel(m, own) {
   if (R() < pw) {
     evid(m, 'wall', 0.5);
     emit('tackle', { m, own, result: 'win', kind: 'stand' });
+    m.tw = (m.tw || 0) + 1;
     const hard = R() < 0.08 + 0.2 * p.agg;
     knock(own, hard ? rnd(0.5, 0.9) : rnd(0.25, 0.45), hard);
     if (R() < 0.55 || m.gk) takeBall(m);
@@ -7306,7 +7385,19 @@ function duel(m, own) {
           hard
             ? [`${q.name} ends up on the floor.`, `Crunching tackle by ${p.name}!`]
             : [`${p.name} wins it back.`, `${p.name} nicks it off ${q.name}.`, `Good tackle by ${p.name}.`]
-        )
+        ) &&
+          vp(
+            hard
+              ? [`${q.name} ends up on the floor.`, `Crunching tackle by ${p.name}!`]
+              : [
+                  `${p.name} wins it back.`,
+                  `${p.name} nicks it off ${q.name}.`,
+                  `Good tackle by ${p.name}.`,
+                  `Timed to perfection by ${p.name}.`,
+                  `${p.name} snuffs it out.`,
+                  ...((m.tw || 0) >= 3 ? [`Nothing gets past ${p.name} today.`] : [])
+                ]
+          )
       );
     return true;
   }
@@ -7316,6 +7407,7 @@ function duel(m, own) {
   /* beaten: he turns and has to come again; a big lunge puts him on his backside */
   knock(m, rnd(0.4, 0.8), R() < 0.1 * p.agg);
   own.cd = Math.min(own.cd, 0.2);
+  own.beat = (own.beat || 0) + 1;
   if (chat() && R() < 0.3)
     say(
       pick([
@@ -8175,6 +8267,7 @@ function step() {
   }
   const pt = M.ball.owner ? M.ball.owner.ti : M.ball.last ? M.ball.last.ti : -1;
   if (pt >= 0) M.poss[pt] += DT;
+  flavour(pt);
   refTick();
   moodTick();
   rec();
@@ -8392,6 +8485,87 @@ function endPostReplay(R_) {
   M.cx = R_.save.cx;
   draw();
   openModal(ftHTML);
+}
+
+/* ---------- colour commentary: how the match is going, and who is having a game.
+   Cosmetic only: its own dice (RV) and quiet lines, so the engine never notices it ---------- */
+function flavour(pt) {
+  const F = (M.flav = M.flav || { win: [0, 0], wt: 0, said: {}, next: 0 });
+  if (pt >= 0) F.win[pt] += DT;
+  if (M.pause > 0 || M.replay || M.t < F.next || M.t - M.lastMsgT < 2.5) return;
+  F.next = M.t + 1;
+  const min = M.t * MPS,
+    once = (key, t, big) => {
+      if (F.said[key]) return false;
+      F.said[key] = true;
+      if (/^(sv|bt|er)/.test(key)) F.form = (F.form || 0) + 1;
+      say(t, big, true);
+      F.next = M.t + 12;
+      return true;
+    };
+  /* someone is having a game, for better or worse: not too early, and only a few a match */
+  if (min > 15 && (F.form || 0) < 3)
+    for (const m of M.ms) {
+      const n = m.p.name;
+      if (
+        m.gk &&
+        (m.sv || 0) >= 3 &&
+        once('sv' + n, vp([`${n} is having a game.`, `${n} is unbeatable today.`]), '🧤')
+      )
+        return;
+      if (
+        (m.beat || 0) >= 5 &&
+        once(
+          'bt' + n,
+          Math.abs(m.y - PH / 2) > PH * 0.25
+            ? `${n} is running riot down the ${m.y < PH / 2 === (m.ti === 0) ? 'left' : 'right'}.`
+            : vp([`${n} is running the show.`, `Nobody can get near ${n}.`]),
+          '⭐'
+        )
+      )
+        return;
+      if (
+        (m.err || 0) >= 4 &&
+        once('er' + n, vp([`${n} can't put a foot right today.`, `Not ${n}'s day, this.`]))
+      )
+        return;
+    }
+  /* how the match is going: a late reminder, and long spells on the ball, at most every few minutes */
+  const diff = Math.abs(M.score[0] - M.score[1]);
+  if (
+    M.half === 2 &&
+    min > 80 &&
+    diff <= 1 &&
+    once(
+      'late',
+      vp(["Ten minutes left, and it's all to play for.", 'Into the last ten minutes, and nothing in it.'])
+    )
+  )
+    return;
+  if (M.t - F.wt > 4.5 / MPS && min > 5) {
+    const [a, b] = F.win,
+      tot = a + b;
+    F.win = [0, 0];
+    F.wt = M.t;
+    if (tot > 0) {
+      const top = a > b ? 0 : 1,
+        share = Math.max(a, b) / tot;
+      if (share > 0.7 && RV() < 0.6) {
+        const T = M.teams[top].name,
+          O = M.teams[1 - top].name;
+        say(
+          vp([
+            `${T} are camped in their half.`,
+            `Long spell of possession for ${T}.`,
+            `${O} just can't get hold of the ball.`
+          ]),
+          false,
+          true
+        );
+        F.next = M.t + 12;
+      }
+    }
+  }
 }
 
 /* ===== 38-counter.js ===== */
@@ -11004,7 +11178,7 @@ function draw() {
     bf.width = LW;
     bf.height = LH;
   }
-  const c = bf.getContext('2d');
+  let c = bf.getContext('2d');
   c.imageSmoothingEnabled = false;
   /* draw between simulation steps so motion is smooth */
   if (M.replay) applyReplay();
@@ -11045,9 +11219,22 @@ function draw() {
   drawFloor(c, cam, tex);
   drawLines(c, cam);
   drawStand(c, cam, M.replay ? !!M.replay.cm : !!(M.cele && M.pause > 0));
+  /* the grass, lines and stand are chunky buffer pixels, slid smoothly by the camera's remainder.
+     Everything that moves is drawn straight onto the screen in the same units, placed to the screen pixel:
+     snapped to the buffer grid, the man the camera follows would flick back and forth by a whole chunky pixel */
+  const dc = pc.getContext('2d');
+  dc.imageSmoothingEnabled = false;
+  const sx = Math.round((-rx - 1) * k),
+    sy = Math.round((-ry - 1) * k),
+    sp = v => Math.round(v * k) / k;
+  dc.setTransform(1, 0, 0, 1, 0, 0);
+  dc.drawImage(bf, sx, sy, LW * k, LH * k);
+  c = dc;
+  c.save();
+  c.setTransform(k, 0, 0, k, sx, sy);
   const [bx0, byg0, bs] = PJ(bX, bY),
-    bx = Math.round(bx0),
-    byg = Math.round(byg0),
+    bx = sp(bx0),
+    byg = sp(byg0),
     bh = Math.round(bH * CAM_UP * ppm * bs);
   c.fillStyle = 'rgba(10,30,15,.4)';
   c.fillRect(bx - 1, byg, 3, 1);
@@ -11096,7 +11283,7 @@ function draw() {
   /* where a man stands on screen, and how big he is there */
   const at = m => {
     const [x, y, s] = PJ(ix(m), iy(m));
-    return [Math.round(x), Math.round(y), camQ(s)];
+    return [sp(x), sp(y), camQ(s)];
   };
   for (const m of items) {
     const my = iy(m);
@@ -11204,12 +11391,7 @@ function draw() {
     c.fillRect(ox2, oy2 - 25, 1, 1);
     oName = [ox2, oy2 - 27];
   }
-  const dc = pc.getContext('2d');
-  dc.imageSmoothingEnabled = false;
-  /* the camera was snapped back by (rx, ry) buffer pixels: slide the picture the other way */
-  const sx = Math.round((-rx - 1) * k),
-    sy = Math.round((-ry - 1) * k);
-  dc.drawImage(bf, sx, sy, LW * k, LH * k);
+  c.restore();
   if (M.replay) {
     const g = dc.createRadialGradient(
       W / 2,

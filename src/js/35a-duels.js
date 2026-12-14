@@ -115,6 +115,7 @@ function duel(m, own) {
   if (R() < pw) {
     evid(m, 'wall', 0.5);
     emit('tackle', { m, own, result: 'win', kind: 'stand' });
+    m.tw = (m.tw || 0) + 1;
     const hard = R() < 0.08 + 0.2 * p.agg;
     knock(own, hard ? rnd(0.5, 0.9) : rnd(0.25, 0.45), hard);
     if (R() < 0.55 || m.gk) takeBall(m);
@@ -125,7 +126,19 @@ function duel(m, own) {
           hard
             ? [`${q.name} ends up on the floor.`, `Crunching tackle by ${p.name}!`]
             : [`${p.name} wins it back.`, `${p.name} nicks it off ${q.name}.`, `Good tackle by ${p.name}.`]
-        )
+        ) &&
+          vp(
+            hard
+              ? [`${q.name} ends up on the floor.`, `Crunching tackle by ${p.name}!`]
+              : [
+                  `${p.name} wins it back.`,
+                  `${p.name} nicks it off ${q.name}.`,
+                  `Good tackle by ${p.name}.`,
+                  `Timed to perfection by ${p.name}.`,
+                  `${p.name} snuffs it out.`,
+                  ...((m.tw || 0) >= 3 ? [`Nothing gets past ${p.name} today.`] : [])
+                ]
+          )
       );
     return true;
   }
@@ -135,6 +148,7 @@ function duel(m, own) {
   /* beaten: he turns and has to come again; a big lunge puts him on his backside */
   knock(m, rnd(0.4, 0.8), R() < 0.1 * p.agg);
   own.cd = Math.min(own.cd, 0.2);
+  own.beat = (own.beat || 0) + 1;
   if (chat() && R() < 0.3)
     say(
       pick([

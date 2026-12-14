@@ -563,6 +563,16 @@ function decide(m) {
     else if (ch.kind === 'through' || (ch.kind === 'long' && ch.t.run > 0))
       say(`${m.p.name} slides ${ch.t.p.name} through!`);
     else if (ch.kind === 'long' && R() < 0.3) say(`${m.p.name} sends ${ch.t.p.name} through!`);
-    else if (R() < 0.12) say(`${m.p.name} finds ${ch.t.p.name}`);
+    else if (R() < 0.12)
+      say(
+        vp([
+          `${m.p.name} finds ${ch.t.p.name}.`,
+          `Lovely ball from ${m.p.name}.`,
+          `${m.p.name} picks out ${ch.t.p.name}.`,
+          `Quick feet, quick pass.`,
+          ...(Math.abs(ch.t.y - PH / 2) > PH * 0.3 ? [`${m.p.name} spreads it wide to ${ch.t.p.name}.`] : []),
+          ...(Math.abs(ch.t.y - m.y) > PH * 0.45 ? [`${m.p.name} switches the play.`] : [])
+        ])
+      );
   }
 }

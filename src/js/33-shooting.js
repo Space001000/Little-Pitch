@@ -203,7 +203,18 @@ function shoot(m) {
                     `${m.p.name} tries one from ${Math.round(D)} yards!`,
                     `${m.p.name} lets fly from distance!`
                   ]
-                : [`${m.p.name} shoots!`, `${m.p.name} pulls the trigger!`, `Chance for ${m.p.name}!`]
+                : [
+                    vp([
+                      `${m.p.name} shoots!`,
+                      `${m.p.name} pulls the trigger!`,
+                      `Chance for ${m.p.name}!`,
+                      `${m.p.name} lines it up…`,
+                      `Here's ${m.p.name}, with the goal in sight!`,
+                      `${m.p.name} takes aim!`,
+                      `He's got to shoot… and he does!`,
+                      ...(D > 15 ? [`Room for ${m.p.name} on the edge, he lets go!`] : [])
+                    ])
+                  ]
       ),
       D > 22 && kind !== 'chip' ? '🚀' : false
     );

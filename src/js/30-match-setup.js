@@ -204,14 +204,16 @@ function clock() {
   return M.half === 1 ? (m > 45 ? `45+${m - 45}'` : `${m}'`) : m > 90 ? `90+${m - 90}'` : `${m}'`;
 }
 /* big: 'goal' for goals; an icon (or true) for a big moment; nothing for normal play */
-function say(t, big) {
+function say(t, big, quiet) {
   if (!M) return;
   const e = { c: clock(), t, big, n: (M.logN = (M.logN || 0) + 1) };
   M.log.unshift(e);
   (M.hist = M.hist || []).push(e);
   if (M.hist.length > 400) M.hist.shift();
   M.log.length = Math.min(M.log.length, 7);
-  M.lastMsgT = M.t;
+  if (!quiet) M.lastMsgT = M.t;
   M.dirty = true;
 }
+/* a cosmetic choice of words: never the engine's dice */
+const vp = a => a[Math.floor(RV() * a.length)];
 const chat = () => M.t - M.lastMsgT > 3.5;

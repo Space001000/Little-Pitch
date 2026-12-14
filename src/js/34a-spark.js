@@ -130,6 +130,7 @@ function sparkTick() {
       evid(m, 'show', 1);
       p.hl = p.hl || { bang: 0, head: 0, tip: 0, big: 0 };
       p.hl.magic = (p.hl.magic || 0) + 1;
+      m.beat = (m.beat || 0) + 1;
       say(
         {
           step: `Step-over from ${p.name}, and ${o.p.name} is gone!`,
@@ -142,6 +143,7 @@ function sparkTick() {
     } else {
       /* it goes wrong. A clumsy player trips over his own trick; otherwise the defender reads it */
       if (R() < 0.15 + 0.5 * (1 - tecOf(p) / 100)) {
+        m.err = (m.err || 0) + 1;
         knock(m, rnd(0.7, 1.1), true);
         looseBall(m, 1.5, 3.5);
         say(

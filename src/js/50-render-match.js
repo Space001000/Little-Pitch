@@ -18,7 +18,7 @@ function draw() {
     bf.width = LW;
     bf.height = LH;
   }
-  const c = bf.getContext('2d');
+  let c = bf.getContext('2d');
   c.imageSmoothingEnabled = false;
   /* draw between simulation steps so motion is smooth */
   if (M.replay) applyReplay();
@@ -59,9 +59,22 @@ function draw() {
   drawFloor(c, cam, tex);
   drawLines(c, cam);
   drawStand(c, cam, M.replay ? !!M.replay.cm : !!(M.cele && M.pause > 0));
+  /* the grass, lines and stand are chunky buffer pixels, slid smoothly by the camera's remainder.
+     Everything that moves is drawn straight onto the screen in the same units, placed to the screen pixel:
+     snapped to the buffer grid, the man the camera follows would flick back and forth by a whole chunky pixel */
+  const dc = pc.getContext('2d');
+  dc.imageSmoothingEnabled = false;
+  const sx = Math.round((-rx - 1) * k),
+    sy = Math.round((-ry - 1) * k),
+    sp = v => Math.round(v * k) / k;
+  dc.setTransform(1, 0, 0, 1, 0, 0);
+  dc.drawImage(bf, sx, sy, LW * k, LH * k);
+  c = dc;
+  c.save();
+  c.setTransform(k, 0, 0, k, sx, sy);
   const [bx0, byg0, bs] = PJ(bX, bY),
-    bx = Math.round(bx0),
-    byg = Math.round(byg0),
+    bx = sp(bx0),
+    byg = sp(byg0),
     bh = Math.round(bH * CAM_UP * ppm * bs);
   c.fillStyle = 'rgba(10,30,15,.4)';
   c.fillRect(bx - 1, byg, 3, 1);
@@ -110,7 +123,7 @@ function draw() {
   /* where a man stands on screen, and how big he is there */
   const at = m => {
     const [x, y, s] = PJ(ix(m), iy(m));
-    return [Math.round(x), Math.round(y), camQ(s)];
+    return [sp(x), sp(y), camQ(s)];
   };
   for (const m of items) {
     const my = iy(m);
@@ -218,12 +231,7 @@ function draw() {
     c.fillRect(ox2, oy2 - 25, 1, 1);
     oName = [ox2, oy2 - 27];
   }
-  const dc = pc.getContext('2d');
-  dc.imageSmoothingEnabled = false;
-  /* the camera was snapped back by (rx, ry) buffer pixels: slide the picture the other way */
-  const sx = Math.round((-rx - 1) * k),
-    sy = Math.round((-ry - 1) * k);
-  dc.drawImage(bf, sx, sy, LW * k, LH * k);
+  c.restore();
   if (M.replay) {
     const g = dc.createRadialGradient(
       W / 2,
