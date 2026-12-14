@@ -41,7 +41,7 @@ function foul(m, own, kind, ang) {
           ]
         : [`Foul by ${m.p.name} on ${own.p.name}.`, `${m.p.name} clips ${own.p.name}. Free kick.`]
     ),
-    box
+    box ? '⚠️' : false
   );
   refCall(box ? 'pen' : 'foul', own.x, own.y);
   if (box) M.refEv.px = gx - dir(ti) * 11;
@@ -69,14 +69,14 @@ function card(m, through) {
   M.card = { m, t: M.t + 3.6, red: second };
   emit('card', { m, red: second });
   if (second) {
-    say(`Second yellow! ${m.p.name} is sent off!`, true);
+    say(`Second yellow! ${m.p.name} is sent off!`, '🟥');
     sendOff(m);
   } else
     say(
       through
         ? `${m.p.name} takes one for the team. Yellow card.`
         : pick([`Yellow card for ${m.p.name}.`, `${m.p.name} goes into the book.`]),
-      true
+      '🟨'
     );
 }
 /* off he goes: the team plays on with ten */

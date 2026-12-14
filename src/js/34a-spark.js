@@ -67,7 +67,10 @@ function sparkCheck(m, D, press) {
   if (kind === 'burst') {
     evid(m, 'speed', 0.5);
     if (chat() || R() < 0.35)
-      say(pick([`${p.name} just takes off!`, `${p.name} puts his foot down!`, `Look at ${p.name} go!`]));
+      say(
+        pick([`${p.name} just takes off!`, `${p.name} puts his foot down!`, `Look at ${p.name} go!`]),
+        '⚡'
+      );
   }
   if (kind === 'flair' && man) startSkill(m, man);
 }
@@ -133,7 +136,8 @@ function sparkTick() {
           nutmeg: `Nutmeg! ${p.name} puts it through ${o.p.name}'s legs!`,
           spin: `${p.name} spins away from ${o.p.name}. Lovely!`,
           drag: `${p.name} drags it back and leaves ${o.p.name} standing.`
-        }[s.mv]
+        }[s.mv],
+        '✨'
       );
     } else {
       /* it goes wrong. A clumsy player trips over his own trick; otherwise the defender reads it */

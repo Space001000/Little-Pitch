@@ -164,6 +164,8 @@ function shoot(m) {
   }
   launch(b, b.x, b.y, tx, ty, v, vh, spin);
   b.h = h0;
+  const ast = M.pass && M.pass.m.ti === ti && M.pass.m !== m && M.t - M.pass.t < 15 ? M.pass.m : null;
+  M.pass = null;
   b.owner = null;
   b.last = m;
   b.lastT = M.t;
@@ -174,7 +176,7 @@ function shoot(m) {
   const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
     reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),
     ky = penKy ?? k.y + (gy - k.y) * reachF;
-  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D, spark: spk, fk: wasFk };
+  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D, spark: spk, fk: wasFk, ast };
   emit('shot', { m, D, kind, out, wood, press });
   if (m.cutT != null && M.t - m.cutT < 4 && out !== 'miss') evid(m, 'inside', 0.5);
   if (D > 22 && out !== 'miss') evid(m, 'rocket', 0.6);
@@ -202,7 +204,8 @@ function shoot(m) {
                     `${m.p.name} lets fly from distance!`
                   ]
                 : [`${m.p.name} shoots!`, `${m.p.name} pulls the trigger!`, `Chance for ${m.p.name}!`]
-      )
+      ),
+      D > 22 && kind !== 'chip' ? '🚀' : false
     );
   m.head = false;
 }

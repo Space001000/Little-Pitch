@@ -423,6 +423,19 @@ h3 {
 #tick li.hot b {
   color: var(--navy);
 }
+#tick li.hl {
+  background: light-dark(#fff4dc, #3a3220);
+  box-shadow: inset 3px 0 0 var(--acc);
+  font-weight: 700;
+}
+#tick li.rpl {
+  background: var(--navy);
+  color: #fff;
+  font-weight: 800;
+}
+#tick li.rpl b {
+  color: var(--acc);
+}
 .mlow {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -1774,4 +1787,16 @@ select {
 }
 .rep .rn {
   margin-top: 6px;
+}
+
+/* League: our scorers and assists side by side */
+.pts2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 520px) {
+  .pts2 {
+    grid-template-columns: 1fr;
+  }
 }

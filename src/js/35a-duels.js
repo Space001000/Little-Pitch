@@ -101,7 +101,7 @@ function duel(m, own) {
       knock(own, rnd(0.5, 0.9), R() < 0.45);
       looseBall(m, 4, 9);
       if (chat() && R() < 0.6)
-        say(pick([`Sliding tackle from ${p.name}!`, `${p.name} slides in and takes the ball.`]));
+        say(pick([`Sliding tackle from ${p.name}!`, `${p.name} slides in and takes the ball.`]), '🛡️');
       return true;
     }
     emit('tackle', { m, own, result: 'miss', kind: 'slide' });

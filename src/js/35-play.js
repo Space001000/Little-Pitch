@@ -2,6 +2,8 @@ function goal(s) {
   refCall('goal', PW / 2, PH / 2);
   M.score[s.ti]++;
   if (!s.og) s.m.p.goals++;
+  const ast = !s.og && s.ast && s.ast.ti === s.ti && s.ast !== s.m ? s.ast : null;
+  if (ast) ast.p.ast = (ast.p.ast || 0) + 1;
   {
     const k = s.k;
     if (k.dive > 0) {
@@ -15,6 +17,7 @@ function goal(s) {
     c: clock(),
     p: s.og ? null : s.m.p,
     pid: s.og ? null : s.m.p.id,
+    ast: ast ? ast.p.name : null,
     ...goalScore({ ...s, ti: s.ti })
   });
   M.ball.shot = null;
@@ -38,8 +41,8 @@ function goal(s) {
             `GOAL! ${s.m.p.name} finds the corner!`,
             `GOAL! ${s.m.p.name} buries it!`,
             `GOAL! What a finish from ${s.m.p.name}!`
-          ]),
-    true
+          ]) + (ast ? ` Assist: ${ast.p.name}.` : ''),
+    'goal'
   );
   M.banner = { t: 3.2, col: M.teams[s.ti].col, txt: 'GOAL!' };
   moodGoal(s.ti);
@@ -111,6 +114,7 @@ function goal(s) {
 function ballStep() {
   const b = M.ball,
     o = b.owner;
+  if (M.pass && b.last && b.last.ti !== M.pass.m.ti) M.pass = null;
   if (o) {
     const dd = hyp(b.x - o.x, b.y - o.y),
       osp = hyp(o.vx, o.vy);
@@ -174,7 +178,7 @@ function ballStep() {
           b.vh = rnd(1, 4);
           b.spin = 0;
           b.last = m;
-          b.defl = { m: s.m, by: m, D: s.D };
+          b.defl = { m: s.m, by: m, D: s.D, ast: s.ast };
           b.lastT = M.t;
           b.kid++;
           say(pick([`Blocked by ${m.p.name}!`, `${m.p.name} throws a body in the way!`]));
@@ -184,7 +188,7 @@ function ballStep() {
     if (s.out === 'save' && (s.ti === 0 ? b.x >= k.x - 0.7 : b.x <= k.x + 0.7)) {
       b.shot = null;
       b.last = k;
-      b.defl = { m: s.m, by: k, D: s.D };
+      b.defl = { m: s.m, by: k, D: s.D, ast: s.ast };
       b.lastT = M.t;
       b.kid++;
       b.spin = 0;
@@ -226,7 +230,7 @@ function ballStep() {
                 `${k.p.name} just gets a hand to it!`
               ])
             : `${k.p.name} parries it away!`,
-          !!s.tip
+          '🧤'
         );
       } else {
         b.owner = k;
@@ -242,7 +246,8 @@ function ballStep() {
             `Saved! ${k.p.name} holds on.`,
             `Big save from ${k.p.name}!`,
             `${k.p.name} gets down well to stop it.`
-          ])
+          ]),
+          '🧤'
         );
       }
       return;
@@ -278,7 +283,7 @@ function ballStep() {
               ? [`Off the crossbar from ${s.m.p.name}!`, `${s.m.p.name} rattles the bar!`]
               : [`${s.m.p.name} hits the post!`, `Clang! Off the woodwork!`]
           ),
-          true
+          '💥'
         );
       } else {
         say(
@@ -286,7 +291,8 @@ function ballStep() {
             b.h > 2.5
               ? [`Over the bar from ${s.m.p.name}.`, `${s.m.p.name} skies it.`]
               : [`${s.m.p.name} drags it wide.`, `Just wide! ${s.m.p.name} can't believe it.`]
-          )
+          ),
+          offY < 1.2 && b.h < BAR + 0.6 ? '😱' : false
         );
         b.shot = null;
         if (b.x <= 0 || b.x >= PW) deadBall(() => goalKick(1 - s.ti), 1.8);
@@ -314,7 +320,8 @@ function ballStep() {
       k: M.gks[1 - ti],
       kind: 'tap',
       D: df ? df.D || 15 : og ? 15 : hyp(m.x - b.x, m.y - b.y),
-      og
+      og,
+      ast: df ? df.ast : M.pass && M.pass.m.ti === ti && M.t - M.pass.t < 15 ? M.pass.m : null
     });
   } else if (b.x < 0 || b.x > PW) {
     const d = b.x < 0 ? 0 : 1,

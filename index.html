@@ -440,6 +440,19 @@ h3 {
 #tick li.hot b {
   color: var(--navy);
 }
+#tick li.hl {
+  background: light-dark(#fff4dc, #3a3220);
+  box-shadow: inset 3px 0 0 var(--acc);
+  font-weight: 700;
+}
+#tick li.rpl {
+  background: var(--navy);
+  color: #fff;
+  font-weight: 800;
+}
+#tick li.rpl b {
+  color: var(--acc);
+}
 .mlow {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -1791,6 +1804,18 @@ select {
 }
 .rep .rn {
   margin-top: 6px;
+}
+
+/* League: our scorers and assists side by side */
+.pts2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 520px) {
+  .pts2 {
+    grid-template-columns: 1fr;
+  }
 }
       @media (prefers-reduced-motion: reduce) {
         .go:active {
@@ -4177,6 +4202,18 @@ function setPiecesHTML() {
  <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="segs wide">${FK_MODES.map(([k, n]) => `<button data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}">${n}</button>`).join('')}</div>
  <div class="rowl" style="margin-top:10px"><span>Corner routine</span></div><div class="segs wide">${CRN_MODES.map(([k, n]) => `<button data-crn="${k}" aria-pressed="${(sp.crn || 'auto') === k}">${n}</button>`).join('')}</div>`;
 }
+/* our top scorers and top assisters this season */
+function ourPoints() {
+  const sq = US().squad,
+    top = (k, n) =>
+      sq
+        .filter(p => p[k] > 0)
+        .sort((a, b) => b[k] - a[k] || b.goals + (b.ast || 0) - a.goals - (a.ast || 0))
+        .slice(0, 5)
+        .map(p => `<div class="rowl"><span>${pName(p)}</span><span><b>${p[k]}</b> ${n}</span></div>`)
+        .join('') || '<p class="note" style="margin:0">None yet.</p>';
+  return `<div class="pts2"><div><h3>Our scorers</h3>${top('goals', 'goals')}</div><div><h3>Our assists</h3>${top('ast', 'assists')}</div></div>`;
+}
 function renderLeague() {
   const rows = table();
   return `<div class="scroll"><table><thead><tr><th>#</th><th>Club</th><th></th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th></tr></thead><tbody>
@@ -4186,6 +4223,7 @@ function renderLeague() {
      return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${x.t.col};border:2px solid ${x.t.col2};vertical-align:-1px;margin-right:6px"></span>${esc(x.t.name)}</td><td></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
    })
    .join('')}</tbody></table></div>
+ ${ourPoints()}
  ${G.last ? `<h3>Week ${G.last.week} results</h3>${resultsList(G.last.res)}` : '<p class="note" style="margin-top:12px">No matches played yet this season.</p>'}
  ${G.history.length ? `<h3>Past seasons</h3>${G.history.map(h => `<div class="rowl"><span>Season ${h.s}</span><span>${h.pos}${['th', 'st', 'nd', 'rd'][h.pos] || 'th'} · ${h.pts} pts</span></div>`).join('')}` : ''}`;
 }
@@ -4605,9 +4643,13 @@ function clock() {
   const m = Math.floor(M.t * MPS);
   return M.half === 1 ? (m > 45 ? `45+${m - 45}'` : `${m}'`) : m > 90 ? `90+${m - 90}'` : `${m}'`;
 }
+/* big: 'goal' for goals; an icon (or true) for a big moment; nothing for normal play */
 function say(t, big) {
   if (!M) return;
-  M.log.unshift({ c: clock(), t, big });
+  const e = { c: clock(), t, big, n: (M.logN = (M.logN || 0) + 1) };
+  M.log.unshift(e);
+  (M.hist = M.hist || []).push(e);
+  if (M.hist.length > 400) M.hist.shift();
   M.log.length = Math.min(M.log.length, 7);
   M.lastMsgT = M.t;
   M.dirty = true;
@@ -5413,6 +5455,8 @@ function kick(m, tx, ty, recv, kind, va) {
   b.defl = null;
   b.lastT = M.t;
   b.recv = recv;
+  /* the pass a goal may come from: an assist, unless the other side touches it first */
+  M.pass = { m, t: M.t };
   b.land =
     kind === 'long' || kind === 'clear' || kind === 'cross'
       ? { x: tx, y: ty, ti: m.ti, cross: kind === 'cross', ny: m.y < PH / 2 ? -1 : 1 }
@@ -5619,6 +5663,8 @@ function shoot(m) {
   }
   launch(b, b.x, b.y, tx, ty, v, vh, spin);
   b.h = h0;
+  const ast = M.pass && M.pass.m.ti === ti && M.pass.m !== m && M.t - M.pass.t < 15 ? M.pass.m : null;
+  M.pass = null;
   b.owner = null;
   b.last = m;
   b.lastT = M.t;
@@ -5629,7 +5675,7 @@ function shoot(m) {
   const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
     reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),
     ky = penKy ?? k.y + (gy - k.y) * reachF;
-  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D, spark: spk, fk: wasFk };
+  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D, spark: spk, fk: wasFk, ast };
   emit('shot', { m, D, kind, out, wood, press });
   if (m.cutT != null && M.t - m.cutT < 4 && out !== 'miss') evid(m, 'inside', 0.5);
   if (D > 22 && out !== 'miss') evid(m, 'rocket', 0.6);
@@ -5657,7 +5703,8 @@ function shoot(m) {
                     `${m.p.name} lets fly from distance!`
                   ]
                 : [`${m.p.name} shoots!`, `${m.p.name} pulls the trigger!`, `Chance for ${m.p.name}!`]
-      )
+      ),
+      D > 22 && kind !== 'chip' ? '🚀' : false
     );
   m.head = false;
 }
@@ -6164,7 +6211,7 @@ function decide(m) {
     if (m.spark.kind === 'shot' && ch.k === 'shoot') m.sparkKick = true;
     m.spark.t = M.t;
     if (m.sparkKick && chat())
-      say(ch.k === 'shoot' ? `${m.p.name} fancies this...` : `What vision from ${m.p.name}!`);
+      say(ch.k === 'shoot' ? `${m.p.name} fancies this...` : `What vision from ${m.p.name}!`, '✨');
   }
   emit('decide', { m, ch, top });
   if (ch.k === 'shoot') {
@@ -6303,7 +6350,10 @@ function sparkCheck(m, D, press) {
   if (kind === 'burst') {
     evid(m, 'speed', 0.5);
     if (chat() || R() < 0.35)
-      say(pick([`${p.name} just takes off!`, `${p.name} puts his foot down!`, `Look at ${p.name} go!`]));
+      say(
+        pick([`${p.name} just takes off!`, `${p.name} puts his foot down!`, `Look at ${p.name} go!`]),
+        '⚡'
+      );
   }
   if (kind === 'flair' && man) startSkill(m, man);
 }
@@ -6369,7 +6419,8 @@ function sparkTick() {
           nutmeg: `Nutmeg! ${p.name} puts it through ${o.p.name}'s legs!`,
           spin: `${p.name} spins away from ${o.p.name}. Lovely!`,
           drag: `${p.name} drags it back and leaves ${o.p.name} standing.`
-        }[s.mv]
+        }[s.mv],
+        '✨'
       );
     } else {
       /* it goes wrong. A clumsy player trips over his own trick; otherwise the defender reads it */
@@ -6616,6 +6667,8 @@ function goal(s) {
   refCall('goal', PW / 2, PH / 2);
   M.score[s.ti]++;
   if (!s.og) s.m.p.goals++;
+  const ast = !s.og && s.ast && s.ast.ti === s.ti && s.ast !== s.m ? s.ast : null;
+  if (ast) ast.p.ast = (ast.p.ast || 0) + 1;
   {
     const k = s.k;
     if (k.dive > 0) {
@@ -6629,6 +6682,7 @@ function goal(s) {
     c: clock(),
     p: s.og ? null : s.m.p,
     pid: s.og ? null : s.m.p.id,
+    ast: ast ? ast.p.name : null,
     ...goalScore({ ...s, ti: s.ti })
   });
   M.ball.shot = null;
@@ -6652,8 +6706,8 @@ function goal(s) {
             `GOAL! ${s.m.p.name} finds the corner!`,
             `GOAL! ${s.m.p.name} buries it!`,
             `GOAL! What a finish from ${s.m.p.name}!`
-          ]),
-    true
+          ]) + (ast ? ` Assist: ${ast.p.name}.` : ''),
+    'goal'
   );
   M.banner = { t: 3.2, col: M.teams[s.ti].col, txt: 'GOAL!' };
   moodGoal(s.ti);
@@ -6725,6 +6779,7 @@ function goal(s) {
 function ballStep() {
   const b = M.ball,
     o = b.owner;
+  if (M.pass && b.last && b.last.ti !== M.pass.m.ti) M.pass = null;
   if (o) {
     const dd = hyp(b.x - o.x, b.y - o.y),
       osp = hyp(o.vx, o.vy);
@@ -6788,7 +6843,7 @@ function ballStep() {
           b.vh = rnd(1, 4);
           b.spin = 0;
           b.last = m;
-          b.defl = { m: s.m, by: m, D: s.D };
+          b.defl = { m: s.m, by: m, D: s.D, ast: s.ast };
           b.lastT = M.t;
           b.kid++;
           say(pick([`Blocked by ${m.p.name}!`, `${m.p.name} throws a body in the way!`]));
@@ -6798,7 +6853,7 @@ function ballStep() {
     if (s.out === 'save' && (s.ti === 0 ? b.x >= k.x - 0.7 : b.x <= k.x + 0.7)) {
       b.shot = null;
       b.last = k;
-      b.defl = { m: s.m, by: k, D: s.D };
+      b.defl = { m: s.m, by: k, D: s.D, ast: s.ast };
       b.lastT = M.t;
       b.kid++;
       b.spin = 0;
@@ -6840,7 +6895,7 @@ function ballStep() {
                 `${k.p.name} just gets a hand to it!`
               ])
             : `${k.p.name} parries it away!`,
-          !!s.tip
+          '🧤'
         );
       } else {
         b.owner = k;
@@ -6856,7 +6911,8 @@ function ballStep() {
             `Saved! ${k.p.name} holds on.`,
             `Big save from ${k.p.name}!`,
             `${k.p.name} gets down well to stop it.`
-          ])
+          ]),
+          '🧤'
         );
       }
       return;
@@ -6892,7 +6948,7 @@ function ballStep() {
               ? [`Off the crossbar from ${s.m.p.name}!`, `${s.m.p.name} rattles the bar!`]
               : [`${s.m.p.name} hits the post!`, `Clang! Off the woodwork!`]
           ),
-          true
+          '💥'
         );
       } else {
         say(
@@ -6900,7 +6956,8 @@ function ballStep() {
             b.h > 2.5
               ? [`Over the bar from ${s.m.p.name}.`, `${s.m.p.name} skies it.`]
               : [`${s.m.p.name} drags it wide.`, `Just wide! ${s.m.p.name} can't believe it.`]
-          )
+          ),
+          offY < 1.2 && b.h < BAR + 0.6 ? '😱' : false
         );
         b.shot = null;
         if (b.x <= 0 || b.x >= PW) deadBall(() => goalKick(1 - s.ti), 1.8);
@@ -6928,7 +6985,8 @@ function ballStep() {
       k: M.gks[1 - ti],
       kind: 'tap',
       D: df ? df.D || 15 : og ? 15 : hyp(m.x - b.x, m.y - b.y),
-      og
+      og,
+      ast: df ? df.ast : M.pass && M.pass.m.ti === ti && M.t - M.pass.t < 15 ? M.pass.m : null
     });
   } else if (b.x < 0 || b.x > PW) {
     const d = b.x < 0 ? 0 : 1,
@@ -7224,7 +7282,7 @@ function duel(m, own) {
       knock(own, rnd(0.5, 0.9), R() < 0.45);
       looseBall(m, 4, 9);
       if (chat() && R() < 0.6)
-        say(pick([`Sliding tackle from ${p.name}!`, `${p.name} slides in and takes the ball.`]));
+        say(pick([`Sliding tackle from ${p.name}!`, `${p.name} slides in and takes the ball.`]), '🛡️');
       return true;
     }
     emit('tackle', { m, own, result: 'miss', kind: 'slide' });
@@ -7313,7 +7371,7 @@ function foul(m, own, kind, ang) {
           ]
         : [`Foul by ${m.p.name} on ${own.p.name}.`, `${m.p.name} clips ${own.p.name}. Free kick.`]
     ),
-    box
+    box ? '⚠️' : false
   );
   refCall(box ? 'pen' : 'foul', own.x, own.y);
   if (box) M.refEv.px = gx - dir(ti) * 11;
@@ -7341,14 +7399,14 @@ function card(m, through) {
   M.card = { m, t: M.t + 3.6, red: second };
   emit('card', { m, red: second });
   if (second) {
-    say(`Second yellow! ${m.p.name} is sent off!`, true);
+    say(`Second yellow! ${m.p.name} is sent off!`, '🟥');
     sendOff(m);
   } else
     say(
       through
         ? `${m.p.name} takes one for the team. Yellow card.`
         : pick([`Yellow card for ${m.p.name}.`, `${m.p.name} goes into the book.`]),
-      true
+      '🟨'
     );
 }
 /* off he goes: the team plays on with ten */
@@ -7639,11 +7697,11 @@ function rsTick() {
   t.stun = 0;
   for (const m of M.ms) m.rt = Math.min(m.rt, R() * 0.4);
   if (rs.type === 'pen') {
-    say(`${t.p.name} steps up...`);
+    say(`${t.p.name} steps up...`, '🎯');
     t.pen = true;
     shoot(t);
   } else if (rs.type === 'free' && rs.direct && fkShoots(t)) {
-    say(pick([`${t.p.name} goes for goal from the free kick!`, `${t.p.name} has a go!`]));
+    say(pick([`${t.p.name} goes for goal from the free kick!`, `${t.p.name} has a go!`]), '🎯');
     t.fk = true;
     shoot(t);
   } else if (rs.type === 'free' && (rs.direct || rs.crossy)) setCross(t);
@@ -7859,6 +7917,8 @@ function rec() {
       (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0, l.fx || 0] : 0))(animLook(m))
     ]),
     b: [b.x, b.y, heldH() ?? b.h, b.rot || 0, M.ms.indexOf(b.owner)],
+    /* how far the commentary had got: the replay shows the log in step */
+    l: M.logN || 0,
     /* who the camera follows: the scorer, once his celebration is under way */
     c: M.cele && M.pause < 4.1 ? M.ms.indexOf(M.cele.m) : -1
   });
@@ -7867,8 +7927,18 @@ function rec() {
 /* the last goal's frames, kept for the replay viewer after the match */
 function keepGoalClip() {
   const g = M.scorers[M.scorers.length - 1];
-  if (g && !g.clip) g.clip = { fr: (M.rec || []).slice(-Math.round(8.7 / DT)), ms: M.ms.slice() };
+  if (g && !g.clip) {
+    const fr = (M.rec || []).slice(-Math.round(8.7 / DT));
+    g.clip = { fr, ms: M.ms.slice(), log: clipLog(fr) };
+  }
 }
+/* the commentary said during a clip's frames */
+const clipLog = fr =>
+  fr.length && fr[0].l != null
+    ? (M.hist || [])
+        .filter(e => e.n > fr[0].l && e.n <= fr[fr.length - 1].l)
+        .map(({ c, t, big, n }) => ({ c, t, big, n }))
+    : [];
 function startReplay() {
   const fr = (M.rec || []).slice(-Math.round(8.7 / DT));
   if (M.skip || fr.length < 10) {
@@ -7883,6 +7953,7 @@ function startReplay() {
     fr,
     i: 0,
     acc: 0,
+    log: clipLog(fr),
     save: { ms: M.ms.map(m => [m.x, m.y, m.px, m.py, m.face, m.stun, m.dive, m.diveDir]), b: { ...M.ball } }
   };
 }
@@ -8134,7 +8205,7 @@ function walkOff(txt, then) {
 function halftime() {
   if (!M.htWalked) {
     M.htWalked = true;
-    say('Half-time whistle.', true);
+    say('Half-time whistle.', '⏱️');
     walkOff('HALF-TIME', halftime);
     return;
   }
@@ -8155,7 +8226,7 @@ function htModal() {
 function fulltime() {
   if (!M.ftWalked) {
     M.ftWalked = true;
-    say('Full-time!', true);
+    say('Full-time!', '⏱️');
     walkOff('FULL-TIME', fulltime);
     return;
   }
@@ -8244,8 +8315,8 @@ function scorersHTML(ti) {
       .filter(([s]) => s.ti === ti)
       .map(([s, i]) =>
         s.clip && s.clip.fr.length > 10
-          ? `<button class="gl" data-g="${i}" aria-label="Replay goal by ${esc(s.name)}">▶ ${esc(s.name)} ${s.c}</button>`
-          : `${esc(s.name)} ${s.c}`
+          ? `<button class="gl" data-g="${i}" aria-label="Replay goal by ${esc(s.name)}">▶ ${esc(s.name)} ${s.c}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}</button>`
+          : `${esc(s.name)} ${s.c}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}`
       )
       .join(' ') || '–'
   );
@@ -8290,6 +8361,7 @@ function postReplay(i) {
     fr: g.clip.fr,
     i: 0,
     acc: 0,
+    log: g.clip.log || [],
     post: true,
     lbl: `${g.name} ${g.c}`,
     save: {
@@ -8387,7 +8459,8 @@ function counterTick() {
         `${o.p.name} wins it and they're away!`,
         `Counter-attack! ${o.p.name} looks up.`,
         `They've caught them upfield!`
-      ])
+      ]),
+      '⚡'
     );
 }
 /* after a player has picked where to go: on a counter everybody runs harder */
@@ -9244,7 +9317,7 @@ function openCard(p) {
   }
   <p class="note">${found.length ? 'There may be more to him. ' : 'Nothing discovered yet. '}Watch him play to find out what makes him tick.</p>
   <h3>Off the pitch</h3><p class="note" style="margin-top:0">${p.goals ? `Celebrates with a ${cn}. ` : "Hasn't scored for us yet, so nobody knows how he celebrates. "}${p.sup ? `He ${p.sup}.` : ''}</p>
-  <h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div><div><b>${hl.magic || 0}</b><span>Moments of magic</span></div>`}</div>${p.best ? `<p class="note">⚽ Best goal: ${esc(p.best.desc)} v ${esc(p.best.opp)} (season ${p.best.se}, week ${p.best.wk}).</p>` : ''}
+  <h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div><div><b>${p.ast || 0}</b><span>Assists</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div><div><b>${hl.magic || 0}</b><span>Moments of magic</span></div>`}</div>${p.best ? `<p class="note">⚽ Best goal: ${esc(p.best.desc)} v ${esc(p.best.opp)} (season ${p.best.se}, week ${p.best.wk}).</p>` : ''}
   <button class="go" id="cardX" style="margin-top:14px">Close</button>`);
   const cv = $('#cardSpr'),
     c = cv.getContext('2d');
@@ -9365,6 +9438,7 @@ function newSeason() {
     t.row = blankRow();
     t.squad.forEach(p => {
       p.goals = 0;
+      p.ast = 0;
       p.fit = 100;
       p.inj = 0;
     });
@@ -10772,8 +10846,10 @@ function packClip(clip) {
             : 0
         ]),
         b: [r1(f.b[0]), r1(f.b[1]), r2(f.b[2]), r1(f.b[3]), f.b[4]],
-        c: f.c == null ? -1 : f.c
+        c: f.c == null ? -1 : f.c,
+        l: f.l
       })),
+    log: clip.log || [],
     ms: clip.ms.map(m => ({
       ti: m.ti,
       gk: !!m.gk,
@@ -10885,6 +10961,7 @@ function gotyPlay(i, back) {
       i: 0,
       acc: 0,
       dt: DT * (C.k || 1),
+      log: C.log || [],
       post: true,
       goty: true,
       lbl: `${e.name}: ${e.desc}`,
@@ -11225,10 +11302,14 @@ function hud(force) {
     $('#mScore').innerHTML =
       `${M.score[0]}–${M.score[1]}<small>${M.state === 'ft' ? 'FT' : M.state === 'ht' ? 'HT' : clock()}</small>`;
   }
-  if (M.dirty) {
-    $('#tick').innerHTML = M.log
-      .map(l => `<li class="${l.big ? 'hot' : ''}"><b>${l.c}</b>${esc(l.t)}</li>`)
-      .join('');
+  /* during a replay the log shows what was said in those seconds, line by line as they come round again */
+  const R_ = M.replay,
+    upTo = R_ && R_.log ? ((R_.fr[Math.min(R_.i, R_.fr.length - 1)] || {}).l ?? Infinity) : null,
+    tk = R_ ? `r${upTo}` : 'live';
+  if (M.dirty || tk !== hud.tk) {
+    hud.tk = tk;
+    const lines = R_ ? (R_.log || []).filter(l => l.n <= upTo).reverse() : M.log;
+    $('#tick').innerHTML = (R_ ? '<li class="rpl"><b>▶</b>Replay</li>' : '') + lines.map(logLine).join('');
     M.dirty = false;
   }
   shoutUI();
@@ -11243,6 +11324,13 @@ function hud(force) {
     $('#mStyle').textContent = sy;
   }
 }
+/* goals stand out most; big moments get a colour and their icon; normal play is a plain line */
+const logLine = l =>
+  l.big === 'goal'
+    ? `<li class="hot"><b>${l.c}</b>⚽ ${esc(l.t)}</li>`
+    : l.big
+      ? `<li class="hl"><b>${l.c}</b>${typeof l.big === 'string' ? `${l.big} ` : ''}${esc(l.t)}</li>`
+      : `<li><b>${l.c}</b>${esc(l.t)}</li>`;
 function frame(ts) {
   if (!M) return;
   const dt = Math.min(0.1, (ts - lastTs) / 1000);

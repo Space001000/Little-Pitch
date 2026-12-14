@@ -80,6 +80,8 @@ function rec() {
       (l => (l ? [l.mode, l.hop, l.flip ? 1 : 0, l.fx || 0] : 0))(animLook(m))
     ]),
     b: [b.x, b.y, heldH() ?? b.h, b.rot || 0, M.ms.indexOf(b.owner)],
+    /* how far the commentary had got: the replay shows the log in step */
+    l: M.logN || 0,
     /* who the camera follows: the scorer, once his celebration is under way */
     c: M.cele && M.pause < 4.1 ? M.ms.indexOf(M.cele.m) : -1
   });
@@ -88,8 +90,18 @@ function rec() {
 /* the last goal's frames, kept for the replay viewer after the match */
 function keepGoalClip() {
   const g = M.scorers[M.scorers.length - 1];
-  if (g && !g.clip) g.clip = { fr: (M.rec || []).slice(-Math.round(8.7 / DT)), ms: M.ms.slice() };
+  if (g && !g.clip) {
+    const fr = (M.rec || []).slice(-Math.round(8.7 / DT));
+    g.clip = { fr, ms: M.ms.slice(), log: clipLog(fr) };
+  }
 }
+/* the commentary said during a clip's frames */
+const clipLog = fr =>
+  fr.length && fr[0].l != null
+    ? (M.hist || [])
+        .filter(e => e.n > fr[0].l && e.n <= fr[fr.length - 1].l)
+        .map(({ c, t, big, n }) => ({ c, t, big, n }))
+    : [];
 function startReplay() {
   const fr = (M.rec || []).slice(-Math.round(8.7 / DT));
   if (M.skip || fr.length < 10) {
@@ -104,6 +116,7 @@ function startReplay() {
     fr,
     i: 0,
     acc: 0,
+    log: clipLog(fr),
     save: { ms: M.ms.map(m => [m.x, m.y, m.px, m.py, m.face, m.stun, m.dive, m.diveDir]), b: { ...M.ball } }
   };
 }
@@ -355,7 +368,7 @@ function walkOff(txt, then) {
 function halftime() {
   if (!M.htWalked) {
     M.htWalked = true;
-    say('Half-time whistle.', true);
+    say('Half-time whistle.', '⏱️');
     walkOff('HALF-TIME', halftime);
     return;
   }
@@ -376,7 +389,7 @@ function htModal() {
 function fulltime() {
   if (!M.ftWalked) {
     M.ftWalked = true;
-    say('Full-time!', true);
+    say('Full-time!', '⏱️');
     walkOff('FULL-TIME', fulltime);
     return;
   }
@@ -465,8 +478,8 @@ function scorersHTML(ti) {
       .filter(([s]) => s.ti === ti)
       .map(([s, i]) =>
         s.clip && s.clip.fr.length > 10
-          ? `<button class="gl" data-g="${i}" aria-label="Replay goal by ${esc(s.name)}">▶ ${esc(s.name)} ${s.c}</button>`
-          : `${esc(s.name)} ${s.c}`
+          ? `<button class="gl" data-g="${i}" aria-label="Replay goal by ${esc(s.name)}">▶ ${esc(s.name)} ${s.c}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}</button>`
+          : `${esc(s.name)} ${s.c}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}`
       )
       .join(' ') || '–'
   );
@@ -511,6 +524,7 @@ function postReplay(i) {
     fr: g.clip.fr,
     i: 0,
     acc: 0,
+    log: g.clip.log || [],
     post: true,
     lbl: `${g.name} ${g.c}`,
     save: {

@@ -316,10 +316,14 @@ function hud(force) {
     $('#mScore').innerHTML =
       `${M.score[0]}–${M.score[1]}<small>${M.state === 'ft' ? 'FT' : M.state === 'ht' ? 'HT' : clock()}</small>`;
   }
-  if (M.dirty) {
-    $('#tick').innerHTML = M.log
-      .map(l => `<li class="${l.big ? 'hot' : ''}"><b>${l.c}</b>${esc(l.t)}</li>`)
-      .join('');
+  /* during a replay the log shows what was said in those seconds, line by line as they come round again */
+  const R_ = M.replay,
+    upTo = R_ && R_.log ? ((R_.fr[Math.min(R_.i, R_.fr.length - 1)] || {}).l ?? Infinity) : null,
+    tk = R_ ? `r${upTo}` : 'live';
+  if (M.dirty || tk !== hud.tk) {
+    hud.tk = tk;
+    const lines = R_ ? (R_.log || []).filter(l => l.n <= upTo).reverse() : M.log;
+    $('#tick').innerHTML = (R_ ? '<li class="rpl"><b>▶</b>Replay</li>' : '') + lines.map(logLine).join('');
     M.dirty = false;
   }
   shoutUI();
@@ -334,6 +338,13 @@ function hud(force) {
     $('#mStyle').textContent = sy;
   }
 }
+/* goals stand out most; big moments get a colour and their icon; normal play is a plain line */
+const logLine = l =>
+  l.big === 'goal'
+    ? `<li class="hot"><b>${l.c}</b>⚽ ${esc(l.t)}</li>`
+    : l.big
+      ? `<li class="hl"><b>${l.c}</b>${typeof l.big === 'string' ? `${l.big} ` : ''}${esc(l.t)}</li>`
+      : `<li><b>${l.c}</b>${esc(l.t)}</li>`;
 function frame(ts) {
   if (!M) return;
   const dt = Math.min(0.1, (ts - lastTs) / 1000);

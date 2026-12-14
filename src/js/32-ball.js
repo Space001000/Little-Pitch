@@ -104,6 +104,8 @@ function kick(m, tx, ty, recv, kind, va) {
   b.defl = null;
   b.lastT = M.t;
   b.recv = recv;
+  /* the pass a goal may come from: an assist, unless the other side touches it first */
+  M.pass = { m, t: M.t };
   b.land =
     kind === 'long' || kind === 'clear' || kind === 'cross'
       ? { x: tx, y: ty, ti: m.ti, cross: kind === 'cross', ny: m.y < PH / 2 ? -1 : 1 }

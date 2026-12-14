@@ -498,7 +498,7 @@ function decide(m) {
     if (m.spark.kind === 'shot' && ch.k === 'shoot') m.sparkKick = true;
     m.spark.t = M.t;
     if (m.sparkKick && chat())
-      say(ch.k === 'shoot' ? `${m.p.name} fancies this...` : `What vision from ${m.p.name}!`);
+      say(ch.k === 'shoot' ? `${m.p.name} fancies this...` : `What vision from ${m.p.name}!`, '✨');
   }
   emit('decide', { m, ch, top });
   if (ch.k === 'shoot') {

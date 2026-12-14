@@ -140,3 +140,5 @@ We take the broadcast feel only; art, HUD and screens stay our own.
 - ✅ Training report: one card per session with player chips (who grew, learning badges, known grades); tap a chip for his card.
 - ✅ Training ground: 4th extra-work slot at level 3, 5th at level 5 (growth gain halved in return).
 - ✅ Desktop match shimmer: canvas now sized and placed on whole device pixels (125%/150% display scaling).
+- ✅ Match log: replay shows its own lines in step; big moments highlighted with icons; assists counted (log, full time, player card, League).
+- 📋 Commentary variety: draft lines to agree with the owner before building.

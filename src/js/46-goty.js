@@ -47,8 +47,10 @@ function packClip(clip) {
             : 0
         ]),
         b: [r1(f.b[0]), r1(f.b[1]), r2(f.b[2]), r1(f.b[3]), f.b[4]],
-        c: f.c == null ? -1 : f.c
+        c: f.c == null ? -1 : f.c,
+        l: f.l
       })),
+    log: clip.log || [],
     ms: clip.ms.map(m => ({
       ti: m.ti,
       gk: !!m.gk,
@@ -160,6 +162,7 @@ function gotyPlay(i, back) {
       i: 0,
       acc: 0,
       dt: DT * (C.k || 1),
+      log: C.log || [],
       post: true,
       goty: true,
       lbl: `${e.name}: ${e.desc}`,

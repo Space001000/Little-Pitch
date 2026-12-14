@@ -367,6 +367,18 @@ function setPiecesHTML() {
  <div class="rowl" style="margin-top:10px"><span>Free kick in shooting range</span></div><div class="segs wide">${FK_MODES.map(([k, n]) => `<button data-fkm="${k}" aria-pressed="${(sp.fkMode || 'auto') === k}">${n}</button>`).join('')}</div>
  <div class="rowl" style="margin-top:10px"><span>Corner routine</span></div><div class="segs wide">${CRN_MODES.map(([k, n]) => `<button data-crn="${k}" aria-pressed="${(sp.crn || 'auto') === k}">${n}</button>`).join('')}</div>`;
 }
+/* our top scorers and top assisters this season */
+function ourPoints() {
+  const sq = US().squad,
+    top = (k, n) =>
+      sq
+        .filter(p => p[k] > 0)
+        .sort((a, b) => b[k] - a[k] || b.goals + (b.ast || 0) - a.goals - (a.ast || 0))
+        .slice(0, 5)
+        .map(p => `<div class="rowl"><span>${pName(p)}</span><span><b>${p[k]}</b> ${n}</span></div>`)
+        .join('') || '<p class="note" style="margin:0">None yet.</p>';
+  return `<div class="pts2"><div><h3>Our scorers</h3>${top('goals', 'goals')}</div><div><h3>Our assists</h3>${top('ast', 'assists')}</div></div>`;
+}
 function renderLeague() {
   const rows = table();
   return `<div class="scroll"><table><thead><tr><th>#</th><th>Club</th><th></th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th></tr></thead><tbody>
@@ -376,6 +388,7 @@ function renderLeague() {
      return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${x.t.col};border:2px solid ${x.t.col2};vertical-align:-1px;margin-right:6px"></span>${esc(x.t.name)}</td><td></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
    })
    .join('')}</tbody></table></div>
+ ${ourPoints()}
  ${G.last ? `<h3>Week ${G.last.week} results</h3>${resultsList(G.last.res)}` : '<p class="note" style="margin-top:12px">No matches played yet this season.</p>'}
  ${G.history.length ? `<h3>Past seasons</h3>${G.history.map(h => `<div class="rowl"><span>Season ${h.s}</span><span>${h.pos}${['th', 'st', 'nd', 'rd'][h.pos] || 'th'} · ${h.pts} pts</span></div>`).join('')}` : ''}`;
 }

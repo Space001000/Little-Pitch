@@ -209,11 +209,11 @@ function rsTick() {
   t.stun = 0;
   for (const m of M.ms) m.rt = Math.min(m.rt, R() * 0.4);
   if (rs.type === 'pen') {
-    say(`${t.p.name} steps up...`);
+    say(`${t.p.name} steps up...`, '🎯');
     t.pen = true;
     shoot(t);
   } else if (rs.type === 'free' && rs.direct && fkShoots(t)) {
-    say(pick([`${t.p.name} goes for goal from the free kick!`, `${t.p.name} has a go!`]));
+    say(pick([`${t.p.name} goes for goal from the free kick!`, `${t.p.name} has a go!`]), '🎯');
     t.fk = true;
     shoot(t);
   } else if (rs.type === 'free' && (rs.direct || rs.crossy)) setCross(t);

@@ -62,7 +62,8 @@ function counterTick() {
         `${o.p.name} wins it and they're away!`,
         `Counter-attack! ${o.p.name} looks up.`,
         `They've caught them upfield!`
-      ])
+      ]),
+      '⚡'
     );
 }
 /* after a player has picked where to go: on a counter everybody runs harder */

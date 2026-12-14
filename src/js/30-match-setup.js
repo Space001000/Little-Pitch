@@ -203,9 +203,13 @@ function clock() {
   const m = Math.floor(M.t * MPS);
   return M.half === 1 ? (m > 45 ? `45+${m - 45}'` : `${m}'`) : m > 90 ? `90+${m - 90}'` : `${m}'`;
 }
+/* big: 'goal' for goals; an icon (or true) for a big moment; nothing for normal play */
 function say(t, big) {
   if (!M) return;
-  M.log.unshift({ c: clock(), t, big });
+  const e = { c: clock(), t, big, n: (M.logN = (M.logN || 0) + 1) };
+  M.log.unshift(e);
+  (M.hist = M.hist || []).push(e);
+  if (M.hist.length > 400) M.hist.shift();
   M.log.length = Math.min(M.log.length, 7);
   M.lastMsgT = M.t;
   M.dirty = true;
