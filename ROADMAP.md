@@ -25,6 +25,13 @@ From the owner's reference recordings: we take the broadcast feel only; art, HUD
 - ❔ Goal replays from a second camera beside or behind the goal (owner unsure).
 - ❌ Brighter pitch: dropped, the owner likes the pitch as it is.
 
+## Player brain 📋
+From the step-back review (December 2026).
+- Memory: a player remembers for a moment which team-mates he has spotted, instead of judging the field fresh at every touch.
+- Gather the main decision weights (habits, styles, sparks, counter, wings) in one place, so they can be seen and tuned together.
+- Shielding and hold-up play: finish the switched-off "hold" option, so strong strikers can keep the ball under pressure and wait for support.
+- ✅ Preferences work the same for good and bad options (a style that likes something no longer makes a bad version of it look worse).
+
 ## Open points in the match 💭
 Only worth doing if playing shows they matter.
 - Few corners (about 1 a match): the ball rarely gets near the byline. About 30% of corners lead to a shot.

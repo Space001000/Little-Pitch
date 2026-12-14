@@ -2001,6 +2001,9 @@ const esc = s =>
     /[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
   );
+/* a player's short name, "J. Smith": nm() for plain text, pName() for HTML */
+const nm = p => `${p.first[0]}. ${p.name}`;
+const pName = p => esc(nm(p));
 const $ = s => document.querySelector(s);
 const KEY = 'littlepitch.v1',
   WEEKS = 14;
@@ -4036,7 +4039,6 @@ const AB = {
   dis: 'DIS'
 };
 const Cap = s => s[0].toUpperCase() + s.slice(1);
-const pName = p => `${esc(p.first[0])}. ${esc(p.name)}`;
 let sqF = 'all',
   sqS = 'ovr';
 /* a player's pixel sprite in our kit, as an image for the line-up */
@@ -4259,7 +4261,7 @@ function setPiecesHTML() {
         .filter(p => p.pos !== 'GK')
         .map(
           (p, i) =>
-            `<option value="${p.id}"${sp[k] === p.id ? ' selected' : ''}>${esc(p.first[0])}. ${esc(p.name)} · ${p.np} · SHO ${p.sho} PAS ${p.pas}${T.squad.indexOf(p) > 10 ? ' (bench)' : ''}</option>`
+            `<option value="${p.id}"${sp[k] === p.id ? ' selected' : ''}>${pName(p)} · ${p.np} · SHO ${p.sho} PAS ${p.pas}${T.squad.indexOf(p) > 10 ? ' (bench)' : ''}</option>`
         )
         .join('')}</select>`;
   return `<h3>Set pieces</h3><div class="spk">${SP_ROLES.map(([k, n]) => `<label><span>${n}</span>${sel(k)}</label>`).join('')}</div>
@@ -6010,6 +6012,9 @@ function habit(m, o, D, press) {
 }
 /* pick among the options as he sees them: usually a good one, not always the best.
    Aware players who know the plan well pick more sharply; pressure and nerves blur it */
+/* scale an option's value by a preference: k > 1 always makes it more attractive, k < 1 less,
+   whether the value is above or below zero (a plain multiply would flip that for bad options) */
+const tilt = (v, k) => (v >= 0 ? v * k : v / k);
 function choose(m, opts, f, press) {
   const temp =
     0.008 -
@@ -6106,30 +6111,33 @@ function decide(m) {
     if (!lofted && !m.gk && fx(tx, ti) < PW * 0.45)
       v -= afterRisk(m, tx, ty, dist / Math.max(1, (v0 + va) / 2)) * succ * (0.6 * loss(tx, ty, ti) + 0.01);
     const prog = (tx - b.x) * dr;
-    if (st === 'short') v *= dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1;
-    if (st === 'direct' && prog > 12) v *= 1 + 0.45 * f;
-    if (cnt) v *= prog > 8 ? 1.35 : prog < -3 ? 0.6 : 1;
+    if (st === 'short') v = tilt(v, dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1);
+    if (st === 'direct' && prog > 12) v = tilt(v, 1 + 0.45 * f);
+    if (cnt) v = tilt(v, prog > 8 ? 1.35 : prog < -3 ? 0.6 : 1);
     if (st === 'counter') {
       /* break fast; otherwise look for the out-ball up top */
-      if (cnt && prog > 8) v *= 1 + 0.3 * f;
-      else if (!cnt && t === outletOf(ti) && prog > 15) v *= 1 + 0.35 * f;
+      if (cnt && prog > 8) v = tilt(v, 1 + 0.3 * f);
+      else if (!cnt && t === outletOf(ti) && prog > 15) v = tilt(v, 1 + 0.35 * f);
     }
     const cut = kind !== 'long' && isCutback(b, ti, tx, ty);
-    if (cut) v *= 1.25;
-    if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v *= 1 + 0.35 * f;
-    if (t.gk && press > 2) v *= 0.5;
+    if (cut) v = tilt(v, 1.25);
+    if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v = tilt(v, 1 + 0.35 * f);
+    if (t.gk && press > 2) v = tilt(v, 0.5);
     if (m.gk && kind !== 'long') {
       let near = 9;
       for (const o of M.ms)
         if (o.ti !== ti)
           near = Math.min(near, hyp(o.x - tx, o.y - ty), segDist(o.x, o.y, b.x, b.y, tx, ty) + 1.5);
-      if (near < 7) v *= 0.15 + near / 10;
+      if (near < 7) v = tilt(v, 0.15 + near / 10);
     }
     if (M.hands === m && kind === 'long')
-      v *= st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : st === 'counter' ? 1.3 : 1.1;
+      v = tilt(
+        v,
+        st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : st === 'counter' ? 1.3 : 1.1
+      );
     opts.push({
       k: 'pass',
-      v: v * noise() * (1.12 - 0.25 * m.p.ps.ego),
+      v: tilt(v, 1.12 - 0.25 * m.p.ps.ego) * noise(),
       t,
       tx,
       ty,
@@ -6156,17 +6164,17 @@ function decide(m) {
         v0 = lofted ? dist * 0.9 : groundV(dist, va),
         succ = passOdds(m, tx, ty, v0, va, t, lofted) * (lofted ? (press < 3 ? 0.62 : 0.78) : 1);
       /* a ball over the top that fails mostly just runs to the keeper: losing it high up costs little */
-      const v =
-        (succ * val(tx, ty, ti) -
-          (1 - succ) *
-            (lofted ? loss(tx, ty, ti) + 0.5 * here + 0.012 : 0.5 * here + 0.5 * loss(tx, ty, ti))) *
+      const v = tilt(
+        succ * val(tx, ty, ti) -
+          (1 - succ) * (lofted ? loss(tx, ty, ti) + 0.5 * here + 0.012 : 0.5 * here + 0.5 * loss(tx, ty, ti)),
         (cnt ? 1.6 : 1) *
-        (st === 'direct' ? 1 + 0.5 * f : st === 'counter' && cnt ? 1 + 0.4 * f : 1) *
-        (1 + ment * 0.15);
+          (st === 'direct' ? 1 + 0.5 * f : st === 'counter' && cnt ? 1 + 0.4 * f : 1) *
+          (1 + ment * 0.15)
+      );
       opts.push({
         k: 'pass',
         kind: lofted ? 'long' : 'through',
-        v: v * noise() * (has(m.p, 'play') ? 1.6 : 1),
+        v: tilt(v, has(m.p, 'play') ? 1.6 : 1) * noise(),
         succ,
         t,
         tx,
@@ -8487,7 +8495,7 @@ function scorersHTML(ti) {
 function ftLeagueHTML(sc, us, th, w, res) {
   return `<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
   ${ftScoreHTML(us, th, sc)}
-  ${statsHTML()}${M.fin ? `<div class="res">💰 ${M.fin.gate ? `Gate: ${M.fin.att.toLocaleString('en-GB')} fans, +${money(M.fin.gate)}. ` : ''}Wages: −${money(M.fin.w)}. Cash now ${money(G.club.cash)}.${(M.fin.notes || []).map(t => `<br>${esc(t)}`).join('')}</div>` : ''}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+  ${statsHTML()}${M.fin ? `<div class="res">💰 ${M.fin.gate ? `Gate: ${M.fin.att.toLocaleString('en-GB')} fans, +${money(M.fin.gate)}. ` : ''}Wages: −${money(M.fin.w)}. Cash now ${money(G.club.cash)}.${(M.fin.notes || []).map(t => `<br>${esc(t)}`).join('')}</div>` : ''}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${pName(d.p)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
 }
 const cardsOf = ti =>
   (M.cards || [])
@@ -8906,14 +8914,14 @@ function subsHTML() {
  <div class="subcols"><div><h3>On the pitch</h3>${on
    .map(
      m =>
-       `<button class="opt subp${subSel === m ? ' on' : ''}" data-son="${M.ms.indexOf(m)}" ${left ? '' : 'disabled'}><b>${esc(m.p.first[0])}. ${esc(m.p.name)}</b><span>${m.sl[2]} · ${m.p.np}${m.inj ? ' · 🩹 limping' : ''}${m.yel ? ' · <span class="crd"></span>' : ''}</span><span>${fitTag(m.fit)}</span></button>`
+       `<button class="opt subp${subSel === m ? ' on' : ''}" data-son="${M.ms.indexOf(m)}" ${left ? '' : 'disabled'}><b>${pName(m.p)}</b><span>${m.sl[2]} · ${m.p.np}${m.inj ? ' · 🩹 limping' : ''}${m.yel ? ' · <span class="crd"></span>' : ''}</span><span>${fitTag(m.fit)}</span></button>`
    )
    .join('')}</div><div><h3>Bench</h3>${
    bench.length
      ? bench
          .map(
            p =>
-             `<button class="opt subp" data-sin="${p.id}" ${left && subSel ? '' : 'disabled'}><b>${esc(p.first[0])}. ${esc(p.name)}</b><span>${p.np} · ${subSel ? rateAt(p, subSel.sl) : best(p)} in that slot</span><span>${fitTag(p.fit)}</span></button>`
+             `<button class="opt subp" data-sin="${p.id}" ${left && subSel ? '' : 'disabled'}><b>${pName(p)}</b><span>${p.np} · ${subSel ? rateAt(p, subSel.sl) : best(p)} in that slot</span><span>${fitTag(p.fit)}</span></button>`
          )
          .join('')
      : '<p class="note">Nobody left on the bench.</p>'
@@ -9158,7 +9166,7 @@ function crossOptions(m, opts, here, noise) {
       (st === 'wing' ? 1 + 0.7 * f : 1) *
       (has(m.p, 'crosser') ? 1.3 : has(m.p, 'inside') ? 0.75 : 1) *
       noise();
-    opts.push({ k: 'pass', kind: 'cross', t, tx: ax + rnd(-1, 1), ty: ay + rnd(-1, 1), v: v * ew });
+    opts.push({ k: 'pass', kind: 'cross', t, tx: ax + rnd(-1, 1), ty: ay + rnd(-1, 1), v: tilt(v, ew) });
   }
   /* a cross into an area: near post, penalty spot or far post, whoever gets there. He doesn't need to see
      a team-mate first; a winger near the byline puts it in because that is what wingers do */
@@ -9771,7 +9779,7 @@ function learnTrait(p, focus, f, notes) {
   /* only after real practice, and mostly for the gifted */
   if ((p.seen[k] || 0) >= 8 && R() < 0.0015 * GR[p.pot[k]] ** 3 * f) {
     p.tr.push({ id, ev: TRAITS[id].need, found: { wk: G.week + 1, s: G.season, vs: 'the training ground' } });
-    notes.push(`🌟 ${p.first[0]}. ${p.name} has become a <b>${TRAITS[id].n}</b> through all that work!`);
+    notes.push(`🌟 ${pName(p)} has become a <b>${TRAITS[id].n}</b> through all that work!`);
   }
 }
 
@@ -9830,7 +9838,7 @@ function runSession() {
   if (hurt) {
     hurt.inj = medDays(injDays());
     G.wkInj = true;
-    notes.push(`🩹 ${hurt.first[0]}. ${hurt.name} pulled up in training: out for ${hurt.inj} days.`);
+    notes.push(`🩹 ${pName(hurt)} pulled up in training: out for ${hurt.inj} days.`);
   }
   return { title: `${fo.n} · ${plan.int}`, pops, ...trainReport(pops, notes) };
 }
@@ -9877,7 +9885,7 @@ function passDays(n, notes) {
       for (let d = 0; d < n; d++) p.fit = Math.min(100, p.fit + recovShare(p) * (100 - p.fit) + 1);
       if (p.inj > 0) {
         p.inj = Math.max(0, p.inj - n);
-        if (!p.inj && T === US() && notes) notes.push(`💪 ${p.first[0]}. ${p.name} is fit again.`);
+        if (!p.inj && T === US() && notes) notes.push(`💪 ${pName(p)} is fit again.`);
       }
     }
   scoutDays(n, notes);
@@ -9909,7 +9917,7 @@ function dayAction(kind) {
 const res2save = r => ({
   day: r.day,
   title: r.title,
-  pops: r.pops.map(([p, k]) => `${p.first[0]}. ${p.name} +1 ${SN[k]}`),
+  pops: r.pops.map(([p, k]) => `${nm(p)} +1 ${SN[k]}`),
   notes: r.notes,
   ...(r.rep ? { rep: r.rep } : {})
 });
@@ -9937,8 +9945,7 @@ function settleInjuries() {
   for (const m of M.ms.concat(M.sent || []))
     if (m.inj) {
       m.p.inj = m.ti === 0 ? medDays(injDays() + 2) : injDays() + 2;
-      if (m.ti === 0)
-        (M.disc2 = M.disc2 || []).push(`🩹 ${m.p.first[0]}. ${m.p.name} is out for ${m.p.inj} days.`);
+      if (m.ti === 0) (M.disc2 = M.disc2 || []).push(`🩹 ${nm(m.p)} is out for ${m.p.inj} days.`);
     }
 }
 /* before kick-off: an injured player can't start; the best fit from the bench takes his place */
@@ -10168,7 +10175,7 @@ function clubNewSeason() {
     }
   for (const p of T.squad) delete p.renew;
   T.squad = T.squad.filter(p => !gone.includes(p));
-  C.left = gone.map(p => `${p.first[0]}. ${p.name}`);
+  C.left = gone.map(nm);
   /* never fewer than 14: the club takes on cheap trialists */
   const lvl = Math.round(rating(T)) - 8,
     used = new Set(T.squad.map(p => p.name));
@@ -10445,7 +10452,7 @@ function learn(id, amt, notes, p) {
       [0.5, 'first report in: traits are starting to show'],
       [0.85, 'full report ready: grades and traits known']
     ])
-      if (a < t && b >= t) notes.push(`🔭 Scout on ${p.first[0]}. ${p.name}: ${txt}.`);
+      if (a < t && b >= t) notes.push(`🔭 Scout on ${pName(p)}: ${txt}.`);
 }
 /* who's on the market: a few players from each club, free agents and a couple of young gems */
 function genMarket() {
@@ -10530,10 +10537,7 @@ function scoutDays(n, notes) {
           club,
           fee: Math.round(value(p) * (p.list ? 0.75 + 0.35 * R() : 1.1 + 0.3 * R()))
         });
-        if (notes)
-          notes.push(
-            `📨 ${G.teams[club].name} bid ${money(G.offers.at(-1).fee)} for ${p.first[0]}. ${p.name}.`
-          );
+        if (notes) notes.push(`📨 ${G.teams[club].name} bid ${money(G.offers.at(-1).fee)} for ${pName(p)}.`);
       }
   }
 }
@@ -10638,7 +10642,7 @@ function buy(e, fee) {
   (G.kn = G.kn || {})[p.id] = 1;
   T.squad.push(p);
   C.budget -= fee;
-  if (fee) book(`Signed ${p.first[0]}. ${p.name}`, -fee);
+  if (fee) book(`Signed ${nm(p)}`, -fee);
   G.mkt.list = G.mkt.list.filter(x => x !== e);
   G.watch = (G.watch || []).filter(id => id !== p.id);
   autoPick(T);
@@ -10667,7 +10671,7 @@ function sell(o) {
   const X = G.teams[o.club];
   p.list = false;
   X.squad.push(p);
-  book(`Sold ${p.first[0]}. ${p.name} to ${X.name}`, o.fee);
+  book(`Sold ${nm(p)} to ${X.name}`, o.fee);
   G.club.budget += Math.round(o.fee * 0.5);
   autoPick(T);
   autoPick(X);
@@ -10700,13 +10704,13 @@ function renderTransfers() {
      ? `<h3>Offers for your players</h3>${offers
          .map(o => {
            const p = T.squad.find(q => q.id === o.id);
-           return `<div class="ctr"><span><b>${esc(G.teams[o.club].name)}</b> offer <b>${money(o.fee)}</b> for ${esc(p.first[0])}. ${esc(p.name)} (value ${money(value(p))})</span><span><button class="opt" data-acc="${o.id}">Accept</button><button class="opt" data-dec="${o.id}">Decline</button></span></div>`;
+           return `<div class="ctr"><span><b>${esc(G.teams[o.club].name)}</b> offer <b>${money(o.fee)}</b> for ${pName(p)} (value ${money(value(p))})</span><span><button class="opt" data-acc="${o.id}">Accept</button><button class="opt" data-dec="${o.id}">Decline</button></span></div>`;
          })
          .join('')}`
      : ''
  }
  <h3>Scouting</h3><p class="note">Your scout watches up to ${watchMax()} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
- ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${esc(p.first[0])}. ${esc(p.name)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
+ ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${pName(p)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
  ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: you're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>.</div>` : ''}
  <h3>On the market</h3>${
    !G.mkt
@@ -10715,12 +10719,12 @@ function renderTransfers() {
          .map(({ e, p }) => {
            const kn = seen(p, e),
              w = (G.watch || []).includes(p.id);
-           return `<tr class="${mktSel === p.id ? 'sel' : ''}"><td><button class="lnk" data-mk="${p.id}">${esc(p.first[0])}. ${esc(p.name)}</button>${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</td><td>${p.np}</td><td>${p.age}</td><td>${e.club < 0 ? '<i>Free agent</i>' : esc(G.teams[e.club].name)}</td><td>${rangeTxt(ovrRange(p, kn))}</td><td>${e.club < 0 ? 'free' : money(e.ask)}</td><td>${w ? '🔭' : `<button class="opt" data-wat="${p.id}">Scout</button>`}</td></tr>${mktSel === p.id ? `<tr><td colspan="7">${detailHTML(e, p)}</td></tr>` : ''}`;
+           return `<tr class="${mktSel === p.id ? 'sel' : ''}"><td><button class="lnk" data-mk="${p.id}">${pName(p)}</button>${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</td><td>${p.np}</td><td>${p.age}</td><td>${e.club < 0 ? '<i>Free agent</i>' : esc(G.teams[e.club].name)}</td><td>${rangeTxt(ovrRange(p, kn))}</td><td>${e.club < 0 ? 'free' : money(e.ask)}</td><td>${w ? '🔭' : `<button class="opt" data-wat="${p.id}">Scout</button>`}</td></tr>${mktSel === p.id ? `<tr><td colspan="7">${detailHTML(e, p)}</td></tr>` : ''}`;
          })
          .join('')}</tbody></table></div>`
  }
  <h3>Sell</h3><p class="note">List a player and other clubs start bidding during a window. Good players sometimes get bids even when not listed. Sales add half the fee to your transfer budget.</p>
- <div class="seg" style="flex-wrap:wrap">${T.squad.map(p => `<button class="opt${p.list ? ' on' : ''}" data-lst="${p.id}" aria-pressed="${!!p.list}">${esc(p.first[0])}. ${esc(p.name)} · ${best(p)}</button>`).join('')}</div>`;
+ <div class="seg" style="flex-wrap:wrap">${T.squad.map(p => `<button class="opt${p.list ? ' on' : ''}" data-lst="${p.id}" aria-pressed="${!!p.list}">${pName(p)} · ${best(p)}</button>`).join('')}</div>`;
 }
 function detailHTML(e, p) {
   const fee = e.club < 0 ? 0 : e.ask,

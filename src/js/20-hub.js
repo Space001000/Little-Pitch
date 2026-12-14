@@ -137,7 +137,6 @@ const AB = {
   dis: 'DIS'
 };
 const Cap = s => s[0].toUpperCase() + s.slice(1);
-const pName = p => `${esc(p.first[0])}. ${esc(p.name)}`;
 let sqF = 'all',
   sqS = 'ovr';
 /* a player's pixel sprite in our kit, as an image for the line-up */
@@ -360,7 +359,7 @@ function setPiecesHTML() {
         .filter(p => p.pos !== 'GK')
         .map(
           (p, i) =>
-            `<option value="${p.id}"${sp[k] === p.id ? ' selected' : ''}>${esc(p.first[0])}. ${esc(p.name)} · ${p.np} · SHO ${p.sho} PAS ${p.pas}${T.squad.indexOf(p) > 10 ? ' (bench)' : ''}</option>`
+            `<option value="${p.id}"${sp[k] === p.id ? ' selected' : ''}>${pName(p)} · ${p.np} · SHO ${p.sho} PAS ${p.pas}${T.squad.indexOf(p) > 10 ? ' (bench)' : ''}</option>`
         )
         .join('')}</select>`;
   return `<h3>Set pieces</h3><div class="spk">${SP_ROLES.map(([k, n]) => `<label><span>${n}</span>${sel(k)}</label>`).join('')}</div>

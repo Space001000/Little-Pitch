@@ -220,6 +220,9 @@ function habit(m, o, D, press) {
 }
 /* pick among the options as he sees them: usually a good one, not always the best.
    Aware players who know the plan well pick more sharply; pressure and nerves blur it */
+/* scale an option's value by a preference: k > 1 always makes it more attractive, k < 1 less,
+   whether the value is above or below zero (a plain multiply would flip that for bad options) */
+const tilt = (v, k) => (v >= 0 ? v * k : v / k);
 function choose(m, opts, f, press) {
   const temp =
     0.008 -
@@ -316,30 +319,33 @@ function decide(m) {
     if (!lofted && !m.gk && fx(tx, ti) < PW * 0.45)
       v -= afterRisk(m, tx, ty, dist / Math.max(1, (v0 + va) / 2)) * succ * (0.6 * loss(tx, ty, ti) + 0.01);
     const prog = (tx - b.x) * dr;
-    if (st === 'short') v *= dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1;
-    if (st === 'direct' && prog > 12) v *= 1 + 0.45 * f;
-    if (cnt) v *= prog > 8 ? 1.35 : prog < -3 ? 0.6 : 1;
+    if (st === 'short') v = tilt(v, dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1);
+    if (st === 'direct' && prog > 12) v = tilt(v, 1 + 0.45 * f);
+    if (cnt) v = tilt(v, prog > 8 ? 1.35 : prog < -3 ? 0.6 : 1);
     if (st === 'counter') {
       /* break fast; otherwise look for the out-ball up top */
-      if (cnt && prog > 8) v *= 1 + 0.3 * f;
-      else if (!cnt && t === outletOf(ti) && prog > 15) v *= 1 + 0.35 * f;
+      if (cnt && prog > 8) v = tilt(v, 1 + 0.3 * f);
+      else if (!cnt && t === outletOf(ti) && prog > 15) v = tilt(v, 1 + 0.35 * f);
     }
     const cut = kind !== 'long' && isCutback(b, ti, tx, ty);
-    if (cut) v *= 1.25;
-    if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v *= 1 + 0.35 * f;
-    if (t.gk && press > 2) v *= 0.5;
+    if (cut) v = tilt(v, 1.25);
+    if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v = tilt(v, 1 + 0.35 * f);
+    if (t.gk && press > 2) v = tilt(v, 0.5);
     if (m.gk && kind !== 'long') {
       let near = 9;
       for (const o of M.ms)
         if (o.ti !== ti)
           near = Math.min(near, hyp(o.x - tx, o.y - ty), segDist(o.x, o.y, b.x, b.y, tx, ty) + 1.5);
-      if (near < 7) v *= 0.15 + near / 10;
+      if (near < 7) v = tilt(v, 0.15 + near / 10);
     }
     if (M.hands === m && kind === 'long')
-      v *= st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : st === 'counter' ? 1.3 : 1.1;
+      v = tilt(
+        v,
+        st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : st === 'counter' ? 1.3 : 1.1
+      );
     opts.push({
       k: 'pass',
-      v: v * noise() * (1.12 - 0.25 * m.p.ps.ego),
+      v: tilt(v, 1.12 - 0.25 * m.p.ps.ego) * noise(),
       t,
       tx,
       ty,
@@ -366,17 +372,17 @@ function decide(m) {
         v0 = lofted ? dist * 0.9 : groundV(dist, va),
         succ = passOdds(m, tx, ty, v0, va, t, lofted) * (lofted ? (press < 3 ? 0.62 : 0.78) : 1);
       /* a ball over the top that fails mostly just runs to the keeper: losing it high up costs little */
-      const v =
-        (succ * val(tx, ty, ti) -
-          (1 - succ) *
-            (lofted ? loss(tx, ty, ti) + 0.5 * here + 0.012 : 0.5 * here + 0.5 * loss(tx, ty, ti))) *
+      const v = tilt(
+        succ * val(tx, ty, ti) -
+          (1 - succ) * (lofted ? loss(tx, ty, ti) + 0.5 * here + 0.012 : 0.5 * here + 0.5 * loss(tx, ty, ti)),
         (cnt ? 1.6 : 1) *
-        (st === 'direct' ? 1 + 0.5 * f : st === 'counter' && cnt ? 1 + 0.4 * f : 1) *
-        (1 + ment * 0.15);
+          (st === 'direct' ? 1 + 0.5 * f : st === 'counter' && cnt ? 1 + 0.4 * f : 1) *
+          (1 + ment * 0.15)
+      );
       opts.push({
         k: 'pass',
         kind: lofted ? 'long' : 'through',
-        v: v * noise() * (has(m.p, 'play') ? 1.6 : 1),
+        v: tilt(v, has(m.p, 'play') ? 1.6 : 1) * noise(),
         succ,
         t,
         tx,

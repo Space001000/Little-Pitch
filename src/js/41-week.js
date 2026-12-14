@@ -75,7 +75,7 @@ function learnTrait(p, focus, f, notes) {
   /* only after real practice, and mostly for the gifted */
   if ((p.seen[k] || 0) >= 8 && R() < 0.0015 * GR[p.pot[k]] ** 3 * f) {
     p.tr.push({ id, ev: TRAITS[id].need, found: { wk: G.week + 1, s: G.season, vs: 'the training ground' } });
-    notes.push(`🌟 ${p.first[0]}. ${p.name} has become a <b>${TRAITS[id].n}</b> through all that work!`);
+    notes.push(`🌟 ${pName(p)} has become a <b>${TRAITS[id].n}</b> through all that work!`);
   }
 }
 
@@ -134,7 +134,7 @@ function runSession() {
   if (hurt) {
     hurt.inj = medDays(injDays());
     G.wkInj = true;
-    notes.push(`🩹 ${hurt.first[0]}. ${hurt.name} pulled up in training: out for ${hurt.inj} days.`);
+    notes.push(`🩹 ${pName(hurt)} pulled up in training: out for ${hurt.inj} days.`);
   }
   return { title: `${fo.n} · ${plan.int}`, pops, ...trainReport(pops, notes) };
 }
@@ -181,7 +181,7 @@ function passDays(n, notes) {
       for (let d = 0; d < n; d++) p.fit = Math.min(100, p.fit + recovShare(p) * (100 - p.fit) + 1);
       if (p.inj > 0) {
         p.inj = Math.max(0, p.inj - n);
-        if (!p.inj && T === US() && notes) notes.push(`💪 ${p.first[0]}. ${p.name} is fit again.`);
+        if (!p.inj && T === US() && notes) notes.push(`💪 ${pName(p)} is fit again.`);
       }
     }
   scoutDays(n, notes);
@@ -213,7 +213,7 @@ function dayAction(kind) {
 const res2save = r => ({
   day: r.day,
   title: r.title,
-  pops: r.pops.map(([p, k]) => `${p.first[0]}. ${p.name} +1 ${SN[k]}`),
+  pops: r.pops.map(([p, k]) => `${nm(p)} +1 ${SN[k]}`),
   notes: r.notes,
   ...(r.rep ? { rep: r.rep } : {})
 });
@@ -241,8 +241,7 @@ function settleInjuries() {
   for (const m of M.ms.concat(M.sent || []))
     if (m.inj) {
       m.p.inj = m.ti === 0 ? medDays(injDays() + 2) : injDays() + 2;
-      if (m.ti === 0)
-        (M.disc2 = M.disc2 || []).push(`🩹 ${m.p.first[0]}. ${m.p.name} is out for ${m.p.inj} days.`);
+      if (m.ti === 0) (M.disc2 = M.disc2 || []).push(`🩹 ${nm(m.p)} is out for ${m.p.inj} days.`);
     }
 }
 /* before kick-off: an injured player can't start; the best fit from the bench takes his place */

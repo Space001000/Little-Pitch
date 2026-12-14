@@ -36,6 +36,9 @@ const esc = s =>
     /[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
   );
+/* a player's short name, "J. Smith": nm() for plain text, pName() for HTML */
+const nm = p => `${p.first[0]}. ${p.name}`;
+const pName = p => esc(nm(p));
 const $ = s => document.querySelector(s);
 const KEY = 'littlepitch.v1',
   WEEKS = 14;

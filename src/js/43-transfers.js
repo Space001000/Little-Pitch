@@ -24,7 +24,7 @@ function learn(id, amt, notes, p) {
       [0.5, 'first report in: traits are starting to show'],
       [0.85, 'full report ready: grades and traits known']
     ])
-      if (a < t && b >= t) notes.push(`🔭 Scout on ${p.first[0]}. ${p.name}: ${txt}.`);
+      if (a < t && b >= t) notes.push(`🔭 Scout on ${pName(p)}: ${txt}.`);
 }
 /* who's on the market: a few players from each club, free agents and a couple of young gems */
 function genMarket() {
@@ -109,10 +109,7 @@ function scoutDays(n, notes) {
           club,
           fee: Math.round(value(p) * (p.list ? 0.75 + 0.35 * R() : 1.1 + 0.3 * R()))
         });
-        if (notes)
-          notes.push(
-            `📨 ${G.teams[club].name} bid ${money(G.offers.at(-1).fee)} for ${p.first[0]}. ${p.name}.`
-          );
+        if (notes) notes.push(`📨 ${G.teams[club].name} bid ${money(G.offers.at(-1).fee)} for ${pName(p)}.`);
       }
   }
 }
@@ -217,7 +214,7 @@ function buy(e, fee) {
   (G.kn = G.kn || {})[p.id] = 1;
   T.squad.push(p);
   C.budget -= fee;
-  if (fee) book(`Signed ${p.first[0]}. ${p.name}`, -fee);
+  if (fee) book(`Signed ${nm(p)}`, -fee);
   G.mkt.list = G.mkt.list.filter(x => x !== e);
   G.watch = (G.watch || []).filter(id => id !== p.id);
   autoPick(T);
@@ -246,7 +243,7 @@ function sell(o) {
   const X = G.teams[o.club];
   p.list = false;
   X.squad.push(p);
-  book(`Sold ${p.first[0]}. ${p.name} to ${X.name}`, o.fee);
+  book(`Sold ${nm(p)} to ${X.name}`, o.fee);
   G.club.budget += Math.round(o.fee * 0.5);
   autoPick(T);
   autoPick(X);
@@ -279,13 +276,13 @@ function renderTransfers() {
      ? `<h3>Offers for your players</h3>${offers
          .map(o => {
            const p = T.squad.find(q => q.id === o.id);
-           return `<div class="ctr"><span><b>${esc(G.teams[o.club].name)}</b> offer <b>${money(o.fee)}</b> for ${esc(p.first[0])}. ${esc(p.name)} (value ${money(value(p))})</span><span><button class="opt" data-acc="${o.id}">Accept</button><button class="opt" data-dec="${o.id}">Decline</button></span></div>`;
+           return `<div class="ctr"><span><b>${esc(G.teams[o.club].name)}</b> offer <b>${money(o.fee)}</b> for ${pName(p)} (value ${money(value(p))})</span><span><button class="opt" data-acc="${o.id}">Accept</button><button class="opt" data-dec="${o.id}">Decline</button></span></div>`;
          })
          .join('')}`
      : ''
  }
  <h3>Scouting</h3><p class="note">Your scout watches up to ${watchMax()} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
- ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${esc(p.first[0])}. ${esc(p.name)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
+ ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${pName(p)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
  ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: you're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>.</div>` : ''}
  <h3>On the market</h3>${
    !G.mkt
@@ -294,12 +291,12 @@ function renderTransfers() {
          .map(({ e, p }) => {
            const kn = seen(p, e),
              w = (G.watch || []).includes(p.id);
-           return `<tr class="${mktSel === p.id ? 'sel' : ''}"><td><button class="lnk" data-mk="${p.id}">${esc(p.first[0])}. ${esc(p.name)}</button>${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</td><td>${p.np}</td><td>${p.age}</td><td>${e.club < 0 ? '<i>Free agent</i>' : esc(G.teams[e.club].name)}</td><td>${rangeTxt(ovrRange(p, kn))}</td><td>${e.club < 0 ? 'free' : money(e.ask)}</td><td>${w ? '🔭' : `<button class="opt" data-wat="${p.id}">Scout</button>`}</td></tr>${mktSel === p.id ? `<tr><td colspan="7">${detailHTML(e, p)}</td></tr>` : ''}`;
+           return `<tr class="${mktSel === p.id ? 'sel' : ''}"><td><button class="lnk" data-mk="${p.id}">${pName(p)}</button>${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</td><td>${p.np}</td><td>${p.age}</td><td>${e.club < 0 ? '<i>Free agent</i>' : esc(G.teams[e.club].name)}</td><td>${rangeTxt(ovrRange(p, kn))}</td><td>${e.club < 0 ? 'free' : money(e.ask)}</td><td>${w ? '🔭' : `<button class="opt" data-wat="${p.id}">Scout</button>`}</td></tr>${mktSel === p.id ? `<tr><td colspan="7">${detailHTML(e, p)}</td></tr>` : ''}`;
          })
          .join('')}</tbody></table></div>`
  }
  <h3>Sell</h3><p class="note">List a player and other clubs start bidding during a window. Good players sometimes get bids even when not listed. Sales add half the fee to your transfer budget.</p>
- <div class="seg" style="flex-wrap:wrap">${T.squad.map(p => `<button class="opt${p.list ? ' on' : ''}" data-lst="${p.id}" aria-pressed="${!!p.list}">${esc(p.first[0])}. ${esc(p.name)} · ${best(p)}</button>`).join('')}</div>`;
+ <div class="seg" style="flex-wrap:wrap">${T.squad.map(p => `<button class="opt${p.list ? ' on' : ''}" data-lst="${p.id}" aria-pressed="${!!p.list}">${pName(p)} · ${best(p)}</button>`).join('')}</div>`;
 }
 function detailHTML(e, p) {
   const fee = e.club < 0 ? 0 : e.ask,

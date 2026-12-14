@@ -92,7 +92,7 @@ function crossOptions(m, opts, here, noise) {
       (st === 'wing' ? 1 + 0.7 * f : 1) *
       (has(m.p, 'crosser') ? 1.3 : has(m.p, 'inside') ? 0.75 : 1) *
       noise();
-    opts.push({ k: 'pass', kind: 'cross', t, tx: ax + rnd(-1, 1), ty: ay + rnd(-1, 1), v: v * ew });
+    opts.push({ k: 'pass', kind: 'cross', t, tx: ax + rnd(-1, 1), ty: ay + rnd(-1, 1), v: tilt(v, ew) });
   }
   /* a cross into an area: near post, penalty spot or far post, whoever gets there. He doesn't need to see
      a team-mate first; a winger near the byline puts it in because that is what wingers do */

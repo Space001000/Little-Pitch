@@ -117,7 +117,7 @@ function clubNewSeason() {
     }
   for (const p of T.squad) delete p.renew;
   T.squad = T.squad.filter(p => !gone.includes(p));
-  C.left = gone.map(p => `${p.first[0]}. ${p.name}`);
+  C.left = gone.map(nm);
   /* never fewer than 14: the club takes on cheap trialists */
   const lvl = Math.round(rating(T)) - 8,
     used = new Set(T.squad.map(p => p.name));
