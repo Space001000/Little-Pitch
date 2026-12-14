@@ -133,3 +133,4 @@ We take the broadcast feel only; art, HUD and screens stay our own.
 - ✅ Animations round C+D: standing tackles, shoulder leans, slide tackles with grass spray, tumbles (a roll on hard falls) and getting up, stumbles, throw-ins with the ball overhead, a raised arm before corners and free kicks; sprint lean, idle sway, turn skids, ball squash on landing, a streak behind hard shots, the net bulging.
 - ✅ Celebrations by personality (14 kinds incl. superhero pose, robot, hand to ear, bow, belly-slide dive, fist pump), pile-ons on big goals, replays show them.
 - ✅ Morale within a match: scoring lifts a side, conceding knocks it, fading over ~12 minutes; low-confidence players feel it most, a leader steadies them.
+- 💡 Training ground: higher levels give an extra Extra-work slot (owner's idea), with a smaller efficiency gain per level in return. To agree the numbers.
