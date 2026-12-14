@@ -92,6 +92,16 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.click('#mcard [data-pfset="sho"]');
     await shot('train');
     await overflow('train');
+    /* the list's filters: one position, a sort, then Extra work only (the player just given extra work) */
+    await p.click('[data-trf="MF"]');
+    await p.selectOption('#trS', 'grow');
+    await shot('train-filtered');
+    await overflow('train-filtered');
+    await p.click('[data-trf="all"]');
+    await p.click('[data-trx]');
+    if ((await p.locator('.trow').count()) !== 1) errs.push('Extra work filter should show one player');
+    await p.click('[data-trx]');
+    await p.selectOption('#trS', 'pos');
     await tab('tactics');
     await p.click('[data-f="4-3-3"]');
     await p.click('[data-s="counter"]');

@@ -234,6 +234,10 @@ function renderSquad() {
 }
 /* how strongly a drill trains a stat */
 const plus = w => (w >= 1 ? '+++' : w >= 0.5 ? '++' : '+');
+/* the training list's filters: a position, a sort and Extra-work-only; kept while you switch drills */
+let trF = 'all',
+  trS = 'pos',
+  trX = false;
 function renderTrain() {
   const T = US(),
     plan = trainPlan(T),
@@ -278,20 +282,48 @@ function renderTrain() {
  ).join('')}</div>
  ${learners.length ? `<div class="res">⭐ Best learners here: ${learners.map(x => `<b>${esc(x.p.name)}</b> ${SN[x.k].toLowerCase()} ${potBadge(x.p, x.k)}`).join(' · ')}</div>` : ''}
  <div class="phead" style="margin-top:12px"><h3 class="sm">Players</h3><span class="note" style="margin:0">Extra work: ${plan.pf.length} of ${pfSlots()} used</span></div>
- <div class="trows">${T.squad
-   .map(p => {
-     const x = pf(p.id);
-     return `<div class="trow"><span class="tn"><span class="np">${p.np}</span><b>${pName(p)}</b><small>${p.age}${p.inj > 0 ? ' · 🩹' : ''}</small></span>${(ks.length
-       ? ks
-       : []
-     )
-       .slice(0, 2)
-       .map(k => `<span class="ts"><small>${AB[k]}</small><b>${p[k]}</b>${potBadge(p, k)}</span>`)
-       .join(
-         ''
-       )}<button class="xbtn${x ? ' on' : ''}" data-pf="${p.id}" ${!x && plan.pf.length >= pfSlots() ? 'disabled' : ''}>${x ? `+ ${Cap(SN[x.k])}` : '+ Extra'}</button></div>`;
-   })
-   .join('')}</div>
+ <div class="mfil"><div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-trf="${f}" aria-pressed="${trF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
+ <select id="trS" aria-label="Sort by">${[
+   ['pos', 'By position'],
+   ...(ks.length
+     ? [
+         ['stat', `Best ${SN[ks[0]].toLowerCase()} first`],
+         ['grow', 'Quickest learners first']
+       ]
+     : []),
+   ['age', 'Youngest first']
+ ]
+   .map(([k, n]) => `<option value="${k}"${trS === k ? ' selected' : ''}>${n}</option>`)
+   .join('')}</select>
+ <div class="segs"><button data-trx="1" aria-pressed="${trX}">Extra work</button></div></div>
+ <div class="trows">${
+   (() => {
+     const by = !ks.length && (trS === 'stat' || trS === 'grow') ? 'pos' : trS,
+       key = {
+         pos: p => T.squad.indexOf(p),
+         stat: p => -p[ks[0]],
+         grow: p => -Math.max(...ks.map(k => score(p, k))) * 1000 - p[ks[0]] / 1000,
+         age: p => p.age * 1000 + T.squad.indexOf(p)
+       }[by],
+       rows = T.squad
+         .filter(p => (trF === 'all' || p.pos === trF) && (!trX || pf(p.id)))
+         .sort((a, b) => key(a) - key(b));
+     return rows.length ? rows : null;
+   })()
+     ?.map(p => {
+       const x = pf(p.id);
+       return `<div class="trow"><span class="tn"><span class="np">${p.np}</span><b>${pName(p)}</b><small>${p.age}${p.inj > 0 ? ' · 🩹' : ''}</small></span>${(ks.length
+         ? ks
+         : []
+       )
+         .slice(0, 2)
+         .map(k => `<span class="ts"><small>${AB[k]}</small><b>${p[k]}</b>${potBadge(p, k)}</span>`)
+         .join(
+           ''
+         )}<button class="xbtn${x ? ' on' : ''}" data-pf="${p.id}" ${!x && plan.pf.length >= pfSlots() ? 'disabled' : ''}>${x ? `+ ${Cap(SN[x.k])}` : '+ Extra'}</button></div>`;
+     })
+     .join('') ?? '<p class="note">Nobody fits these filters.</p>'
+ }</div>
  <p class="note">How fast a player grows depends on his age, his professionalism and a hidden potential per stat. Badges: ? not seen yet, ↓ – ↑ ↑↑ early signs, a letter (D to SSS) once known.</p>`;
 }
 /* the extra-work sheet for one player: every stat with its value and growth badge */
@@ -486,6 +518,13 @@ if (typeof addEventListener === 'function')
   });
 $('#panel').addEventListener('click', e => {
   if (tipClick(e)) return;
+  const tf = e.target.closest('[data-trf],[data-trx]');
+  if (tf) {
+    if (tf.dataset.trf) trF = tf.dataset.trf;
+    else trX = !trX;
+    renderPanel();
+    return;
+  }
   if (e.target.closest('[data-o="edit"]')) {
     openOnb('edit');
     return;
@@ -565,6 +604,11 @@ $('#panel').addEventListener('click', e => {
 $('#panel').addEventListener('change', e => {
   if (e.target.id === 'mkS') {
     mktS = e.target.value;
+    renderPanel();
+    return;
+  }
+  if (e.target.id === 'trS') {
+    trS = e.target.value;
     renderPanel();
     return;
   }
