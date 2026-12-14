@@ -33,6 +33,7 @@ function openCard(p) {
           ['Handling', p.hnd],
           ['Distribution', p.dis],
           ['Pace', p.pac],
+          ['Strength', p.str],
           ['Stamina', p.sta]
         ]
       : [

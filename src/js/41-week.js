@@ -104,7 +104,7 @@ function runSession() {
       }
     }
     for (const [k, w] of Object.entries(fo.st)) {
-      if (p.pos === 'GK' && k !== 'sta') continue;
+      if (p.pos === 'GK' && !GK_OUT.includes(k)) continue;
       grow(p, k, base * w * GR[p.pot[k]], pops);
       study(p, k, w, notes);
     }

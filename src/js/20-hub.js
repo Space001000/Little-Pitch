@@ -246,6 +246,7 @@ function renderTrain() {
     pf = id => plan.pf.find(x => x.id === id);
   /* best learners: the highest grades he has shown in this drill's stats */
   const score = (p, k) => {
+    if (p.pos === 'GK' && !GK_OUT.includes(k)) return 0;
     const s = (p.seen && p.seen[k]) || 0;
     return s >= hintAt(p, k) ? GR[p.pot[k]] : 0;
   };
@@ -301,7 +302,7 @@ function renderTrain() {
      const by = !ks.length && (trS === 'stat' || trS === 'grow') ? 'pos' : trS,
        key = {
          pos: p => T.squad.indexOf(p),
-         stat: p => -p[ks[0]],
+         stat: p => (p.pos === 'GK' && !GK_OUT.includes(ks[0]) ? 1 : -p[ks[0]]),
          grow: p => -Math.max(...ks.map(k => score(p, k))) * 1000 - p[ks[0]] / 1000,
          age: p => p.age * 1000 + T.squad.indexOf(p)
        }[by],
@@ -317,7 +318,11 @@ function renderTrain() {
          : []
        )
          .slice(0, 2)
-         .map(k => `<span class="ts"><small>${AB[k]}</small><b>${p[k]}</b>${potBadge(p, k)}</span>`)
+         .map(k =>
+           p.pos === 'GK' && !GK_OUT.includes(k)
+             ? `<span class="ts"><small>${AB[k]}</small><b>–</b></span>`
+             : `<span class="ts"><small>${AB[k]}</small><b>${p[k]}</b>${potBadge(p, k)}</span>`
+         )
          .join(
            ''
          )}<button class="xbtn${x ? ' on' : ''}" data-pf="${p.id}" ${!x && plan.pf.length >= pfSlots() ? 'disabled' : ''}>${x ? `+ ${Cap(SN[x.k])}` : '+ Extra'}</button></div>`;
@@ -333,7 +338,7 @@ function pfSheet(id) {
     plan = trainPlan(T),
     x = plan.pf.find(q => q.id === id);
   if (!p) return;
-  const ks = p.pos === 'GK' ? [...GK_STATS, ...PF_STATS] : PF_STATS;
+  const ks = p.pos === 'GK' ? [...GK_STATS, ...GK_OUT] : PF_STATS;
   openModal(`<div class="phead"><h2>${pName(p)}</h2><button id="cardX" aria-label="Close">✕</button></div>
  <p class="note">${NP_NAME[p.np]} · age ${p.age} · extra work on one stat, on top of the squad drill. A little more tiring for him. ${plan.pf.length - (x ? 1 : 0)} of ${pfSlots() - 1} other slots in use.</p>
  <div class="pfl">${ks

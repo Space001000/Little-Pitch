@@ -103,7 +103,9 @@ const tecFrom = (p, k) =>
   );
 const tecOf = p => p.tec ?? (p.drb + p.pas) / 2;
 /* the stats that matter for this player: outfielders don't show keeper stats */
-const statsOf = p => (p.pos === 'GK' ? STATS : STATS.filter(k => !GK_STATS.includes(k)));
+/* the outfield stats a keeper still uses: getting to the ball, challenges, and lasting the match */
+const GK_OUT = ['pac', 'str', 'sta'];
+const statsOf = p => (p.pos === 'GK' ? [...GK_STATS, ...GK_OUT] : STATS.filter(k => !GK_STATS.includes(k)));
 /* a keeper passes and kicks with his distribution */
 const pasOf = m => (m.gk && m.p.dis != null ? m.p.dis : m.p.pas);
 /* growth grades: how fast a stat grows in training. B is average */
