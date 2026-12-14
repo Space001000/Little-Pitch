@@ -13,7 +13,9 @@ function lineStep() {
           ? clamp(bd - 26, 16, 56) + ment * 4
           : wideIn
             ? clamp(bd - 22, 7, 14)
-            : clamp(bd - 17, 11, 38 + ment * 10),
+            : M.teams[ti].tactic.style === 'counter'
+              ? clamp(bd - 21, 10, 32 + ment * 10)
+              : clamp(bd - 17, 11, 38 + ment * 10),
       sp = (poss === ti ? (bd > M.line[ti] + 30 ? 7 : 4.5) : 6) * DT;
     M.line[ti] += clamp(tgt - M.line[ti], -sp, sp);
   }
@@ -35,8 +37,11 @@ function anchor(m) {
   }
   const att = poss === m.ti,
     L = M.line[m.ti];
-  let ax = L + (m.sl[0] - 0.19) * PW * (att ? 0.78 : 0.58);
+  const ctr = T.tactic.style === 'counter';
+  let ax = L + (m.sl[0] - 0.19) * PW * (att ? 0.78 : ctr ? 0.5 : 0.58);
   if (!att && r === 'FW') ax += (1 - m.p.wr) * 12;
+  /* the out-ball waits on the shoulder of the last defender */
+  if (!att && ctr && m === outletOf(m.ti)) ax = Math.max(ax, Math.min(lastLine(m.ti) - 1, PW * 0.62));
   if (att && r !== 'DF') ax += (m.p.wr - 0.8) * 4;
   ax = clamp(ax, 4, PW - 4);
   let wx = m.ti ? PW - ax : ax;
@@ -369,9 +374,12 @@ function findSpace(m, ax, ay) {
 function pressNow(ti, own) {
   const T = M.teams[ti],
     up = fx(own.x, own.ti),
-    zone = [50, 28, 8][T.tactic.ment];
+    ctr = T.tactic.style === 'counter',
+    zone = (ctr ? [60, 52, 44] : [50, 28, 8])[T.tactic.ment];
   M.press = M.press || [0, 0];
   if (up > zone || up > 78) return true;
+  /* a Counter side lets them have it up the pitch and waits */
+  if (ctr && up < 28) return false;
   if (M.press[ti] > M.t) return true;
   const back = own.vx * dir(own.ti) < -1.2,
     wide = Math.abs(own.y - PH / 2) > 27,

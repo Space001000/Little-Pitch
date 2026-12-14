@@ -2,6 +2,15 @@
 /* a team that wins the ball in open play with few opponents between it and goal switches to "counter" for a few seconds:
    runners go at once, the carrier looks forward first, the other side sprints back. Direct and defensive sides look for it more. */
 const onCounter = ti => !!M.counter && M.counter.ti === ti;
+const isCounter = ti => M.teams[ti].tactic.style === 'counter';
+/* a Counter side leaves its quickest forward up the pitch as the out-ball */
+function outletOf(ti) {
+  if (!isCounter(ti)) return null;
+  let best = null;
+  for (const m of M.ms)
+    if (m.ti === ti && m.sl && m.sl[2] === 'FW' && (!best || m.p.pac > best.p.pac)) best = m;
+  return best;
+}
 function counterTick() {
   const b = M.ball,
     o = b.owner;
@@ -17,10 +26,11 @@ function counterTick() {
   if (fx(b.x, ti) > PW * 0.7) return;
   let behind = 0;
   for (const q of M.ms) if (q.ti !== ti && !q.gk && Math.abs(q.x - gx) < Math.abs(b.x - gx)) behind++;
-  const lim = 4 + (T.tactic.style === 'direct' ? 1 : 0) + (T.tactic.ment === 0 ? 1 : 0);
+  const lim =
+    4 + (T.tactic.style === 'direct' ? 1 : 0) + (T.tactic.ment === 0 ? 1 : 0) + (isCounter(ti) ? 2 : 0);
   if (behind > lim) return;
   /* someone has to see it: aware players spot the chance more often */
-  if (R() > 0.5 + 0.45 * o.p.aw) return;
+  if (R() > (isCounter(ti) ? 0.75 + 0.25 * o.p.aw : 0.5 + 0.45 * o.p.aw)) return;
   M.counter = { ti, until: M.t + rnd(6, 8) };
   emit('counter', { ti, behind });
   if (o.gk && M.hands === o) o.cd = Math.min(o.cd, rnd(0.35, 0.7));

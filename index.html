@@ -1832,7 +1832,8 @@ const STYLES = {
   short: { name: 'Tiki-taka', desc: 'Short, patient passing triangles.' },
   direct: { name: 'Direct', desc: 'Balls over the top for runners.' },
   wing: { name: 'Wing play', desc: 'Go wide and whip in crosses.' },
-  shoot: { name: 'Shoot on sight', desc: 'Have a go from anywhere.' }
+  shoot: { name: 'Shoot on sight', desc: 'Have a go from anywhere.' },
+  counter: { name: 'Counter', desc: 'Sit deep, then break fast.' }
 };
 const MENT = ['Defensive', 'Balanced', 'Attacking'];
 const SN = {
@@ -2417,18 +2418,20 @@ function newGame() {
   NAMES_USED.clear();
   const lv = [50, ...shuffle([44, 46, 48, 50, 52, 54, 56])];
   const teams = CLUBS.map((c, i) => {
-    const sty = pick(Object.keys(STYLES));
+    /* the two weakest clubs sit deep and hit on the break; the rest pick one of the other plans */
+    let sty = pick(['short', 'direct', 'wing', 'shoot']);
+    if (lv[i] <= 46) sty = 'counter';
     const T = {
       ...c,
       lvl: lv[i],
       squad: mkSquad(lv[i]),
       tactic: { form: pick(Object.keys(FORM)), style: sty, ment: 1 },
-      fam: { short: 20, direct: 20, wing: 20, shoot: 20 },
+      fam: { short: 20, direct: 20, wing: 20, shoot: 20, counter: 20 },
       row: blankRow()
     };
     if (i === 0) {
       T.tactic = { form: '4-4-2', style: 'short', ment: 1 };
-      T.fam = { short: 50, direct: 30, wing: 30, shoot: 30 };
+      T.fam = { short: 50, direct: 30, wing: 30, shoot: 30, counter: 25 };
     } else T.fam[sty] = Math.round(35 + lv[i] * 0.6);
     autoPick(T);
     return T;
@@ -2451,6 +2454,8 @@ for (const T of G.teams) {
   if (had) autoPick(T);
 }
 for (const T of G.teams) for (const p of T.squad) persona(p);
+/* older saves: the Counter style didn't exist yet */
+for (const T of G.teams) if (T.fam && T.fam.counter == null) T.fam.counter = 25;
 const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(G));
@@ -4124,7 +4129,9 @@ function lineStep() {
           ? clamp(bd - 26, 16, 56) + ment * 4
           : wideIn
             ? clamp(bd - 22, 7, 14)
-            : clamp(bd - 17, 11, 38 + ment * 10),
+            : M.teams[ti].tactic.style === 'counter'
+              ? clamp(bd - 21, 10, 32 + ment * 10)
+              : clamp(bd - 17, 11, 38 + ment * 10),
       sp = (poss === ti ? (bd > M.line[ti] + 30 ? 7 : 4.5) : 6) * DT;
     M.line[ti] += clamp(tgt - M.line[ti], -sp, sp);
   }
@@ -4146,8 +4153,11 @@ function anchor(m) {
   }
   const att = poss === m.ti,
     L = M.line[m.ti];
-  let ax = L + (m.sl[0] - 0.19) * PW * (att ? 0.78 : 0.58);
+  const ctr = T.tactic.style === 'counter';
+  let ax = L + (m.sl[0] - 0.19) * PW * (att ? 0.78 : ctr ? 0.5 : 0.58);
   if (!att && r === 'FW') ax += (1 - m.p.wr) * 12;
+  /* the out-ball waits on the shoulder of the last defender */
+  if (!att && ctr && m === outletOf(m.ti)) ax = Math.max(ax, Math.min(lastLine(m.ti) - 1, PW * 0.62));
   if (att && r !== 'DF') ax += (m.p.wr - 0.8) * 4;
   ax = clamp(ax, 4, PW - 4);
   let wx = m.ti ? PW - ax : ax;
@@ -4480,9 +4490,12 @@ function findSpace(m, ax, ay) {
 function pressNow(ti, own) {
   const T = M.teams[ti],
     up = fx(own.x, own.ti),
-    zone = [50, 28, 8][T.tactic.ment];
+    ctr = T.tactic.style === 'counter',
+    zone = (ctr ? [60, 52, 44] : [50, 28, 8])[T.tactic.ment];
   M.press = M.press || [0, 0];
   if (up > zone || up > 78) return true;
+  /* a Counter side lets them have it up the pitch and waits */
+  if (ctr && up < 28) return false;
   if (M.press[ti] > M.t) return true;
   const back = own.vx * dir(own.ti) < -1.2,
     wide = Math.abs(own.y - PH / 2) > 27,
@@ -5450,6 +5463,11 @@ function decide(m) {
     if (st === 'short') v *= dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1;
     if (st === 'direct' && prog > 12) v *= 1 + 0.45 * f;
     if (cnt) v *= prog > 8 ? 1.35 : prog < -3 ? 0.6 : 1;
+    if (st === 'counter') {
+      /* break fast; otherwise look for the out-ball up top */
+      if (cnt && prog > 8) v *= 1 + 0.3 * f;
+      else if (!cnt && t === outletOf(ti) && prog > 15) v *= 1 + 0.35 * f;
+    }
     const cut = kind !== 'long' && isCutback(b, ti, tx, ty);
     if (cut) v *= 1.25;
     if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v *= 1 + 0.35 * f;
@@ -5462,7 +5480,7 @@ function decide(m) {
       if (near < 7) v *= 0.15 + near / 10;
     }
     if (M.hands === m && kind === 'long')
-      v *= st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : 1.1;
+      v *= st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : st === 'counter' ? 1.3 : 1.1;
     opts.push({
       k: 'pass',
       v: v * noise() * (1.12 - 0.25 * m.p.ps.ego),
@@ -5497,7 +5515,7 @@ function decide(m) {
           (1 - succ) *
             (lofted ? loss(tx, ty, ti) + 0.5 * here + 0.012 : 0.5 * here + 0.5 * loss(tx, ty, ti))) *
         (cnt ? 1.6 : 1) *
-        (st === 'direct' ? 1 + 0.5 * f : 1) *
+        (st === 'direct' ? 1 + 0.5 * f : st === 'counter' && cnt ? 1 + 0.4 * f : 1) *
         (1 + ment * 0.15);
       opts.push({
         k: 'pass',
@@ -7769,6 +7787,15 @@ function endPostReplay(R_) {
 /* a team that wins the ball in open play with few opponents between it and goal switches to "counter" for a few seconds:
    runners go at once, the carrier looks forward first, the other side sprints back. Direct and defensive sides look for it more. */
 const onCounter = ti => !!M.counter && M.counter.ti === ti;
+const isCounter = ti => M.teams[ti].tactic.style === 'counter';
+/* a Counter side leaves its quickest forward up the pitch as the out-ball */
+function outletOf(ti) {
+  if (!isCounter(ti)) return null;
+  let best = null;
+  for (const m of M.ms)
+    if (m.ti === ti && m.sl && m.sl[2] === 'FW' && (!best || m.p.pac > best.p.pac)) best = m;
+  return best;
+}
 function counterTick() {
   const b = M.ball,
     o = b.owner;
@@ -7784,10 +7811,11 @@ function counterTick() {
   if (fx(b.x, ti) > PW * 0.7) return;
   let behind = 0;
   for (const q of M.ms) if (q.ti !== ti && !q.gk && Math.abs(q.x - gx) < Math.abs(b.x - gx)) behind++;
-  const lim = 4 + (T.tactic.style === 'direct' ? 1 : 0) + (T.tactic.ment === 0 ? 1 : 0);
+  const lim =
+    4 + (T.tactic.style === 'direct' ? 1 : 0) + (T.tactic.ment === 0 ? 1 : 0) + (isCounter(ti) ? 2 : 0);
   if (behind > lim) return;
   /* someone has to see it: aware players spot the chance more often */
-  if (R() > 0.5 + 0.45 * o.p.aw) return;
+  if (R() > (isCounter(ti) ? 0.75 + 0.25 * o.p.aw : 0.5 + 0.45 * o.p.aw)) return;
   M.counter = { ti, until: M.t + rnd(6, 8) };
   emit('counter', { ti, behind });
   if (o.gk && M.hands === o) o.cd = Math.min(o.cd, rnd(0.35, 0.7));

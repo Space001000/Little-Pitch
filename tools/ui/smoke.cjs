@@ -65,6 +65,7 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await overflow('train');
     await tab('tactics');
     await p.click('[data-f="4-3-3"]');
+    await p.click('[data-s="counter"]');
     await shot('tactics');
     await overflow('tactics');
     await tab('club');

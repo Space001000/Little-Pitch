@@ -64,18 +64,20 @@ function newGame() {
   NAMES_USED.clear();
   const lv = [50, ...shuffle([44, 46, 48, 50, 52, 54, 56])];
   const teams = CLUBS.map((c, i) => {
-    const sty = pick(Object.keys(STYLES));
+    /* the two weakest clubs sit deep and hit on the break; the rest pick one of the other plans */
+    let sty = pick(['short', 'direct', 'wing', 'shoot']);
+    if (lv[i] <= 46) sty = 'counter';
     const T = {
       ...c,
       lvl: lv[i],
       squad: mkSquad(lv[i]),
       tactic: { form: pick(Object.keys(FORM)), style: sty, ment: 1 },
-      fam: { short: 20, direct: 20, wing: 20, shoot: 20 },
+      fam: { short: 20, direct: 20, wing: 20, shoot: 20, counter: 20 },
       row: blankRow()
     };
     if (i === 0) {
       T.tactic = { form: '4-4-2', style: 'short', ment: 1 };
-      T.fam = { short: 50, direct: 30, wing: 30, shoot: 30 };
+      T.fam = { short: 50, direct: 30, wing: 30, shoot: 30, counter: 25 };
     } else T.fam[sty] = Math.round(35 + lv[i] * 0.6);
     autoPick(T);
     return T;
@@ -98,6 +100,8 @@ for (const T of G.teams) {
   if (had) autoPick(T);
 }
 for (const T of G.teams) for (const p of T.squad) persona(p);
+/* older saves: the Counter style didn't exist yet */
+for (const T of G.teams) if (T.fam && T.fam.counter == null) T.fam.counter = 25;
 const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(G));

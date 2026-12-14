@@ -312,6 +312,11 @@ function decide(m) {
     if (st === 'short') v *= dist < 18 ? 1 + 0.3 * f : dist > 28 ? 1 - 0.3 * f : 1;
     if (st === 'direct' && prog > 12) v *= 1 + 0.45 * f;
     if (cnt) v *= prog > 8 ? 1.35 : prog < -3 ? 0.6 : 1;
+    if (st === 'counter') {
+      /* break fast; otherwise look for the out-ball up top */
+      if (cnt && prog > 8) v *= 1 + 0.3 * f;
+      else if (!cnt && t === outletOf(ti) && prog > 15) v *= 1 + 0.35 * f;
+    }
     const cut = kind !== 'long' && isCutback(b, ti, tx, ty);
     if (cut) v *= 1.25;
     if (st === 'wing' && Math.abs(ty - PH / 2) > 18) v *= 1 + 0.35 * f;
@@ -324,7 +329,7 @@ function decide(m) {
       if (near < 7) v *= 0.15 + near / 10;
     }
     if (M.hands === m && kind === 'long')
-      v *= st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : 1.1;
+      v *= st === 'direct' || st === 'shoot' ? 1.6 : st === 'short' ? 0.6 : st === 'counter' ? 1.3 : 1.1;
     opts.push({
       k: 'pass',
       v: v * noise() * (1.12 - 0.25 * m.p.ps.ego),
@@ -359,7 +364,7 @@ function decide(m) {
           (1 - succ) *
             (lofted ? loss(tx, ty, ti) + 0.5 * here + 0.012 : 0.5 * here + 0.5 * loss(tx, ty, ti))) *
         (cnt ? 1.6 : 1) *
-        (st === 'direct' ? 1 + 0.5 * f : 1) *
+        (st === 'direct' ? 1 + 0.5 * f : st === 'counter' && cnt ? 1 + 0.4 * f : 1) *
         (1 + ment * 0.15);
       opts.push({
         k: 'pass',

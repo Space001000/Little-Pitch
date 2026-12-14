@@ -223,7 +223,8 @@ const STYLES = {
   short: { name: 'Tiki-taka', desc: 'Short, patient passing triangles.' },
   direct: { name: 'Direct', desc: 'Balls over the top for runners.' },
   wing: { name: 'Wing play', desc: 'Go wide and whip in crosses.' },
-  shoot: { name: 'Shoot on sight', desc: 'Have a go from anywhere.' }
+  shoot: { name: 'Shoot on sight', desc: 'Have a go from anywhere.' },
+  counter: { name: 'Counter', desc: 'Sit deep, then break fast.' }
 };
 const MENT = ['Defensive', 'Balanced', 'Attacking'];
 const SN = {

@@ -127,7 +127,7 @@ We take the broadcast feel only; art, HUD and screens stay our own.
 - 💭 Still few corners (~1 a match): the ball rarely gets near the byline. About 30% of corners lead to a shot, which is realistic.
 - 💭 Built-up attacks: most goals come from mistakes punished within seconds. Revisit only if it still feels stale after playing.
 - Keeper stat split: reflexes, reach (with height), handling, distribution.
-- A Counter play style (sits deep, breaks fast).
+- ✅ Counter play style: a deeper, compact block that only presses past halfway, the quickest forward left up as the out-ball, counters start more easily and go forward fast. The two weakest AI clubs use it. Open: it doesn't yet help an outmatched squad (0.2 scored vs 3.0 conceded with all stats −12); the deep block concedes as many shots as any style.
 - ✅ Goal of the season: every goal in your matches is scored (distance, kind, magic, free kick, late); the top 5 keep a replay, shown at season end and on Club → Overview; each player's best goal is on his card. Last season's winner is kept.
 - ✅ Animations round A+B: kicks by type (pass, shot follow-through, chip, volley), headers and diving headers, jumps for high balls, chest and sole control, skill-move frames; keepers set, full dive, getting up, punch, throw, roll, drop-kick, sitting after conceding.
 - ✅ Animations round C+D: standing tackles, shoulder leans, slide tackles with grass spray, tumbles (a roll on hard falls) and getting up, stumbles, throw-ins with the ball overhead, a raised arm before corners and free kicks; sprint lean, idle sway, turn skids, ball squash on landing, a streak behind hard shots, the net bulging.
