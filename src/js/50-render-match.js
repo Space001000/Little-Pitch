@@ -221,8 +221,8 @@ function draw() {
   const dc = pc.getContext('2d');
   dc.imageSmoothingEnabled = false;
   /* the camera was snapped back by (rx, ry) buffer pixels: slide the picture the other way */
-  const sx = (-rx - 1) * k,
-    sy = (-ry - 1) * k;
+  const sx = Math.round((-rx - 1) * k),
+    sy = Math.round((-ry - 1) * k);
   dc.drawImage(bf, sx, sy, LW * k, LH * k);
   if (M.replay) {
     const g = dc.createRadialGradient(

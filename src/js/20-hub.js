@@ -275,7 +275,7 @@ function renderTrain() {
      `<button data-int="${k}" aria-pressed="${plan.int === k}">${n} <small>${mul}× · −${cost} fit${k === 'hard' ? ' · risk' : ''}</small></button>`
  ).join('')}</div>
  ${learners.length ? `<div class="res">⭐ Best learners here: ${learners.map(x => `<b>${esc(x.p.name)}</b> ${SN[x.k].toLowerCase()} ${potBadge(x.p, x.k)}`).join(' · ')}</div>` : ''}
- <div class="phead" style="margin-top:12px"><h3 class="sm">Players</h3><span class="note" style="margin:0">Extra work: ${plan.pf.length} of 3 used</span></div>
+ <div class="phead" style="margin-top:12px"><h3 class="sm">Players</h3><span class="note" style="margin:0">Extra work: ${plan.pf.length} of ${pfSlots()} used</span></div>
  <div class="trows">${T.squad
    .map(p => {
      const x = pf(p.id);
@@ -287,7 +287,7 @@ function renderTrain() {
        .map(k => `<span class="ts"><small>${AB[k]}</small><b>${p[k]}</b>${potBadge(p, k)}</span>`)
        .join(
          ''
-       )}<button class="xbtn${x ? ' on' : ''}" data-pf="${p.id}" ${!x && plan.pf.length >= 3 ? 'disabled' : ''}>${x ? `+ ${Cap(SN[x.k])}` : '+ Extra'}</button></div>`;
+       )}<button class="xbtn${x ? ' on' : ''}" data-pf="${p.id}" ${!x && plan.pf.length >= pfSlots() ? 'disabled' : ''}>${x ? `+ ${Cap(SN[x.k])}` : '+ Extra'}</button></div>`;
    })
    .join('')}</div>
  <p class="note">How fast a player grows depends on his age, his professionalism and a hidden potential per stat. Badges: ? not seen yet, ↓ – ↑ ↑↑ early signs, a letter (D to SSS) once known.</p>`;
@@ -301,7 +301,7 @@ function pfSheet(id) {
   if (!p) return;
   const ks = p.pos === 'GK' ? [...GK_STATS, ...PF_STATS] : PF_STATS;
   openModal(`<div class="phead"><h2>${pName(p)}</h2><button id="cardX" aria-label="Close">✕</button></div>
- <p class="note">${NP_NAME[p.np]} · age ${p.age} · extra work on one stat, on top of the squad drill. A little more tiring for him. ${plan.pf.length - (x ? 1 : 0)} of 3 other slots in use.</p>
+ <p class="note">${NP_NAME[p.np]} · age ${p.age} · extra work on one stat, on top of the squad drill. A little more tiring for him. ${plan.pf.length - (x ? 1 : 0)} of ${pfSlots() - 1} other slots in use.</p>
  <div class="pfl">${ks
    .map(
      k =>
@@ -554,7 +554,7 @@ $('#mcard').addEventListener('click', e => {
     id = b.dataset.pid,
     k = b.dataset.pfset;
   plan.pf = plan.pf.filter(x => x.id !== id);
-  if (k && plan.pf.length < 3) plan.pf.push({ id, k });
+  if (k && plan.pf.length < pfSlots()) plan.pf.push({ id, k });
   save();
   closeModal();
   renderHub();

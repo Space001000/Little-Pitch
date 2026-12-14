@@ -22,7 +22,7 @@ const FAC = [
     k: 'train',
     n: 'Training ground',
     ic: '🏋️',
-    d: 'Players grow faster in training, and hard sessions are a bit safer.',
+    d: 'Players grow a bit faster in training, and hard sessions are a bit safer. Level 3 adds a 4th extra-work slot, level 5 a 5th.',
     bd: 'Pitches dug up: training works less well.',
     cost: [0, 400, 800, 1400, 2200],
     wk: [0, 3, 4, 5, 6]
@@ -62,7 +62,9 @@ const fl = k => (G.club && G.club.fac && G.club.fac[k]) || 1;
 const building = k => !!(G.club && G.club.build && G.club.build.k === k);
 /* what each facility does now, with the building work counted in */
 const capNow = () => Math.round(CAP[fl('stad')] * (building('stad') ? 0.8 : 1));
-const trainMul = () => [1, 1, 1.12, 1.25, 1.38, 1.5][fl('train')] * (building('train') ? 0.85 : 1);
+const trainMul = () => [1, 1, 1.06, 1.12, 1.19, 1.25][fl('train')] * (building('train') ? 0.85 : 1);
+/* extra-work slots: a bigger training ground has room for more one-to-one work */
+const pfSlots = () => (fl('train') >= 5 ? 5 : fl('train') >= 3 ? 4 : 3);
 const hardRisk = () => [1, 1, 0.9, 0.8, 0.7, 0.6][fl('train')];
 const medDays = d =>
   Math.max(1, Math.round(d * [1, 1, 0.8, 0.65, 0.55, 0.45][fl('med')] * (building('med') ? 1.25 : 1)));

@@ -1,11 +1,22 @@
+/* size the canvas to whole device pixels, placed on whole device pixels: a canvas stretched by a
+   fraction of a pixel gets resampled by the browser, and moving pixel art then shimmers (seen at 125% and 150% scaling) */
 function fitCanvas(cv) {
-  const r = cv.getBoundingClientRect(),
-    d = devicePixelRatio || 1;
-  const w = Math.round(r.width * d),
-    h = Math.round(r.height * d);
+  const d = devicePixelRatio || 1,
+    box = (cv.parentElement || cv).getBoundingClientRect(),
+    x0 = Math.ceil(box.left * d - 0.01),
+    y0 = Math.ceil(box.top * d - 0.01),
+    w = Math.max(0, Math.floor(box.right * d + 0.01) - x0),
+    h = Math.max(0, Math.floor(box.bottom * d + 0.01) - y0);
   if (cv.width !== w || cv.height !== h) {
     cv.width = w;
     cv.height = h;
+  }
+  const st = cv.style,
+    css = [`${x0 / d - box.left}px`, `${y0 / d - box.top}px`, `${w / d}px`, `${h / d}px`];
+  if (cv._css !== css.join()) {
+    cv._css = css.join();
+    [st.left, st.top, st.width, st.height] = css;
+    st.right = st.bottom = 'auto';
   }
   return { W: w, H: h, d };
 }

@@ -2965,14 +2965,25 @@ const table = () =>
 const myFixture = () => G.fix[G.week].find(f => f.includes(0));
 
 /* ===== 10-sprites.js ===== */
+/* size the canvas to whole device pixels, placed on whole device pixels: a canvas stretched by a
+   fraction of a pixel gets resampled by the browser, and moving pixel art then shimmers (seen at 125% and 150% scaling) */
 function fitCanvas(cv) {
-  const r = cv.getBoundingClientRect(),
-    d = devicePixelRatio || 1;
-  const w = Math.round(r.width * d),
-    h = Math.round(r.height * d);
+  const d = devicePixelRatio || 1,
+    box = (cv.parentElement || cv).getBoundingClientRect(),
+    x0 = Math.ceil(box.left * d - 0.01),
+    y0 = Math.ceil(box.top * d - 0.01),
+    w = Math.max(0, Math.floor(box.right * d + 0.01) - x0),
+    h = Math.max(0, Math.floor(box.bottom * d + 0.01) - y0);
   if (cv.width !== w || cv.height !== h) {
     cv.width = w;
     cv.height = h;
+  }
+  const st = cv.style,
+    css = [`${x0 / d - box.left}px`, `${y0 / d - box.top}px`, `${w / d}px`, `${h / d}px`];
+  if (cv._css !== css.join()) {
+    cv._css = css.join();
+    [st.left, st.top, st.width, st.height] = css;
+    st.right = st.bottom = 'auto';
   }
   return { W: w, H: h, d };
 }
@@ -4074,7 +4085,7 @@ function renderTrain() {
      `<button data-int="${k}" aria-pressed="${plan.int === k}">${n} <small>${mul}× · −${cost} fit${k === 'hard' ? ' · risk' : ''}</small></button>`
  ).join('')}</div>
  ${learners.length ? `<div class="res">⭐ Best learners here: ${learners.map(x => `<b>${esc(x.p.name)}</b> ${SN[x.k].toLowerCase()} ${potBadge(x.p, x.k)}`).join(' · ')}</div>` : ''}
- <div class="phead" style="margin-top:12px"><h3 class="sm">Players</h3><span class="note" style="margin:0">Extra work: ${plan.pf.length} of 3 used</span></div>
+ <div class="phead" style="margin-top:12px"><h3 class="sm">Players</h3><span class="note" style="margin:0">Extra work: ${plan.pf.length} of ${pfSlots()} used</span></div>
  <div class="trows">${T.squad
    .map(p => {
      const x = pf(p.id);
@@ -4086,7 +4097,7 @@ function renderTrain() {
        .map(k => `<span class="ts"><small>${AB[k]}</small><b>${p[k]}</b>${potBadge(p, k)}</span>`)
        .join(
          ''
-       )}<button class="xbtn${x ? ' on' : ''}" data-pf="${p.id}" ${!x && plan.pf.length >= 3 ? 'disabled' : ''}>${x ? `+ ${Cap(SN[x.k])}` : '+ Extra'}</button></div>`;
+       )}<button class="xbtn${x ? ' on' : ''}" data-pf="${p.id}" ${!x && plan.pf.length >= pfSlots() ? 'disabled' : ''}>${x ? `+ ${Cap(SN[x.k])}` : '+ Extra'}</button></div>`;
    })
    .join('')}</div>
  <p class="note">How fast a player grows depends on his age, his professionalism and a hidden potential per stat. Badges: ? not seen yet, ↓ – ↑ ↑↑ early signs, a letter (D to SSS) once known.</p>`;
@@ -4100,7 +4111,7 @@ function pfSheet(id) {
   if (!p) return;
   const ks = p.pos === 'GK' ? [...GK_STATS, ...PF_STATS] : PF_STATS;
   openModal(`<div class="phead"><h2>${pName(p)}</h2><button id="cardX" aria-label="Close">✕</button></div>
- <p class="note">${NP_NAME[p.np]} · age ${p.age} · extra work on one stat, on top of the squad drill. A little more tiring for him. ${plan.pf.length - (x ? 1 : 0)} of 3 other slots in use.</p>
+ <p class="note">${NP_NAME[p.np]} · age ${p.age} · extra work on one stat, on top of the squad drill. A little more tiring for him. ${plan.pf.length - (x ? 1 : 0)} of ${pfSlots() - 1} other slots in use.</p>
  <div class="pfl">${ks
    .map(
      k =>
@@ -4353,7 +4364,7 @@ $('#mcard').addEventListener('click', e => {
     id = b.dataset.pid,
     k = b.dataset.pfset;
   plan.pf = plan.pf.filter(x => x.id !== id);
-  if (k && plan.pf.length < 3) plan.pf.push({ id, k });
+  if (k && plan.pf.length < pfSlots()) plan.pf.push({ id, k });
   save();
   closeModal();
   renderHub();
@@ -10483,7 +10494,7 @@ const FAC = [
     k: 'train',
     n: 'Training ground',
     ic: '🏋️',
-    d: 'Players grow faster in training, and hard sessions are a bit safer.',
+    d: 'Players grow a bit faster in training, and hard sessions are a bit safer. Level 3 adds a 4th extra-work slot, level 5 a 5th.',
     bd: 'Pitches dug up: training works less well.',
     cost: [0, 400, 800, 1400, 2200],
     wk: [0, 3, 4, 5, 6]
@@ -10523,7 +10534,9 @@ const fl = k => (G.club && G.club.fac && G.club.fac[k]) || 1;
 const building = k => !!(G.club && G.club.build && G.club.build.k === k);
 /* what each facility does now, with the building work counted in */
 const capNow = () => Math.round(CAP[fl('stad')] * (building('stad') ? 0.8 : 1));
-const trainMul = () => [1, 1, 1.12, 1.25, 1.38, 1.5][fl('train')] * (building('train') ? 0.85 : 1);
+const trainMul = () => [1, 1, 1.06, 1.12, 1.19, 1.25][fl('train')] * (building('train') ? 0.85 : 1);
+/* extra-work slots: a bigger training ground has room for more one-to-one work */
+const pfSlots = () => (fl('train') >= 5 ? 5 : fl('train') >= 3 ? 4 : 3);
 const hardRisk = () => [1, 1, 0.9, 0.8, 0.7, 0.6][fl('train')];
 const medDays = d =>
   Math.max(1, Math.round(d * [1, 1, 0.8, 0.65, 0.55, 0.45][fl('med')] * (building('med') ? 1.25 : 1)));
@@ -11117,8 +11130,8 @@ function draw() {
   const dc = pc.getContext('2d');
   dc.imageSmoothingEnabled = false;
   /* the camera was snapped back by (rx, ry) buffer pixels: slide the picture the other way */
-  const sx = (-rx - 1) * k,
-    sy = (-ry - 1) * k;
+  const sx = Math.round((-rx - 1) * k),
+    sy = Math.round((-ry - 1) * k);
   dc.drawImage(bf, sx, sy, LW * k, LH * k);
   if (M.replay) {
     const g = dc.createRadialGradient(
