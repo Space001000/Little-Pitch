@@ -10,14 +10,14 @@ function gkMargin(k, b, gx, ty, hT, v, kind) {
     T = Math.max(0.05, (D - kd) / (v * 0.93)),
     react =
       0.33 -
-      k.p.gk / 600 -
+      k.p.ref / 600 -
       (has(k.p, 'cat') ? 0.07 : 0) +
       (kind === 'curl' ? 0.06 : 0) +
       (k.stun > 0 ? 0.3 : 0);
   const ta = Math.max(0, T - react),
     reach = Math.min(
-      0.7 + ta * (3.4 + (k.p.gk / 100) * 3.4),
-      2.6 + (k.p.gk / 100) * 1.1 + (has(k.p, 'cat') ? 0.3 : 0)
+      0.7 + ta * (3.4 + (k.p.ref / 100) * 3.4),
+      2.6 + (k.p.rch / 100) * 1.1 + (has(k.p, 'cat') ? 0.3 : 0)
     );
   const hAt = hT * f + 0.15 * (1 - f),
     dy = Math.abs(yAt - k.y),
@@ -123,7 +123,7 @@ function shoot(m) {
     } else {
       ty = PH / 2 + side * rnd(1.6, 3.2);
       hT = rnd(0.2, 1.7);
-      penOut = g === side && R() < clamp(0.25 + (k.p.gk - 50) / 150, 0.15, 0.55) ? 'save' : 'goal';
+      penOut = g === side && R() < clamp(0.25 + (k.p.ref - 50) / 150, 0.15, 0.55) ? 'save' : 'goal';
     }
     penKy = PH / 2 + g * 2.6;
   }

@@ -94,12 +94,12 @@ We take the broadcast feel only; art, HUD and screens stay our own.
 1. ✅ Tilted broadcast camera: pitch drawn in perspective row by row, players scaled by depth, upright goals
    with nets, a stand with a crowd and boards on the far side. Drawing only: matches play out the same.
 2. ✅ Closer camera: about 40 m across on desktop, 35 m on phone; taller pitch window on phone.
-3. 📋 Goal replays from a second camera: low, beside or behind the goal; hold on the ball in the net.
+3. ❔ Goal replays from a second camera: low, beside or behind the goal; hold on the ball in the net. (Owner unsure; parked.)
 4. 📋 Stadium dressing: made-up sponsors on the boards, crowd that stands and cheers on goals (a first
    version of the cheer is in), near-side stand edge.
 5. 📋 Goal caption in our own style: minute, scorer, score, and the kind of goal ("with a lob", "a long shot",
    "a header", "a tap-in", "a free kick").
-6. 📋 Brighter, cleaner pitch: wider mown stripes, less noise.
+6. ❌ Brighter, cleaner pitch: dropped, the owner likes the pitch as it is.
 
 **How play looks more natural there** (seen in frames at 4 per second, so motion is inferred, not watched):
 - **Space.** Players spread out; usually only 2–3 are near the ball and the rest hold a loose shape.
@@ -126,7 +126,7 @@ We take the broadcast feel only; art, HUD and screens stay our own.
 - ✅ Set pieces in the box: corner routine (near post, far post, short), box runs while a cross is in the air, aerial duels (height, strength, Aerial threat, keepers coming for it).
 - 💭 Still few corners (~1 a match): the ball rarely gets near the byline. About 30% of corners lead to a shot, which is realistic.
 - 💭 Built-up attacks: most goals come from mistakes punished within seconds. Revisit only if it still feels stale after playing.
-- Keeper stat split: reflexes, reach (with height), handling, distribution.
+- ✅ Keeper stat split: reflexes (reaction saves, penalties, the Cat trait), reach (how far he gets, claiming crosses), handling (catch or spill), distribution (his passing and kicking). Keepers train reflexes, reach and handling every session, distribution with passing drills; Extra work can target any of them. Old saves derive them from the old keeper stat.
 - ✅ Counter play style: a deeper, compact block that only presses past halfway, the quickest forward left up as the out-ball, counters start more easily and go forward fast. The two weakest AI clubs use it. Open: it doesn't yet help an outmatched squad (0.2 scored vs 3.0 conceded with all stats −12); the deep block concedes as many shots as any style.
 - ✅ Goal of the season: every goal in your matches is scored (distance, kind, magic, free kick, late); the top 5 keep a replay, shown at season end and on Club → Overview; each player's best goal is on his card. Last season's winner is kept.
 - ✅ Animations round A+B: kicks by type (pass, shot follow-through, chip, volley), headers and diving headers, jumps for high balls, chest and sole control, skill-move frames; keepers set, full dive, getting up, punch, throw, roll, drop-kick, sitting after conceding.

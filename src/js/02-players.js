@@ -3,7 +3,7 @@ const uid = () => 'p' + uidN++;
 const ovr = (p, r) =>
   Math.round(
     r === 'GK'
-      ? p.gk
+      ? 0.3 * p.ref + 0.3 * p.rch + 0.25 * p.hnd + 0.15 * p.dis
       : r === 'DF'
         ? 0.37 * p.tac + 0.15 * p.str + 0.15 * p.pac + 0.18 * p.pas + 0.15 * p.sta
         : r === 'MF'
@@ -58,7 +58,13 @@ function npFromStats(p) {
 }
 
 /* ---------- growth: age and a hidden growth grade per stat (used by training in 41-week.js) ---------- */
-const STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta', 'gk'];
+/* keepers: reflexes, reach, handling (catch or spill) and distribution (passing and kicking) */
+const GK_STATS = ['ref', 'rch', 'hnd', 'dis'];
+const STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta', ...GK_STATS];
+/* the stats that matter for this player: outfielders don't show keeper stats */
+const statsOf = p => (p.pos === 'GK' ? STATS : STATS.filter(k => !GK_STATS.includes(k)));
+/* a keeper passes and kicks with his distribution */
+const pasOf = m => (m.gk && m.p.dis != null ? m.p.dis : m.p.pas);
 /* growth grades: how fast a stat grows in training. B is average */
 const GRADES = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
 const GR = { D: 0.4, C: 0.7, B: 1, A: 1.35, S: 1.8, SS: 2.3, SSS: 3 };
@@ -138,7 +144,10 @@ function mkPlayer(pos, lvl, used) {
     sta: v(),
     drb: v(),
     str: v(),
-    gk: ri(5, 18),
+    ref: ri(5, 18),
+    rch: ri(5, 18),
+    hnd: ri(5, 18),
+    dis: ri(5, 18),
     fit: 100,
     goals: 0,
     apps: 0,
@@ -147,7 +156,10 @@ function mkPlayer(pos, lvl, used) {
   };
   const b = (k, d) => (p[k] = clamp(p[k] + d, 8, 95));
   if (pos === 'GK') {
-    p.gk = clamp(v() + 5, 10, 95);
+    /* one keeping level, with each part of it a bit stronger or weaker */
+    const kb = v() + 5;
+    for (const k of ['ref', 'rch', 'hnd']) p[k] = clamp(kb + ri(-9, 9), 10, 95);
+    p.dis = clamp(p.pas + ri(-6, 10), 10, 95);
     b('sho', -22);
     b('pac', -8);
     b('drb', -25);

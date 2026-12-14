@@ -145,7 +145,7 @@ const TRAITS = {
   cat: {
     n: 'Cat',
     d: 'Lightning reactions. More fingertip saves.',
-    ok: p => p.pos === 'GK' && p.gk >= 45,
+    ok: p => p.pos === 'GK' && p.ref >= 45,
     w: 4,
     need: 2,
     how: 'a reflex save'
@@ -215,6 +215,16 @@ function addStats(p) {
       8,
       95
     );
+  /* older saves had one keeper stat: split it, each part a little different, the same every time */
+  if (p.ref == null) {
+    const g = p.gk ?? 12,
+      off = k => Math.round((hashN(p.id + k) - 0.5) * (p.pos === 'GK' ? 14 : 6));
+    for (const k of ['ref', 'rch', 'hnd']) p[k] = clamp(g + off(k), 5, 95);
+    p.dis = p.pos === 'GK' ? clamp(p.pas + off('dis'), 5, 95) : clamp(g + off('dis'), 5, 95);
+    if (p.pot && p.pot.gk) for (const k of GK_STATS) p.pot[k] = p.pot.gk;
+    if (p.seen && p.seen.gk) for (const k of GK_STATS) p.seen[k] = p.seen.gk;
+    if (p.pk && p.pk.gk) for (const k of GK_STATS) p.pk[k] = true;
+  }
   if (p.str == null)
     p.str = clamp(Math.round(0.5 * p.tac + 0.3 * p.sta + 0.2 * (100 - p.pac) + (p.tall ? 7 : 0)), 8, 95);
 }

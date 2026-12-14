@@ -196,7 +196,11 @@ function ballStep() {
       if (!(k.dive > 0)) anim(k, 'pu', 0.4);
       const pace = hyp(b.vx, b.vy),
         out = (s.tip && R() < 0.6) || R() < 0.22;
-      if (out || s.tip || R() < 0.15 + clamp((pace - 16) / 40, 0, 0.3) + (k.p.gk < 50 ? 0.08 : 0)) {
+      if (
+        out ||
+        s.tip ||
+        R() < 0.15 + clamp((pace - 16) / 40, 0, 0.3) + clamp((60 - k.p.hnd) / 250, -0.06, 0.16)
+      ) {
         if (out) {
           /* round the post or over the bar: it carries on over the line */
           const sg = Math.sign(b.y - PH / 2) || (R() < 0.5 ? -1 : 1);
@@ -488,7 +492,7 @@ function aerialDuel(b) {
     /* the attacker runs onto it; the defender has to read it */
     if (b.last && b.last.ti === m.ti) s += 0.22;
     /* a keeper in his own six-yard area comes for it, a good one more often */
-    if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 8) s += 0.25 + m.p.gk / 200;
+    if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 8) s += 0.25 + (m.p.rch + m.p.hnd) / 400;
     if (s > bs) {
       bs = s;
       best = m;

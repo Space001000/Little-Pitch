@@ -235,5 +235,9 @@ const SN = {
   sta: 'stamina',
   drb: 'dribbling',
   str: 'strength',
-  gk: 'goalkeeping'
+  gk: 'goalkeeping',
+  ref: 'reflexes',
+  rch: 'reach',
+  hnd: 'handling',
+  dis: 'distribution'
 };

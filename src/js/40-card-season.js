@@ -4,7 +4,10 @@ function openCard(p) {
   const T = US(),
     hl = p.hl || {};
   const KEY = {
-    Goalkeeping: 'gk',
+    Reflexes: 'ref',
+    Reach: 'rch',
+    Handling: 'hnd',
+    Distribution: 'dis',
     Pace: 'pac',
     Shooting: 'sho',
     Passing: 'pas',
@@ -25,9 +28,11 @@ function openCard(p) {
   const st =
     p.pos === 'GK'
       ? [
-          ['Goalkeeping', p.gk],
+          ['Reflexes', p.ref],
+          ['Reach', p.rch],
+          ['Handling', p.hnd],
+          ['Distribution', p.dis],
           ['Pace', p.pac],
-          ['Passing', p.pas],
           ['Stamina', p.sta]
         ]
       : [

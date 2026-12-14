@@ -1844,7 +1844,11 @@ const SN = {
   sta: 'stamina',
   drb: 'dribbling',
   str: 'strength',
-  gk: 'goalkeeping'
+  gk: 'goalkeeping',
+  ref: 'reflexes',
+  rch: 'reach',
+  hnd: 'handling',
+  dis: 'distribution'
 };
 
 /* ===== 02-players.js ===== */
@@ -1853,7 +1857,7 @@ const uid = () => 'p' + uidN++;
 const ovr = (p, r) =>
   Math.round(
     r === 'GK'
-      ? p.gk
+      ? 0.3 * p.ref + 0.3 * p.rch + 0.25 * p.hnd + 0.15 * p.dis
       : r === 'DF'
         ? 0.37 * p.tac + 0.15 * p.str + 0.15 * p.pac + 0.18 * p.pas + 0.15 * p.sta
         : r === 'MF'
@@ -1908,7 +1912,13 @@ function npFromStats(p) {
 }
 
 /* ---------- growth: age and a hidden growth grade per stat (used by training in 41-week.js) ---------- */
-const STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta', 'gk'];
+/* keepers: reflexes, reach, handling (catch or spill) and distribution (passing and kicking) */
+const GK_STATS = ['ref', 'rch', 'hnd', 'dis'];
+const STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta', ...GK_STATS];
+/* the stats that matter for this player: outfielders don't show keeper stats */
+const statsOf = p => (p.pos === 'GK' ? STATS : STATS.filter(k => !GK_STATS.includes(k)));
+/* a keeper passes and kicks with his distribution */
+const pasOf = m => (m.gk && m.p.dis != null ? m.p.dis : m.p.pas);
 /* growth grades: how fast a stat grows in training. B is average */
 const GRADES = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
 const GR = { D: 0.4, C: 0.7, B: 1, A: 1.35, S: 1.8, SS: 2.3, SSS: 3 };
@@ -1988,7 +1998,10 @@ function mkPlayer(pos, lvl, used) {
     sta: v(),
     drb: v(),
     str: v(),
-    gk: ri(5, 18),
+    ref: ri(5, 18),
+    rch: ri(5, 18),
+    hnd: ri(5, 18),
+    dis: ri(5, 18),
     fit: 100,
     goals: 0,
     apps: 0,
@@ -1997,7 +2010,10 @@ function mkPlayer(pos, lvl, used) {
   };
   const b = (k, d) => (p[k] = clamp(p[k] + d, 8, 95));
   if (pos === 'GK') {
-    p.gk = clamp(v() + 5, 10, 95);
+    /* one keeping level, with each part of it a bit stronger or weaker */
+    const kb = v() + 5;
+    for (const k of ['ref', 'rch', 'hnd']) p[k] = clamp(kb + ri(-9, 9), 10, 95);
+    p.dis = clamp(p.pas + ri(-6, 10), 10, 95);
     b('sho', -22);
     b('pac', -8);
     b('drb', -25);
@@ -2184,7 +2200,7 @@ const TRAITS = {
   cat: {
     n: 'Cat',
     d: 'Lightning reactions. More fingertip saves.',
-    ok: p => p.pos === 'GK' && p.gk >= 45,
+    ok: p => p.pos === 'GK' && p.ref >= 45,
     w: 4,
     need: 2,
     how: 'a reflex save'
@@ -2254,6 +2270,16 @@ function addStats(p) {
       8,
       95
     );
+  /* older saves had one keeper stat: split it, each part a little different, the same every time */
+  if (p.ref == null) {
+    const g = p.gk ?? 12,
+      off = k => Math.round((hashN(p.id + k) - 0.5) * (p.pos === 'GK' ? 14 : 6));
+    for (const k of ['ref', 'rch', 'hnd']) p[k] = clamp(g + off(k), 5, 95);
+    p.dis = p.pos === 'GK' ? clamp(p.pas + off('dis'), 5, 95) : clamp(g + off('dis'), 5, 95);
+    if (p.pot && p.pot.gk) for (const k of GK_STATS) p.pot[k] = p.pot.gk;
+    if (p.seen && p.seen.gk) for (const k of GK_STATS) p.seen[k] = p.seen.gk;
+    if (p.pk && p.pk.gk) for (const k of GK_STATS) p.pk[k] = true;
+  }
   if (p.str == null)
     p.str = clamp(Math.round(0.5 * p.tac + 0.3 * p.sta + 0.2 * (100 - p.pac) + (p.tall ? 7 : 0)), 8, 95);
 }
@@ -3455,7 +3481,7 @@ function potBadge(p, k) {
 }
 /* the three numbers that matter most for a natural position */
 const KEY_STATS = {
-  GK: ['gk', 'str', 'pas'],
+  GK: ['ref', 'rch', 'hnd'],
   CB: ['tac', 'str', 'pac'],
   FB: ['pac', 'tac', 'sta'],
   DM: ['tac', 'pas', 'sta'],
@@ -3463,7 +3489,20 @@ const KEY_STATS = {
   W: ['pac', 'drb', 'pas'],
   ST: ['sho', 'pac', 'str']
 };
-const AB = { pac: 'PAC', sho: 'SHO', pas: 'PAS', tac: 'TAC', sta: 'STA', drb: 'DRB', str: 'STR', gk: 'GK' };
+const AB = {
+  pac: 'PAC',
+  sho: 'SHO',
+  pas: 'PAS',
+  tac: 'TAC',
+  sta: 'STA',
+  drb: 'DRB',
+  str: 'STR',
+  gk: 'GK',
+  ref: 'REF',
+  rch: 'RCH',
+  hnd: 'HND',
+  dis: 'DIS'
+};
 const Cap = s => s[0].toUpperCase() + s.slice(1);
 const pName = p => `${esc(p.first[0])}. ${esc(p.name)}`;
 let sqF = 'all',
@@ -3615,7 +3654,7 @@ function pfSheet(id) {
     plan = trainPlan(T),
     x = plan.pf.find(q => q.id === id);
   if (!p) return;
-  const ks = p.pos === 'GK' ? ['gk', ...PF_STATS] : PF_STATS;
+  const ks = p.pos === 'GK' ? [...GK_STATS, ...PF_STATS] : PF_STATS;
   openModal(`<div class="phead"><h2>${pName(p)}</h2><button id="cardX" aria-label="Close">✕</button></div>
  <p class="note">${NP_NAME[p.np]} · age ${p.age} · extra work on one stat, on top of the squad drill. A little more tiring for him. ${plan.pf.length - (x ? 1 : 0)} of 3 other slots in use.</p>
  <div class="pfl">${ks
@@ -4856,10 +4895,11 @@ function kick(m, tx, ty, recv, kind, va) {
   const b = M.ball,
     opp = nearOpp(m),
     press = opp ? d2(opp, m) : 9;
-  const sk = m.sparkKick ? 0.8 - (0.4 * m.p.pas) / 100 : 1;
+  const pas = pasOf(m),
+    sk = m.sparkKick ? 0.8 - (0.4 * pas) / 100 : 1;
   m.sparkKick = false;
   const err =
-    sk * Math.pow(1 - m.p.pas / 100, 1.3) * 0.4 +
+    sk * Math.pow(1 - pas / 100, 1.3) * 0.4 +
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.03 : kind === 'clear' ? 0.25 : 0) +
@@ -4869,12 +4909,12 @@ function kick(m, tx, ty, recv, kind, va) {
   m.setKick = false;
   const D = hyp(tx - b.x, ty - b.y),
     an = Math.atan2(ty - b.y, tx - b.x) + rnd(-err, err),
-    pw = 1 + rnd(-1, 1) * (1 - m.p.pas / 100) * 0.2;
+    pw = 1 + rnd(-1, 1) * (1 - pas / 100) * 0.2;
   tx = b.x + Math.cos(an) * D;
   ty = b.y + Math.sin(an) * D;
   b.cross = kind === 'cross';
   /* pass quality: a poor passer's ball bobbles and skips, and is harder to control */
-  b.pq = kind === 'clear' ? 0.2 : m.p.pas / 100;
+  b.pq = kind === 'clear' ? 0.2 : pas / 100;
   b.cut = kind === 'cutback';
   if (b.cross) M.lastCross = { m, t: M.t };
   if (kind === 'cross' || kind === 'long' || kind === 'clear') {
@@ -4953,14 +4993,14 @@ function gkMargin(k, b, gx, ty, hT, v, kind) {
     T = Math.max(0.05, (D - kd) / (v * 0.93)),
     react =
       0.33 -
-      k.p.gk / 600 -
+      k.p.ref / 600 -
       (has(k.p, 'cat') ? 0.07 : 0) +
       (kind === 'curl' ? 0.06 : 0) +
       (k.stun > 0 ? 0.3 : 0);
   const ta = Math.max(0, T - react),
     reach = Math.min(
-      0.7 + ta * (3.4 + (k.p.gk / 100) * 3.4),
-      2.6 + (k.p.gk / 100) * 1.1 + (has(k.p, 'cat') ? 0.3 : 0)
+      0.7 + ta * (3.4 + (k.p.ref / 100) * 3.4),
+      2.6 + (k.p.rch / 100) * 1.1 + (has(k.p, 'cat') ? 0.3 : 0)
     );
   const hAt = hT * f + 0.15 * (1 - f),
     dy = Math.abs(yAt - k.y),
@@ -5066,7 +5106,7 @@ function shoot(m) {
     } else {
       ty = PH / 2 + side * rnd(1.6, 3.2);
       hT = rnd(0.2, 1.7);
-      penOut = g === side && R() < clamp(0.25 + (k.p.gk - 50) / 150, 0.15, 0.55) ? 'save' : 'goal';
+      penOut = g === side && R() < clamp(0.25 + (k.p.ref - 50) / 150, 0.15, 0.55) ? 'save' : 'goal';
     }
     penKy = PH / 2 + g * 2.6;
   }
@@ -5172,7 +5212,7 @@ function passOdds(m, tx, ty, v0, va, recv, lofted) {
   const b = M.ball,
     D = hyp(tx - b.x, ty - b.y),
     T = D / Math.max(1, (v0 + va) / 2),
-    opt = (has(m.p, 'play') ? 0.4 : 1) * (1 - m.p.aw) * 0.3 + (1 - m.p.pas / 100) * 0.35;
+    opt = (has(m.p, 'play') ? 0.4 : 1) * (1 - m.p.aw) * 0.3 + (1 - pasOf(m) / 100) * 0.35;
   const tr = recv ? hyp(recv.x - tx, recv.y - ty) / runSpd(recv.p) + 0.15 : 0;
   let ok = 1;
   for (const o of M.ms) {
@@ -5430,7 +5470,7 @@ function decide(m) {
     });
   }
   /* good passers ping it in firmly, harder to cut out; poor ones play it soft */
-  const firm = 3 + (m.p.pas / 100) * 8;
+  const firm = 3 + (pasOf(m) / 100) * 8;
   for (const t of M.ms) {
     if (t.ti !== ti || t === m || t.stun > 0) continue;
     const lead = (st === 'direct' ? 0.4 * f : 0) + 0.25,
@@ -6287,7 +6327,11 @@ function ballStep() {
       if (!(k.dive > 0)) anim(k, 'pu', 0.4);
       const pace = hyp(b.vx, b.vy),
         out = (s.tip && R() < 0.6) || R() < 0.22;
-      if (out || s.tip || R() < 0.15 + clamp((pace - 16) / 40, 0, 0.3) + (k.p.gk < 50 ? 0.08 : 0)) {
+      if (
+        out ||
+        s.tip ||
+        R() < 0.15 + clamp((pace - 16) / 40, 0, 0.3) + clamp((60 - k.p.hnd) / 250, -0.06, 0.16)
+      ) {
         if (out) {
           /* round the post or over the bar: it carries on over the line */
           const sg = Math.sign(b.y - PH / 2) || (R() < 0.5 ? -1 : 1);
@@ -6579,7 +6623,7 @@ function aerialDuel(b) {
     /* the attacker runs onto it; the defender has to read it */
     if (b.last && b.last.ti === m.ti) s += 0.22;
     /* a keeper in his own six-yard area comes for it, a good one more often */
-    if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 8) s += 0.25 + m.p.gk / 200;
+    if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 8) s += 0.25 + (m.p.rch + m.p.hnd) / 400;
     if (s > bs) {
       bs = s;
       best = m;
@@ -7644,7 +7688,7 @@ function fulltime() {
     if (m.ti === 0) {
       const p = m.p,
         ks = m.gk
-          ? ['gk']
+          ? ['ref', 'rch', 'hnd']
           : {
               CB: ['tac', 'str'],
               FB: ['pac', 'tac'],
@@ -8630,7 +8674,10 @@ function openCard(p) {
   const T = US(),
     hl = p.hl || {};
   const KEY = {
-    Goalkeeping: 'gk',
+    Reflexes: 'ref',
+    Reach: 'rch',
+    Handling: 'hnd',
+    Distribution: 'dis',
     Pace: 'pac',
     Shooting: 'sho',
     Passing: 'pas',
@@ -8651,9 +8698,11 @@ function openCard(p) {
   const st =
     p.pos === 'GK'
       ? [
-          ['Goalkeeping', p.gk],
+          ['Reflexes', p.ref],
+          ['Reach', p.rch],
+          ['Handling', p.hnd],
+          ['Distribution', p.dis],
           ['Pace', p.pac],
-          ['Passing', p.pas],
           ['Stamina', p.sta]
         ]
       : [
@@ -8917,8 +8966,15 @@ function runSession() {
     const pf = plan.pf.find(x => x.id === p.id),
       base = 0.22 * mul * ageF(p.age) * (0.7 + 0.6 * p.ps.pro) * trainMul();
     if (p.pos === 'GK') {
-      grow(p, 'gk', base * 0.9 * GR[p.pot.gk], pops);
-      study(p, 'gk', 1, notes);
+      /* keeper work: shot-stopping every session; distribution comes with passing drills */
+      for (const k of ['ref', 'rch', 'hnd']) {
+        grow(p, k, base * 0.6 * GR[p.pot[k]], pops);
+        study(p, k, 1, notes);
+      }
+      if (fo.st.pas) {
+        grow(p, 'dis', base * fo.st.pas * GR[p.pot.dis], pops);
+        study(p, 'dis', 1, notes);
+      }
     }
     for (const [k, w] of Object.entries(fo.st)) {
       if (p.pos === 'GK' && k !== 'sta') continue;
@@ -9091,7 +9147,7 @@ function ageSquads() {
       p.age++;
       if (i)
         for (const k of STATS) {
-          if (k === 'gk' && p.pos !== 'GK') continue;
+          if (GK_STATS.includes(k) && p.pos !== 'GK') continue;
           grow(p, k, 1.6 * GR[p.pot[k]] * ageF(p.age) * (0.6 + 0.8 * R()));
         }
       if (p.age >= 31) {
@@ -9567,7 +9623,7 @@ function genMarket() {
     const p = mkPlayer(pick(['DF', 'MF', 'FW']), r - ri(6, 12), used);
     persona(p);
     p.age = ri(17, 19);
-    const ks = shuffle([...STATS]).slice(0, 2);
+    const ks = shuffle(STATS.filter(k => !GK_STATS.includes(k))).slice(0, 2);
     for (const s of ks) p.pot[s] = R() < 0.3 ? 'SSS' : R() < 0.6 ? 'SS' : 'S';
     p.gem = true;
     fa.push(p);
@@ -9683,10 +9739,12 @@ function scoutHTML(p, e) {
               .join('')} (more to learn)`
           : 'Nothing special spotted yet.'
         : '?';
-  return `<div class="scg">${STATS.map(k => {
-    const g = kn >= 0.85 ? p.pot[k] : kn >= 0.55 ? gradeHint(p.pot[k]) : '?';
-    return `<div><span>${{ pac: 'PAC', sho: 'SHO', pas: 'PAS', tac: 'TAC', drb: 'DRB', str: 'STR', sta: 'STA', gk: 'GK' }[k]}</span><b>${rangeTxt(statRange(p, k, kn))}</b><small>${esc(g)}</small></div>`;
-  }).join('')}</div>
+  return `<div class="scg">${statsOf(p)
+    .map(k => {
+      const g = kn >= 0.85 ? p.pot[k] : kn >= 0.55 ? gradeHint(p.pot[k]) : '?';
+      return `<div><span>${AB[k]}</span><b>${rangeTxt(statRange(p, k, kn))}</b><small>${esc(g)}</small></div>`;
+    })
+    .join('')}</div>
  <div class="rowl" style="margin-top:6px"><span>Traits</span><span>${traitTxt}</span></div>
  <div class="rowl"><span>Known</span><span class="fit" style="width:120px"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></span></div>`;
 }
@@ -10095,7 +10153,7 @@ function youthStandout() {
       p = mkPlayer(pick(['DF', 'MF', 'FW']), Math.round(rating(US())) - 12 + 2 * fl('youth'), used);
     persona(p);
     p.age = 16;
-    p.pot[pick(STATS.filter(s => s !== 'gk'))] = R() < 0.4 ? 'SS' : 'S';
+    p.pot[pick(STATS.filter(s => !GK_STATS.includes(s)))] = R() < 0.4 ? 'SS' : 'S';
     p.gem = p.acad = true;
     p.wage = Math.max(1, Math.round(fairWage(p) * 0.5));
     p.con = 3;

@@ -113,7 +113,7 @@ function potBadge(p, k) {
 }
 /* the three numbers that matter most for a natural position */
 const KEY_STATS = {
-  GK: ['gk', 'str', 'pas'],
+  GK: ['ref', 'rch', 'hnd'],
   CB: ['tac', 'str', 'pac'],
   FB: ['pac', 'tac', 'sta'],
   DM: ['tac', 'pas', 'sta'],
@@ -121,7 +121,20 @@ const KEY_STATS = {
   W: ['pac', 'drb', 'pas'],
   ST: ['sho', 'pac', 'str']
 };
-const AB = { pac: 'PAC', sho: 'SHO', pas: 'PAS', tac: 'TAC', sta: 'STA', drb: 'DRB', str: 'STR', gk: 'GK' };
+const AB = {
+  pac: 'PAC',
+  sho: 'SHO',
+  pas: 'PAS',
+  tac: 'TAC',
+  sta: 'STA',
+  drb: 'DRB',
+  str: 'STR',
+  gk: 'GK',
+  ref: 'REF',
+  rch: 'RCH',
+  hnd: 'HND',
+  dis: 'DIS'
+};
 const Cap = s => s[0].toUpperCase() + s.slice(1);
 const pName = p => `${esc(p.first[0])}. ${esc(p.name)}`;
 let sqF = 'all',
@@ -273,7 +286,7 @@ function pfSheet(id) {
     plan = trainPlan(T),
     x = plan.pf.find(q => q.id === id);
   if (!p) return;
-  const ks = p.pos === 'GK' ? ['gk', ...PF_STATS] : PF_STATS;
+  const ks = p.pos === 'GK' ? [...GK_STATS, ...PF_STATS] : PF_STATS;
   openModal(`<div class="phead"><h2>${pName(p)}</h2><button id="cardX" aria-label="Close">✕</button></div>
  <p class="note">${NP_NAME[p.np]} · age ${p.age} · extra work on one stat, on top of the squad drill. A little more tiring for him. ${plan.pf.length - (x ? 1 : 0)} of 3 other slots in use.</p>
  <div class="pfl">${ks

@@ -216,7 +216,7 @@ function youthStandout() {
       p = mkPlayer(pick(['DF', 'MF', 'FW']), Math.round(rating(US())) - 12 + 2 * fl('youth'), used);
     persona(p);
     p.age = 16;
-    p.pot[pick(STATS.filter(s => s !== 'gk'))] = R() < 0.4 ? 'SS' : 'S';
+    p.pot[pick(STATS.filter(s => !GK_STATS.includes(s)))] = R() < 0.4 ? 'SS' : 'S';
     p.gem = p.acad = true;
     p.wage = Math.max(1, Math.round(fairWage(p) * 0.5));
     p.con = 3;

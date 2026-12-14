@@ -84,8 +84,15 @@ function runSession() {
     const pf = plan.pf.find(x => x.id === p.id),
       base = 0.22 * mul * ageF(p.age) * (0.7 + 0.6 * p.ps.pro) * trainMul();
     if (p.pos === 'GK') {
-      grow(p, 'gk', base * 0.9 * GR[p.pot.gk], pops);
-      study(p, 'gk', 1, notes);
+      /* keeper work: shot-stopping every session; distribution comes with passing drills */
+      for (const k of ['ref', 'rch', 'hnd']) {
+        grow(p, k, base * 0.6 * GR[p.pot[k]], pops);
+        study(p, k, 1, notes);
+      }
+      if (fo.st.pas) {
+        grow(p, 'dis', base * fo.st.pas * GR[p.pot.dis], pops);
+        study(p, 'dis', 1, notes);
+      }
     }
     for (const [k, w] of Object.entries(fo.st)) {
       if (p.pos === 'GK' && k !== 'sta') continue;
@@ -258,7 +265,7 @@ function ageSquads() {
       p.age++;
       if (i)
         for (const k of STATS) {
-          if (k === 'gk' && p.pos !== 'GK') continue;
+          if (GK_STATS.includes(k) && p.pos !== 'GK') continue;
           grow(p, k, 1.6 * GR[p.pot[k]] * ageF(p.age) * (0.6 + 0.8 * R()));
         }
       if (p.age >= 31) {

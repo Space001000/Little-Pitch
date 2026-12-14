@@ -405,7 +405,7 @@ function fulltime() {
     if (m.ti === 0) {
       const p = m.p,
         ks = m.gk
-          ? ['gk']
+          ? ['ref', 'rch', 'hnd']
           : {
               CB: ['tac', 'str'],
               FB: ['pac', 'tac'],

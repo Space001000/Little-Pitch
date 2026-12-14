@@ -54,7 +54,7 @@ function genMarket() {
     const p = mkPlayer(pick(['DF', 'MF', 'FW']), r - ri(6, 12), used);
     persona(p);
     p.age = ri(17, 19);
-    const ks = shuffle([...STATS]).slice(0, 2);
+    const ks = shuffle(STATS.filter(k => !GK_STATS.includes(k))).slice(0, 2);
     for (const s of ks) p.pot[s] = R() < 0.3 ? 'SSS' : R() < 0.6 ? 'SS' : 'S';
     p.gem = true;
     fa.push(p);
@@ -170,10 +170,12 @@ function scoutHTML(p, e) {
               .join('')} (more to learn)`
           : 'Nothing special spotted yet.'
         : '?';
-  return `<div class="scg">${STATS.map(k => {
-    const g = kn >= 0.85 ? p.pot[k] : kn >= 0.55 ? gradeHint(p.pot[k]) : '?';
-    return `<div><span>${{ pac: 'PAC', sho: 'SHO', pas: 'PAS', tac: 'TAC', drb: 'DRB', str: 'STR', sta: 'STA', gk: 'GK' }[k]}</span><b>${rangeTxt(statRange(p, k, kn))}</b><small>${esc(g)}</small></div>`;
-  }).join('')}</div>
+  return `<div class="scg">${statsOf(p)
+    .map(k => {
+      const g = kn >= 0.85 ? p.pot[k] : kn >= 0.55 ? gradeHint(p.pot[k]) : '?';
+      return `<div><span>${AB[k]}</span><b>${rangeTxt(statRange(p, k, kn))}</b><small>${esc(g)}</small></div>`;
+    })
+    .join('')}</div>
  <div class="rowl" style="margin-top:6px"><span>Traits</span><span>${traitTxt}</span></div>
  <div class="rowl"><span>Known</span><span class="fit" style="width:120px"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></span></div>`;
 }
