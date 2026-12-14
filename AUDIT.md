@@ -1,5 +1,8 @@
 # Little Pitch FC: audit, December 2026
 
+> **Status (later):** this is a snapshot. Since then the phone UI (section 1) has been rebuilt and the
+> expiring-contract warning (section 4) added. Sections 2, 3 and 5–6 still stand; `ROADMAP.md` tracks them.
+
 A look at the whole game after phases 1–3. Nothing in the game was changed for this.
 Everything below was checked by playing the real game in a browser (iPhone 13 size for the UI,
 six-season runs for club life) or by reading the code. Where something is my judgement, it says so.

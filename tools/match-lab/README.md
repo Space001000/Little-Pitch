@@ -14,6 +14,6 @@ node tools/match-lab/lab.mjs 3 3-5-2
 
 Arguments: number of seasons (12 matches each, default 3), our formation (or `-` to keep the default), first seed (default 1). The same arguments always play the same matches, so you can compare before and after an engine change; use a few different first seeds to see how much is luck.
 
-Needs Node and Python 3. 36 matches take about 20 seconds.
+Needs Node and Python 3. A match takes about 1.5 s, so 36 matches take about a minute. Two runs side by side (before and after a change) fit on the machine's cores.
 
 The listeners must only read the match. Calling `R()` from a hook would change the matches it is measuring.

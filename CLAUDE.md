@@ -10,10 +10,10 @@ An original football-manager-lite game (inspired by the feel of handheld pocket 
 - Report honestly: what was measured, what was only seen in screenshots, what wasn't checked.
 
 ## Plans
-`ROADMAP.md` holds what we've agreed to build, in order, with a status per item. Read it at the start of a session, and update it when a plan changes or an item is done.
+`ROADMAP.md` holds what we've agreed to build, in order, with a status per item. Read it at the start of a session, and update it when a plan changes or an item is done. `AUDIT.md` is a dated snapshot of the whole game; don't rewrite it, add a status note.
 
 ## Layout
-- `src/js/*.js`: the game, as plain scripts that share one scope. `build.mjs` joins them **in file-name order**, so a file can use what earlier files define. Prefix numbers group them: `0x` data and players, `1x` sprites, `2x` hub UI, `3x` match engine, `4x` card and season, `5x` match rendering, `60-main.js` start-up.
+- `src/js/*.js`: the game, as plain scripts that share one scope. `build.mjs` joins them **in file-name order**, so a file can use what earlier files define. Prefix numbers group them: `0x` data, players and league, `1x` sprites and the broadcast camera, `2x` hub UI, `3x` match engine, `4x` club life (player card and season, the week, club and money, transfers, facilities, goal of the season), `5x` match rendering, `60-main.js` start-up.
 - `src/style.css`, `src/index.template.html`: page and styles.
 - `index.html`: **built output**, committed so the game is one file to open or publish. Never edit it by hand: edit `src/`, then `npm run build`.
 - `tools/sim/`: headless runner (`headless.mjs` runs the real source in Node with a stand-in DOM), `check.mjs` and `baseline.txt`, `browser-check.cjs`.
@@ -37,6 +37,9 @@ npm run ui           # UI smoke test, phone and desktop: every tab and Club sect
 - Never sort with a random comparator (`sort(() => R() - .5)` or `R()` inside a comparator): sort order then differs between JS engines. Use `shuffle`, or draw scores first and then pick.
 - Skipping must follow the same simulation path as watching. `M.skip` may only switch off things that don't touch the simulation (recording for the replay).
 - Engine events (`emit(type, data)`) are for tools; a listener must never call `R()`.
+- Commentary: `say()` sets the chat timer that `chat()` reads, and `chat()` gates some of the engine's dice. So a new
+  engine line keeps the same `R()` calls (extend a `pick()` list, or choose the words with `vp()`, which uses `RV()`),
+  and colour lines that aren't part of play pass `quiet` (`say(text, big, true)`) so they leave the timer alone.
 
 ## Keep checks quick
 A headless match takes about 1.5 s; the machine has 4 cores. Match the checks to the change:
