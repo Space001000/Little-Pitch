@@ -79,7 +79,7 @@ function subsHTML() {
  <div class="subcols"><div><h3>On the pitch</h3>${on
    .map(
      m =>
-       `<button class="opt subp${subSel === m ? ' on' : ''}" data-son="${M.ms.indexOf(m)}" ${left ? '' : 'disabled'}><b>${esc(m.p.first[0])}. ${esc(m.p.name)}</b><span>${m.sl[2]} · ${m.p.np}${m.inj ? ' · 🩹 limping' : ''}${m.yel ? ' · 🟨' : ''}</span><span>${fitTag(m.fit)}</span></button>`
+       `<button class="opt subp${subSel === m ? ' on' : ''}" data-son="${M.ms.indexOf(m)}" ${left ? '' : 'disabled'}><b>${esc(m.p.first[0])}. ${esc(m.p.name)}</b><span>${m.sl[2]} · ${m.p.np}${m.inj ? ' · 🩹 limping' : ''}${m.yel ? ' · <span class="crd"></span>' : ''}</span><span>${fitTag(m.fit)}</span></button>`
    )
    .join('')}</div><div><h3>Bench</h3>${
    bench.length

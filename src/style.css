@@ -1800,3 +1800,68 @@ select {
     grid-template-columns: 1fr;
   }
 }
+
+/* full time: each team's goals under its own name, a line between */
+.ftsc {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 4px 0 10px;
+}
+.fts {
+  padding: 0 10px;
+  min-width: 0;
+}
+.fts + .fts {
+  border-left: 2px solid rgba(127, 127, 127, 0.25);
+  text-align: right;
+}
+.ftn {
+  font-weight: 800;
+  font-size: 14px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ftn i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 2px solid;
+  vertical-align: -1px;
+  margin-right: 6px;
+}
+.fts + .fts .ftn i {
+  margin: 0 0 0 6px;
+}
+.ftg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  font-size: 13px;
+}
+.fts + .fts .ftg {
+  align-items: flex-end;
+}
+.ftg .gl {
+  margin: 0;
+}
+.ftg .none {
+  opacity: 0.6;
+}
+/* cards as cards: yellow and red, not emoji */
+.crd {
+  display: inline-block;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+  background: #ffd23a;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  margin: 0 2px;
+  vertical-align: -2px;
+}
+.crd.red {
+  background: #e23b3b;
+}

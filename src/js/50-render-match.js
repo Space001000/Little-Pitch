@@ -351,7 +351,7 @@ const logLine = l =>
   l.big === 'goal'
     ? `<li class="hot"><b>${l.c}</b>⚽ ${esc(l.t)}</li>`
     : l.big
-      ? `<li class="hl"><b>${l.c}</b>${typeof l.big === 'string' ? `${l.big} ` : ''}${esc(l.t)}</li>`
+      ? `<li class="hl"><b>${l.c}</b>${l.big === '🟨' ? '<span class="crd"></span> ' : l.big === '🟥' ? '<span class="crd red"></span> ' : typeof l.big === 'string' ? `${l.big} ` : ''}${esc(l.t)}</li>`
       : `<li><b>${l.c}</b>${esc(l.t)}</li>`;
 function frame(ts) {
   if (!M) return;

@@ -437,7 +437,7 @@ function fulltime() {
     else friendlyOver();
     save();
     ftHTML = `<div class="rowl"><span>Full time · Friendly</span><span>${M.score[0] > M.score[1] ? 'A good run-out' : M.score[0] < M.score[1] ? 'Only a friendly...' : 'Honours even'}</span></div>
-  <div class="big">${M.score[0]} – ${M.score[1]}</div><div class="rowl"><span>${scorersHTML(0)}</span><span style="text-align:right">${scorersHTML(1)}</span></div>
+  ${ftScoreHTML(M.score[0], M.score[1], scorersHTML)}
   ${statsHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
     openModal(ftHTML);
     return;
@@ -472,6 +472,15 @@ function fulltime() {
   ftHTML = ftLeagueHTML(sc, us, th, w, res);
   openModal(ftHTML);
 }
+/* the score, then each side's name over its own goals, with a line between them */
+function ftScoreHTML(a, b, sc) {
+  const side = ti =>
+    (sw =>
+      `<div class="fts"><div class="ftn">${ti ? '' : sw}${esc(M.teams[ti].name)}${ti ? sw : ''}</div><div class="ftg">${sc(ti)}</div></div>`)(
+      `<i style="background:${M.teams[ti].col};border-color:${M.teams[ti].col2}"></i>`
+    );
+  return `<div class="big">${a} – ${b}</div><div class="ftsc">${side(0)}${side(1)}</div>`;
+}
 function scorersHTML(ti) {
   return (
     M.scorers
@@ -482,18 +491,18 @@ function scorersHTML(ti) {
           ? `<button class="gl" data-g="${i}" aria-label="Replay goal by ${esc(s.name)}">▶ ${esc(s.name)} ${s.c}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}</button>`
           : `${esc(s.name)} ${s.c}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}`
       )
-      .join(' ') || '–'
+      .join('') || '<span class="none">No goals</span>'
   );
 }
 function ftLeagueHTML(sc, us, th, w, res) {
   return `<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
-  <div class="big">${us} – ${th}</div><div class="rowl"><span>${sc(0)}</span><span style="text-align:right">${sc(1)}</span></div>
+  ${ftScoreHTML(us, th, sc)}
   ${statsHTML()}${M.fin ? `<div class="res">💰 ${M.fin.gate ? `Gate: ${M.fin.att.toLocaleString('en-GB')} fans, +${money(M.fin.gate)}. ` : ''}Wages: −${money(M.fin.w)}. Cash now ${money(G.club.cash)}.${(M.fin.notes || []).map(t => `<br>${esc(t)}`).join('')}</div>` : ''}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${esc(d.p.first[0])}. ${esc(d.p.name)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
 }
 const cardsOf = ti =>
   (M.cards || [])
     .filter(c => c.ti === ti)
-    .map(c => `<span title="${esc(c.name)} ${c.c}">${c.red ? '🟥' : '🟨'}</span>`)
+    .map(c => `<span class="${c.red ? 'crd red' : 'crd'}" title="${esc(c.name)} ${c.c}"></span>`)
     .join('') || '–';
 function statsHTML() {
   const pt = M.poss[0] + M.poss[1],
