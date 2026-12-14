@@ -30,6 +30,8 @@
   --chip: light-dark(#eff5f0, #1b2d21);
   --acc: #f2a93b;
   --navy: #1d2a44;
+  /* selected buttons and toggles: navy on light, a brighter blue on dark so they still stand out */
+  --selF: light-dark(#1d2a44, #3f63d6);
   --good: light-dark(#1f8a3a, #5fd37c);
   --bad: light-dark(#c0392b, #ff7a6b);
 }
@@ -213,7 +215,7 @@ button:disabled {
   flex: none;
 }
 .tabs button[aria-selected='true'] {
-  background: var(--navy);
+  background: var(--selF);
   color: #fff;
 }
 .note {
@@ -407,7 +409,7 @@ h3 {
   flex: 1;
 }
 .ctl button[aria-pressed='true'] {
-  background: var(--navy);
+  background: var(--selF);
   color: #fff;
 }
 #tick {
@@ -617,9 +619,9 @@ h3 {
   font-size: 14px;
   padding: 7px 8px;
   border-radius: 8px;
-  border: 1px solid rgba(0, 0, 0, 0.15);
-  background: #fff;
-  color: inherit;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
 }
 /* potential grade next to a stat on the player card */
 .pot {
@@ -708,9 +710,9 @@ h3 {
   font-size: 14px;
   padding: 7px 8px;
   border-radius: 8px;
-  border: 1px solid rgba(0, 0, 0, 0.15);
-  background: #fff;
-  color: inherit;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
 }
 .pfrow select:first-child {
   flex: 1;
@@ -908,7 +910,7 @@ h3.sm {
   font-size: 13px;
 }
 .segs button[aria-pressed='true'] {
-  background: var(--navy);
+  background: var(--selF);
   color: #fff;
 }
 .segs.wide {
@@ -1213,7 +1215,7 @@ select {
   font-weight: 800;
 }
 .drill[aria-pressed='true'] {
-  background: var(--navy);
+  background: var(--selF);
   color: #fff;
 }
 .drill[aria-pressed='true'] span {
@@ -1329,7 +1331,7 @@ select {
   font-size: 14px;
 }
 .subtabs button[aria-pressed='true'] {
-  background: var(--navy);
+  background: var(--selF);
   color: #fff;
 }
 .cashc {
