@@ -118,7 +118,7 @@ const KEY_STATS = {
   FB: ['pac', 'tac', 'sta'],
   DM: ['tac', 'pas', 'sta'],
   CM: ['pas', 'sta', 'drb'],
-  W: ['pac', 'drb', 'pas'],
+  W: ['pac', 'drb', 'tec'],
   ST: ['sho', 'pac', 'str']
 };
 const AB = {
@@ -128,6 +128,7 @@ const AB = {
   tac: 'TAC',
   sta: 'STA',
   drb: 'DRB',
+  tec: 'TEC',
   str: 'STR',
   gk: 'GK',
   ref: 'REF',

@@ -45,7 +45,7 @@ function sparkCheck(m, D, press) {
     /* a trick is for one man to beat, in the final third, with no second defender right behind him */
     flair:
       man && fx(b.x, ti) > PW * 0.6 && !M.ms.some(o => o.ti !== ti && o !== man && !o.gk && d2(o, man) < 4.5)
-        ? p.drb / 100 + (has(p, 'show') ? 0.35 : 0)
+        ? (0.4 * p.drb + 0.6 * tecOf(p)) / 100 + (has(p, 'show') ? 0.35 : 0)
         : 0,
     pass: runner ? 0.85 * (p.pas / 100 + 0.2 * p.aw) + (has(p, 'play') ? 0.35 : 0) : 0,
     shot: D < 30 ? 1.1 * (p.sho / 100) + (has(p, 'rocket') || has(p, 'finesse') ? 0.4 : 0) : 0
@@ -97,7 +97,7 @@ function sparkTick() {
         R() <
         clamp(
           0.55 +
-            (p.drb - o.p.tac) / 110 +
+            (0.5 * p.drb + 0.5 * tecOf(p) - o.p.tac) / 110 +
             (has(p, 'show') ? 0.1 : 0) +
             0.06 * (p.form || 0) +
             (o.stun > 0 ? 0.3 : 0),
@@ -137,7 +137,7 @@ function sparkTick() {
       );
     } else {
       /* it goes wrong. A clumsy player trips over his own trick; otherwise the defender reads it */
-      if (R() < 0.15 + 0.5 * (1 - p.drb / 100)) {
+      if (R() < 0.15 + 0.5 * (1 - tecOf(p) / 100)) {
         knock(m, rnd(0.7, 1.1), true);
         looseBall(m, 1.5, 3.5);
         say(

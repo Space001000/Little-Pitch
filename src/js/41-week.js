@@ -9,7 +9,18 @@ const FOCI = [
   { id: 'drib', n: 'Cones & sprints', st: { drb: 1, pac: 0.5 }, txt: 'Cones, one-on-ones, sprints.' },
   { id: 'def', n: 'Back-line drill', st: { tac: 1, str: 0.4 }, txt: 'Tackling, jockeying, shape.' },
   { id: 'fit', n: 'Hill runs & gym', st: { sta: 1, str: 0.6 }, txt: 'Hard running and the gym. Tiring.' },
-  { id: 'set', n: 'Dead-ball practice', st: { sho: 0.4, pas: 0.4 }, txt: 'Free kicks, corners, penalties.' },
+  {
+    id: 'tech',
+    n: 'Ball mastery',
+    st: { tec: 1, drb: 0.4 },
+    txt: 'Juggling, first touch, tricks and curlers.'
+  },
+  {
+    id: 'set',
+    n: 'Dead-ball practice',
+    st: { sho: 0.4, pas: 0.3, tec: 0.3 },
+    txt: 'Free kicks, corners, penalties.'
+  },
   { id: 'tac', n: 'Shape walkthrough', st: {}, txt: 'Learn a playing style: familiarity goes up.' }
 ];
 const INTENS = [
@@ -17,7 +28,7 @@ const INTENS = [
   ['normal', 'Normal', 1, 7],
   ['hard', 'Hard', 1.5, 12]
 ];
-const PF_STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta'];
+const PF_STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'tec', 'str', 'sta'];
 const MAX_INJ = 3;
 
 const trainPlan = T => (T.plan = T.plan || { focus: 'pass', int: 'normal', style: T.tactic.style, pf: [] });

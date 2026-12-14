@@ -77,7 +77,7 @@ function shoot(m) {
           : D > (has(m.p, 'finesse') || (m.cutT != null && M.t - m.cutT < 4) ? 13 : 16) &&
               far &&
               /* curled round the keeper with the inside of the strong foot */
-              (has(m.p, 'finesse') || (footIn(m.p, m.y, m.ti) && m.p.sho + 0.5 * m.p.pas > 66))
+              (has(m.p, 'finesse') || (footIn(m.p, m.y, m.ti) && m.p.sho + 0.5 * tecOf(m.p) > 70))
             ? 'curl'
             : 'blast';
       cands.push({ ty, h, kind });

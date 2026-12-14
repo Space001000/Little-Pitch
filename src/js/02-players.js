@@ -15,10 +15,10 @@ const NP_W = {
   CB: { tac: 0.4, str: 0.26, pac: 0.12, pas: 0.12, sta: 0.1 },
   FB: { tac: 0.3, pac: 0.25, sta: 0.2, pas: 0.15, drb: 0.1 },
   DM: { tac: 0.3, pas: 0.3, sta: 0.2, str: 0.1, pac: 0.1 },
-  CM: { pas: 0.38, sta: 0.17, drb: 0.15, tac: 0.1, sho: 0.1, pac: 0.1 },
-  AM: { pas: 0.3, drb: 0.25, sho: 0.25, pac: 0.1, sta: 0.1 },
-  W: { pac: 0.3, drb: 0.28, sho: 0.15, pas: 0.15, sta: 0.12 },
-  ST: { sho: 0.45, pac: 0.2, drb: 0.15, str: 0.12, pas: 0.08 }
+  CM: { pas: 0.35, sta: 0.15, drb: 0.1, tec: 0.1, tac: 0.1, sho: 0.1, pac: 0.1 },
+  AM: { pas: 0.28, drb: 0.2, sho: 0.22, tec: 0.2, pac: 0.05, sta: 0.05 },
+  W: { pac: 0.28, drb: 0.25, tec: 0.12, sho: 0.13, pas: 0.1, sta: 0.12 },
+  ST: { sho: 0.42, pac: 0.2, drb: 0.12, str: 0.12, tec: 0.07, pas: 0.07 }
 };
 const ovrNP = (p, np) => {
   const w = NP_W[np];
@@ -90,7 +90,18 @@ function npFromStats(p) {
 /* ---------- growth: age and a hidden growth grade per stat (used by training in 41-week.js) ---------- */
 /* keepers: reflexes, reach, handling (catch or spill) and distribution (passing and kicking) */
 const GK_STATS = ['ref', 'rch', 'hnd', 'dis'];
-const STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'str', 'sta', ...GK_STATS];
+const STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'tec', 'str', 'sta', ...GK_STATS];
+/* technique: touch, tricks, bend. From the ball-playing stats plus a personal bit of its own (no random draw) */
+const TEC_NP = { GK: -15, CB: -8, FB: -2, DM: 0, CM: 4, W: 7, ST: 3 };
+const tecFrom = (p, k) =>
+  clamp(
+    Math.round(
+      0.4 * p.drb + 0.3 * p.pas + 0.15 * p.sho + 8 + (hashN(k + 'tec') - 0.5) * 36 + (TEC_NP[p.np] || 0)
+    ),
+    10,
+    95
+  );
+const tecOf = p => p.tec ?? (p.drb + p.pas) / 2;
 /* the stats that matter for this player: outfielders don't show keeper stats */
 const statsOf = p => (p.pos === 'GK' ? STATS : STATS.filter(k => !GK_STATS.includes(k)));
 /* a keeper passes and kicks with his distribution */
@@ -99,6 +110,11 @@ const pasOf = m => (m.gk && m.p.dis != null ? m.p.dis : m.p.pas);
 const GRADES = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
 const GR = { D: 0.4, C: 0.7, B: 1, A: 1.35, S: 1.8, SS: 2.3, SSS: 3 };
 const GRADE_W = [10, 30, 39.7, 14, 5, 1.2, 0.12];
+const gradeOf = u => {
+  let x = u * GRADE_W.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < GRADES.length; i++) if ((x -= GRADE_W[i]) < 0) return GRADES[i];
+  return 'B';
+};
 const rollGrade = () => {
   let x = R() * GRADE_W.reduce((a, b) => a + b, 0);
   for (let i = 0; i < GRADES.length; i++) if ((x -= GRADE_W[i]) < 0) return GRADES[i];
@@ -221,8 +237,10 @@ function mkPlayer(pos, lvl, used) {
   if (p.age <= 20) for (const k of ['sho', 'pas', 'tac', 'drb']) b(k, -5);
   else if (p.age <= 23) for (const k of ['sho', 'pas', 'tac', 'drb']) b(k, -2);
   if (p.age >= 31) b('pac', -(p.age - 30) * 2);
+  p.tec = tecFrom(p, p.first + p.name + p.age);
   p.pot = {};
-  for (const k of STATS) p.pot[k] = rollGrade();
+  for (const k of STATS) if (k !== 'tec') p.pot[k] = rollGrade();
+  p.pot.tec = gradeOf(hashN(p.first + p.name + 'tecg'));
   persona(p);
   if (p.tall) b('str', 7);
   /* strong foot, from who he is (no draw, so leagues stay the same) */

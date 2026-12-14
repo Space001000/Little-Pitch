@@ -66,7 +66,15 @@ function corner(ti, y) {
     .filter(m => m.ti === ti && !m.gk && m.sl[2] !== 'DF')
     .sort((a, c) => hyp(a.x - cx, a.y - side) - hyp(c.x - cx, c.y - side))
     .slice(0, 3)
-    .sort((a, c) => c.p.pas + (has(c.p, 'dead') ? 15 : 0) - a.p.pas - (has(a.p, 'dead') ? 15 : 0))[0];
+    .sort(
+      (a, c) =>
+        c.p.pas +
+        0.6 * tecOf(c.p) +
+        (has(c.p, 'dead') ? 15 : 0) -
+        a.p.pas -
+        0.6 * tecOf(a.p) -
+        (has(a.p, 'dead') ? 15 : 0)
+    )[0];
   t = chosenTaker(ti, 'corner') || t;
   setRestart('corner', ti, gx - dir(ti) * 0.4, side, t, rnd(2.6, 3.4));
   say(

@@ -300,6 +300,7 @@ const SN = {
   tac: 'tackling',
   sta: 'stamina',
   drb: 'dribbling',
+  tec: 'technique',
   str: 'strength',
   gk: 'goalkeeping',
   ref: 'reflexes',

@@ -136,4 +136,4 @@ We take the broadcast feel only; art, HUD and screens stay our own.
 - 💡 Training ground: higher levels give an extra Extra-work slot (owner's idea), with a smaller efficiency gain per level in return. To agree the numbers.
 - ✅ Position ratings: a rating per natural position (CB, FB, DM, CM, AM, W, ST), used for auto-pick, subs, slot ratings and value. Strong foot (right, left, both) on every player.
 - ✅ Cutting inside: inverted wingers (strong foot on the inside) come inside and shoot, classic ones go down the line; curled shots need the strong foot. Wingers still rarely curl: the skill gate is shooting plus half of passing.
-- 💡 Technique stat (owner's idea): would govern curl, first touch, flair and close control instead of borrowing passing and dribbling. To discuss.
+- ✅ Technique stat: first touch, tricks and moments of magic, close control in duels, curled shots and set-piece delivery. In the position ratings (most for AM and W), its own drill (Ball mastery), growth grade and scouting like any stat.

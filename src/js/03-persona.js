@@ -216,6 +216,10 @@ function addStats(p) {
       8,
       95
     );
+  if (p.tec == null) {
+    p.tec = tecFrom(p, p.id);
+    if (p.pot && !p.pot.tec) p.pot.tec = gradeOf(hashN(p.id + 'tecg'));
+  }
   /* older saves had one keeper stat: split it, each part a little different, the same every time */
   if (p.ref == null) {
     const g = p.gk ?? 12,

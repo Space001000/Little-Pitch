@@ -41,6 +41,7 @@ function openCard(p) {
           ['Passing', p.pas],
           ['Tackling', p.tac],
           ['Dribbling', p.drb],
+          ['Technique', p.tec],
           ['Strength', p.str],
           ['Stamina', p.sta]
         ];
