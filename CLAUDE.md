@@ -53,3 +53,4 @@ A headless match takes about 1.5 s; the machine has 4 cores. Match the checks to
 
 ## Publishing
 The game is published as a claude.ai artifact from the built `index.html` (same link every time).
+It is also on GitHub Pages: `.github/workflows/pages.yml` rebuilds from `src/` and publishes only `index.html` on every push to `main` (https://space001000.github.io/little-pitch/).
