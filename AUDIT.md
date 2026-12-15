@@ -1,7 +1,8 @@
 # Little Pitch FC: audit, December 2026
 
-> **Status (later):** this is a snapshot. Since then the phone UI (section 1) has been rebuilt and the
-> expiring-contract warning (section 4) added. Sections 2, 3 and 5–6 still stand; `ROADMAP.md` tracks them.
+> **Status (15 December 2026):** this is a snapshot. Since then the phone UI (section 1) has been rebuilt,
+> the expiring-contract warning (section 4) added and founding a club built (section 4). Sections 2, 3, 5 and 6
+> still stand; `ROADMAP.md` tracks them. A review of the match engine follows at the end of this file.
 
 A look at the whole game after phases 1–3. Nothing in the game was changed for this.
 Everything below was checked by playing the real game in a browser (iPhone 13 size for the UI,
@@ -117,3 +118,65 @@ The problem is the edges: neglect isn't flagged, and overspending isn't stopped.
 5. **First-time guidance**: a short how-to-play and a sensible first screen.
 6. **Tests in the repo** for the management side (the browser scripts I already have).
 7. Then phase 4, with the vision page written after your season.
+
+---
+
+# Match engine review, 15 December 2026
+
+After a day of fixes made as they came up (curl, dribbling, player types, throw-ins, headers, back passes,
+cutting inside), a step back over the match code. Nothing was changed for this review. Numbers come from the
+lab (`npm run lab`, 36 matches per seed set, four seed sets); the rest is from reading the code and is judgement.
+
+## What a match is
+- **About 6.5 minutes of football.** 45 match minutes pass in about 195 seconds of play
+  (`MPS = 0.3 / TEMPO`), and players and ball move at real speeds.
+- So there are few restarts, and that's in proportion: per match about 3 throw-ins, 2 goal kicks and
+  0.5 corners (a real 90 minutes has about 40, 15 and 10).
+- To end up with football scorelines in that time, shots are few and go in often: 5–6 shots a match,
+  about **40% scored** (real football: about 10%). From 12–18 m nearly 60% go in.
+- Consequence: every change that touches finishing moves goals by 0.3–0.5, and one seed set of 36 matches
+  swings by ±0.5 on its own (today, the same change measured 3.36 on one set and 2.33 on another).
+  Two seed sets are not enough to judge a goal change.
+
+## How a choice gets made
+The main road is `decide()` (`34-decisions.js`): he looks up (his picture of team-mates), the options are
+built (shot, passes, through balls, balls down the line, crosses, carries, clearance), habits and
+instructions are added, dribbles are narrowed to his best two, and a soft choice picks one, fuzzier for
+unaware or unsettled players.
+
+Next to it are about ten side doors that choose on their own:
+first-time clearances, headers (`headPlay`, `headToMate`), moments of magic (`sparkCheck`), the first touch
+forward (`touchForward`), throw-ins (`throwBall`), corners, free kicks, goal kicks, and off-ball runs in
+counters and wing play.
+
+- The side doors use **true positions**: a header or a throw-in sees everyone perfectly, while a pass in
+  open play only finds team-mates he has noticed.
+- They don't use the player's **instructions or form**, or the soft choice: each has its own dice.
+- That's how today's fixes kept landing: each door was tuned on its own, and the doors don't know about
+  each other (the cut-inside shot needed a probe to see why it lost to another cut).
+
+## How easy the code is to follow
+- The longest functions: `decide` (375 lines), `ballStep` (264), `offBall` (227), `shoot` (202),
+  `think` (176), `contests` (163). Each has natural seams.
+- A shot's appeal comes from seven places: shot value, habits (ego, cut inside, rocket, close range,
+  style), instructions, a moment of magic, form, morale, and the curl choice. Each makes sense; together
+  they're hard to predict.
+- `PREF` holds the on-ball preferences, but choice-like numbers are still bare in carries (about 100),
+  shooting (about 120), moments of magic (about 60), counters and wing play. Physics and distances can stay
+  in the code; choices belong in `PREF`.
+
+## Leftovers
+- The "hold" option is switched off with `if (false && …)` (shielding is on the roadmap).
+- The ball's flags aren't reset in one place: `b.land`, `b.pq` and `b.whip` can carry over past a tackle or
+  a restart. Nothing wrong was seen from it, but it's the kind of thing that causes an odd moment.
+- A player's short-lived flags (carry, cut inside, lay-off plan, moment of magic, header) are cleared in
+  different places.
+- The lab shows a negative spell duration for keepers (a lab bug, not a game bug).
+
+## Suggested order (judgement)
+1. **Tidy-ups that change nothing** (`npm run check` must say same): one ball-reset helper, split the
+   longest functions, move choice numbers into `PREF`. Cheap, and makes the rest easier.
+2. **One way into a decision:** let the side doors offer their options to the same chooser, through the same
+   picture, with instructions and form. This changes matches and needs measuring.
+3. **Measure on four seed sets** for anything that touches goals.
+

@@ -6,11 +6,12 @@ Play it at https://space001000.github.io/Little-Pitch/, or open `index.html` in 
 
 ## What's in it
 
+- **Your club:** found it with a starting story, a name, colours and a badge; or just get thrown in.
 - **The week:** train or rest on Monday and Wednesday, play on Saturday. Fitness carries over.
 - **Training:** drills that each train a couple of stats, extra work for a few players, and hidden growth grades (SSS to D) that you discover as they train.
-- **Tactics:** nine formations, five playing styles, a mentality, set-piece takers and routines, touchline shouts and substitutions during the match.
+- **Tactics:** nine formations, five playing styles, a mentality, instructions for single players, set-piece takers and routines, touchline shouts and substitutions during the match.
 - **Match engine:** each player decides for himself what he sees and what he tends to do, from his stats, his personality and the situation. The ball has real physics; there are fouls, cards, offside, set pieces and a referee.
-- **Players:** ages and growth, natural positions, a strong foot, personality, hidden traits and flaws, their own celebrations.
+- **Players:** ages and growth, natural positions, a strong foot, personality, hidden traits and flaws, their own celebrations, and now and then a player with a story: a veteran who came down, a local prodigy, a specialist, a club legend or a fallen talent.
 - **The club:** money, contracts, transfers and scouting, supporters, facilities and a youth academy.
 - **Presentation:** pixel art from a tilted broadcast camera, animations, commentary, goal replays and a goal of the season.
 

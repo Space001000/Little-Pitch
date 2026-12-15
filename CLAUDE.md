@@ -56,10 +56,17 @@ The docs can be plain and explanatory; the game should sound like people at a li
 How much players lean towards each choice lives in `PREF` (`src/js/33w-prefs.js`), one named entry per number.
 Never merge two entries because they share a value: they mean different things. Add new preferences there, not as bare numbers in the decision code.
 
+## Match time
+A match is about 6.5 minutes of football (45 match minutes pass in about 195 seconds of play). Shots are few and
+go in often, so goals react strongly to finishing changes and one seed set swings by ±0.5. Judge a goal change
+on four seed sets (`npm run lab` with first seeds 1–4, in parallel), not one or two.
+Headless probes: code passed as `extra` to `createSim` runs in the game's own scope, so it can call engine
+functions and read `M` and `G` directly.
+
 ## Keep checks quick
 A headless match takes about 1.5 s; the machine has 4 cores. Match the checks to the change:
 - Drawing or UI only: `npm run check` (must say same), `npm run ui`, and one targeted screenshot.
-- Engine change: one lab run before and one after, **in parallel** (`&` and `wait`), then check, browser-check, ui.
+- Engine change: lab runs before and after, **in parallel** (`&` and `wait`; four seed sets when goals may move), then check, browser-check, ui.
 - Screenshot tests that need a moment (a goal, a replay): step the match at full speed in the page
   (`__lp.step()` in a loop inside `page.evaluate`) up to that moment, then watch only that part.
 - No extra probes unless something is unexplained.
