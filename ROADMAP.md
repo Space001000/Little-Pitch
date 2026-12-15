@@ -12,15 +12,14 @@ From the audit (`AUDIT.md`). Not yet chosen which comes first: sharing-ready (3)
 4. **Management tests in the repo** (only the UI smoke test, `npm run ui`, exists).
 5. **The board's wish** (shown since founding a club) judged at season end.
 
-## Match engine upkeep 💭
-From the engine review of 15 December 2026 (`AUDIT.md`, second part). Waiting for the owner to pick.
-- One way into a decision: headers, throw-ins, first-time clearances, moments of magic and set pieces each
-  choose on their own, with perfect sight and without instructions or form. Route them through the same
-  picture and chooser as open play.
-- Tidy-ups that must leave `npm run check` at **same**: split the longest functions (decide, ballStep, offBall,
-  shoot, think), one helper that resets the ball's flags, move the choice numbers of carries, moments of magic,
-  shooting, counters and wing play into `PREF`.
-- Measure goal changes on four seed sets (144 matches), not two: one set swings by ±0.5 goals on its own.
+## Match engine upkeep 🔧
+Done on 15 December 2026 (see the Done list); what's left, for when it's worth it:
+- Split the other long functions (`ballStep`, `offBall`, `shoot`, `think`) the way `decide` was split.
+- Move the choice numbers of shooting, counters and wing play into `PREF` (carries, moments of magic,
+  clearances and goal kicks are done).
+- Moments of magic, first-time clearances and set pieces still choose on their own. That's deliberate for now:
+  magic is meant to be special, a clearance has no team-mate to pick, and set pieces follow the manager's routine.
+- Goals drifted down with this round (2.81 → 2.41 on four seed sets). Inside 1.5–3; watch it in play.
 
 ## Player brain 📋
 - Duel memory: a player remembers who beat him in this match; tackled twice by the same full-back makes a
@@ -51,6 +50,12 @@ match) and go in often (about 40%).
 - From the reference video: our players bunch more around the ball; worth measuring (players within 8 m of the ball).
 
 ## Done ✅
+- ✅ Engine upkeep (15 Dec): `decide` split into option builders (136 lines instead of 375), dead hold option
+  removed, choice numbers of carries, moments of magic, clearances and goal kicks in `PREF` (with a guard against two
+  groups of the same name), and the lab's keeper spells fixed. Headers to a team-mate, knock-downs and throw-ins now
+  choose through the same chooser as open play (`sideChoose`): only team-mates he has noticed, aimed where he
+  pictures them, with instructions, form and the soft choice. Headers kept 51% → 64%, throw-ins kept 54% → 64%.
+  The ball forgets the last pass when a shot is struck or play restarts (`forgetPass`).
 **The match**
 - Players decide on their own: perception and a picture in their head (`34c-picture.js`), habits, and a soft
   choice between sensible options; all on-ball preferences in `PREF` (`33w-prefs.js`).

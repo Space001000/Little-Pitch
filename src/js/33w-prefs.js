@@ -192,6 +192,8 @@ const PREF = {
     short: 0.02, // − × familiarity, Tiki-taka
     pressed: 0.02 // − when not under real pressure
   },
+  /* headers to a team-mate and throw-ins: their own worth (0 to about 1) × this, to sit beside open-play options */
+  side: { scale: 0.3 },
   /* goal kicks: the chance of going long, before familiarity and pressing are counted */
   goalKick: { short: 0.12, wing: 0.4, direct: 0.7, shoot: 0.5, other: 0.35, pressed: 0.2 }
 };

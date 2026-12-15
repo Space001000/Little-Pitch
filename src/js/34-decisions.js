@@ -121,15 +121,18 @@ function firstTimeClear(m) {
 /* ---------- players as people: what they notice, what they tend to do, and choosing among what looks sensible ---------- */
 /* a team-mate he can see: in front of him almost always, behind him only if he has had a look around */
 /* habits: what this player tends to do in this spot, from his role, traits, personality and the plan */
-function habit(m, o, D, press) {
-  const p = m.p,
-    ps = p.ps,
-    st = M.teams[m.ti].tactic.style,
-    /* form: a player in form tries the ambitious thing, one out of form plays it safe */
-    fm = (p.form || 0) * (1.2 - ps.cnf) + moodOf(m);
+/* form: a player in form tries the ambitious thing, one out of form plays it safe */
+function formBias(m, o) {
+  const fm = (m.p.form || 0) * (1.2 - m.p.ps.cnf) + moodOf(m);
   if (o.k === 'shoot' || o.k === 'drib' || o.kind === 'through' || o.kind === 'cross')
     o.v += fm * PREF.form.bold;
   else if (o.kind === 'pass') o.v -= fm * PREF.form.safe;
+}
+function habit(m, o, D, press) {
+  const p = m.p,
+    ps = p.ps,
+    st = M.teams[m.ti].tactic.style;
+  formBias(m, o);
   if (o.k === 'shoot')
     return (
       (ps.ego - 0.5) * PREF.shoot.ego +
@@ -248,6 +251,26 @@ function choose(m, opts, f, press) {
   let r = R() * tot;
   for (const o of opts) if ((r -= o.w) <= 0) return [o, o === top];
   return [top, true];
+}
+/* the quick choices outside open play (headers to a team-mate, throw-ins) go through the same chooser:
+   only team-mates he has noticed, aimed where he pictures them, with his instructions, his form and the
+   soft choice. Each option: { t (team-mate or null), v (worth, before PREF.side.scale), k, kind, ... } */
+function sideChoose(m, opts, press) {
+  const vis = opts.filter(o => !o.t || knows(m, o.t));
+  if (vis.length) opts = vis;
+  const T = M.teams[m.ti],
+    f = T.fam[T.tactic.style] / 100;
+  for (const o of opts) {
+    o.v *= PREF.side.scale;
+    if (m.p.ins) o.v += insBias(m, o, 99);
+    formBias(m, o);
+  }
+  return choose(m, opts, f, press)[0];
+}
+/* where he aims for a team-mate: where he pictures him, a moment ahead */
+function aimAt(m, t, lead) {
+  const s = seenAs(m, t);
+  return [s.x + s.vx * lead, s.y + s.vy * lead];
 }
 function decide(m) {
   /* he looks up before he chooses: what's in front of him goes into his picture */

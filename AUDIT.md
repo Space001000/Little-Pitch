@@ -180,3 +180,7 @@ counters and wing play.
    picture, with instructions and form. This changes matches and needs measuring.
 3. **Measure on four seed sets** for anything that touches goals.
 
+**Status, 15 December 2026 (later):** suggestions 1 and 2 above are largely done. `decide` is split, the hold option
+is gone, carries, magic, clearances and goal kicks have their numbers in `PREF`, and headers, knock-downs and
+throw-ins choose through `sideChoose`. The ball resets with `forgetPass`. Still open: the other long functions,
+shooting's numbers, and magic, clearances and set pieces choosing on their own (deliberately, for now).

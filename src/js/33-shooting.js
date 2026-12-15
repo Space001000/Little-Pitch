@@ -175,7 +175,7 @@ function shoot(m) {
   b.lastT = M.t;
   b.kid++;
   b.recv = null;
-  b.cross = false;
+  forgetPass(b);
   /* where the keeper ends up: all the way on a save, short of it when beaten */
   const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
     reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),

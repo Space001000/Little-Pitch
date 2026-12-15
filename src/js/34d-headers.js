@@ -76,19 +76,16 @@ function headPlay(m, mine, fromCross) {
     if (D >= 16) return false;
     const poor = Math.abs(m.y - PH / 2) > 6 || D > 10;
     if (!poor) return false;
-    let best = null,
-      bv = 0;
+    const kd = [];
     for (const c of headTargets(m, 3, 12)) {
       const dg = hyp(gx - c.t.x, PH / 2 - c.t.y);
       if (dg > 12 || dg > D - 2) continue;
-      const v = c.fr * (1 - dg / 14) + rnd(0, 0.3) * (1 - aw);
-      if (v > bv) {
-        bv = v;
-        best = c.t;
-      }
+      const v = c.fr * (1 - dg / 14);
+      if (v >= 0.25) kd.push({ k: 'pass', kind: 'pass', t: c.t, v });
     }
-    if (!best || bv < 0.25 || R() > P.knockDown * (0.6 + 0.4 * aw)) return false;
-    headBall(m, best.x + best.vx * 0.3, best.y + best.vy * 0.3, best, 'down');
+    if (!kd.length || R() > P.knockDown * (0.6 + 0.4 * aw)) return false;
+    const best = sideChoose(m, kd, press).t;
+    headBall(m, ...aimAt(m, best, 0.3), best, 'down');
     if (chat() || R() < 0.5)
       say(pick([`${m.p.name} heads it back across goal!`, `${m.p.name} nods it back for ${best.p.name}!`]));
     return true;
@@ -102,23 +99,43 @@ function headPlay(m, mine, fromCross) {
   for (const c of headTargets(m, 3, 16)) {
     const t = c.t;
     let v = c.fr * P.free + (c.fwd / 10) * P.forward;
-    if (t.run > 0 && c.fwd > 2) {
+    const s = seenAs(m, t);
+    if (s.run > 0 && c.fwd > 2) {
       /* flick it on ahead of him */
       const lead = 4 + 2 * (runSpd(t.p) / 8);
-      opts.push({ t, v: v + P.runner, x: t.x + dir(m.ti) * lead, y: t.y + t.vy * 0.4, style: 'flick' });
-    } else if (c.d < 8) opts.push({ t, v, x: t.x + t.vx * 0.3, y: t.y + t.vy * 0.3, style: 'down' });
-    else opts.push({ t, v: v - 0.05, x: t.x + t.vx * 0.3, y: t.y + t.vy * 0.3, style: 'pass' });
+      opts.push({
+        k: 'pass',
+        kind: 'through',
+        t,
+        v: v + P.runner,
+        x: s.x + dir(m.ti) * lead,
+        y: s.y + s.vy * 0.4,
+        style: 'flick'
+      });
+    } else if (c.d < 8)
+      opts.push({ k: 'pass', kind: 'pass', t, v, x: s.x + s.vx * 0.3, y: s.y + s.vy * 0.3, style: 'down' });
+    else
+      opts.push({
+        k: 'pass',
+        kind: 'pass',
+        t,
+        v: v - 0.05,
+        x: s.x + s.vx * 0.3,
+        y: s.y + s.vy * 0.3,
+        style: 'pass'
+      });
   }
   /* nobody to find: just head it forward, away from trouble */
   opts.push({
+    k: 'pass',
+    kind: 'long',
     t: null,
     v: 0.05,
     x: clamp(m.x + dir(m.ti) * rnd(8, 14), 2, PW - 2),
     y: clamp(m.y + rnd(-5, 5), 2, PH - 2),
     style: 'flick'
   });
-  for (const o of opts) o.v += rnd(-1, 1) * 0.15 * (1.2 - aw);
-  const o = opts.sort((a, c) => c.v - a.v)[0];
+  const o = sideChoose(m, opts, press);
   headBall(m, o.x, o.y, o.t, o.style);
   emit('decide', { m, ch: { k: 'pass', kind: 'head' } });
   if (chat() && R() < 0.45)
@@ -146,19 +163,16 @@ function headToMate(m, press) {
   const b = M.ball;
   if (b.h < 0.9 || press < 2.5) return false;
   if (R() > PREF.head.defMate * m.p.ps.cmp * m.p.aw) return false;
-  let best = null,
-    bv = 0.2;
+  const hm = [];
   for (const c of headTargets(m, 6, 18)) {
     if (c.fwd < -2 || fx(c.t.x, m.ti) < 12) continue;
     const v = c.fr + c.fwd / 40;
-    if (v > bv) {
-      bv = v;
-      best = c.t;
-    }
+    if (v > 0.2) hm.push({ k: 'pass', kind: 'pass', t: c.t, v });
   }
-  if (!best) return false;
+  if (!hm.length) return false;
+  const best = sideChoose(m, hm, press).t;
   emit('decide', { m, ch: { k: 'pass', kind: 'head' } });
-  headBall(m, best.x + best.vx * 0.3, best.y + best.vy * 0.3, best, 'pass');
+  headBall(m, ...aimAt(m, best, 0.3), best, 'pass');
   if (chat() || R() < 0.3)
     say(
       pick([

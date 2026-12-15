@@ -17,6 +17,7 @@ function setRestart(type, ti, x, y, taker, min) {
     off: null,
     thrower: null
   });
+  forgetPass(b);
   b.kid++;
   const fetch =
     (type === 'throw' || type === 'corner') && hyp(b.x - x, b.y - y) < 9 && hyp(b.x - x, b.y - y) > 0.6;
@@ -234,23 +235,25 @@ function throwBall(m) {
   const b = M.ball,
     ti = m.ti,
     dr = dir(ti);
-  let best = null,
-    bv = -9;
+  /* he has a look round first, then picks from the team-mates he has seen, the same way as in open play */
+  lookUp(m, true);
+  const opts = [];
   for (const t of M.ms) {
     if (t.ti !== ti || t === m || t.gk) continue;
     const d = d2(t, b);
     if (d < 3 || d > 17) continue;
     const o = nearOpp(t),
       free = Math.min(o ? d2(o, t) : 9, 7) / 7,
-      prog = clamp((t.x - b.x) * dr, -10, 12);
-    const v = free * free * (1 + prog * 0.03) + rnd(0, 0.25) * (1 - m.p.aw);
-    if (v > bv) {
-      bv = v;
-      best = t;
-    }
+      prog = clamp((t.x - b.x) * dr, -10, 12),
+      v = free * free * (1 + prog * 0.03);
+    if (v > 0.15) opts.push({ k: 'pass', kind: 'pass', t, v });
   }
-  if (best && bv > 0.15) {
-    kick(m, best.x + best.vx * 0.3, best.y + best.vy * 0.3, best, 'pass', 2.5);
+  /* down the line is always there, worth about as much as a marked man */
+  opts.push({ k: 'pass', kind: 'long', t: null, v: 0.15 });
+  const opp = nearOpp(m),
+    best = sideChoose(m, opts, opp ? d2(opp, m) : 9).t;
+  if (best) {
+    kick(m, ...aimAt(m, best, 0.3), best, 'pass', 2.5);
     if (chat() && R() < 0.25) say(`${m.p.name} throws it to ${best.p.name}.`);
   } else {
     const tx = clamp(b.x + dr * 10, 2, PW - 2),

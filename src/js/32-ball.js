@@ -57,6 +57,15 @@ function curlMiss(ox, oy, an, v, vh, spin, D) {
   }
   return [0, D];
 }
+/* what the ball remembers about the last pass (where it should land, how well it was struck, what sort of cross):
+   forgotten when a shot is struck or play restarts, so nothing carries over into the next moment */
+function forgetPass(b) {
+  b.land = null;
+  b.pq = null;
+  b.whip = false;
+  b.cross = false;
+  b.cut = false;
+}
 function launch(b, ox, oy, tx, ty, v, vh, spin) {
   /* aim off so spin curls the ball back onto the target: try the strike, see where it ends up sideways, correct */
   const D = hyp(tx - ox, ty - oy) || 1,
