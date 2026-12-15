@@ -23,8 +23,9 @@ const PREF = {
   },
   shoot: {
     ego: 0.03, // per point of ego above or below average
-    cutIn: 0.012, // just cut inside onto his strong foot
-    cutInSho: 0.018, // ... plus this much times shooting / 100
+    cutIn: 0.04, // just cut inside with room to shoot (× how much room he has)
+    cutInSho: 0.16, // ... plus this much times (shooting + technique) / 200
+    cutInWeak: 0.4, // ... × this when the ball has ended up on his weaker foot
     rocket: 0.015, // Long-range rocket, from distance
     close: 0.01, // close to goal
     style: 0.008 // the team plays Shoot on sight
@@ -49,7 +50,8 @@ const PREF = {
     cutInside: 0.015, // cutting in, for a player who Cuts inside
     cutFoot: 0.008, // cutting in onto his strong foot
     cutFootSho: 0.01, // ... plus this much times shooting / 100
-    cutFootEgo: 0.008 // ... plus this much times ego
+    cutFootEgo: 0.008, // ... plus this much times ego
+    recut: 0.4 // cutting in again straight after a cut: the dribble is worth × this for each cut he has already made
   },
   clear: {
     panic: 0.02 // pressed: this much times (1 − composure) towards just clearing it

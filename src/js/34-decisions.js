@@ -133,9 +133,11 @@ function habit(m, o, D, press) {
   if (o.k === 'shoot')
     return (
       (ps.ego - 0.5) * PREF.shoot.ego +
-      /* just cut in onto his strong foot: that's what he came inside for */
-      (m.cutT != null && M.t - m.cutT < 3 && D < 26 && footIn(p, M.ball.y, m.ti)
-        ? PREF.shoot.cutIn + (PREF.shoot.cutInSho * p.sho) / 100
+      /* just cut inside with room in front of him: that's what he came inside for */
+      (cutting(m) && D < 27
+        ? shotRoom(m) *
+          (PREF.shoot.cutIn + (PREF.shoot.cutInSho * (p.sho + tecOf(p))) / 200) *
+          (footIn(p, M.ball.y, m.ti) ? 1 : PREF.shoot.cutInWeak)
         : 0) +
       (has(p, 'rocket') && D > 20 ? PREF.shoot.rocket : 0) +
       (D < 14 ? PREF.shoot.close : 0) +
@@ -174,8 +176,8 @@ function habit(m, o, D, press) {
           (st === 'wing' ? PREF.drib.lineWing : 0) -
           (has(p, 'inside') ? PREF.drib.lineInside : 0) -
           (m.sl[2] !== 'DF' && footIn(p, b.y, m.ti) ? PREF.drib.lineFootIn : 0);
-      if (o.cut && has(p, 'inside')) h += PREF.drib.cutInside;
-      if (o.cut && m.sl[2] !== 'DF' && footIn(p, b.y, m.ti))
+      if (o.cut && has(p, 'inside') && !cutting(m)) h += PREF.drib.cutInside;
+      if (o.cut && !cutting(m) && m.sl[2] !== 'DF' && footIn(p, b.y, m.ti))
         h += PREF.drib.cutFoot + (PREF.drib.cutFootSho * p.sho) / 100 + PREF.drib.cutFootEgo * ps.ego;
     }
     return h;
@@ -558,8 +560,13 @@ function decide(m) {
   }
   m.holdT = 0;
   if (ch.k === 'drib') {
-    if (ch.cut) m.cutT = M.t;
+    if (ch.cut) {
+      m.cutN = cutting(m) ? (m.cutN || 1) + 1 : 1;
+      m.cutT = M.t;
+    }
     startCarry(m, ch);
+    /* the shooting moment lasts as long as the move, and a little after */
+    if (ch.cut) m.cutEnd = m.carry.t + 1.5;
     if (ch.across && chat()) say(`${m.p.name} shifts it across his man...`);
     return;
   }

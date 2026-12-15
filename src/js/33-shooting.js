@@ -77,7 +77,7 @@ function shoot(m) {
           : (m.fk &&
                 D > 14 &&
                 (has(m.p, 'finesse') || has(m.p, 'dead') || tecOf(m.p) + 0.5 * m.p.sho > 75)) ||
-              (D > (has(m.p, 'finesse') || (m.cutT != null && M.t - m.cutT < 4) ? 13 : 16) &&
+              (D > (has(m.p, 'finesse') || cutting(m) ? 13 : 16) &&
                 far &&
                 /* curled round the keeper with the inside of the strong foot: technique matters most */
                 (has(m.p, 'finesse') || (footIn(m.p, m.y, m.ti) && tecOf(m.p) + 0.5 * m.p.sho > 72)))

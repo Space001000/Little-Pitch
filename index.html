@@ -7567,7 +7567,7 @@ function shoot(m) {
           : (m.fk &&
                 D > 14 &&
                 (has(m.p, 'finesse') || has(m.p, 'dead') || tecOf(m.p) + 0.5 * m.p.sho > 75)) ||
-              (D > (has(m.p, 'finesse') || (m.cutT != null && M.t - m.cutT < 4) ? 13 : 16) &&
+              (D > (has(m.p, 'finesse') || cutting(m) ? 13 : 16) &&
                 far &&
                 /* curled round the keeper with the inside of the strong foot: technique matters most */
                 (has(m.p, 'finesse') || (footIn(m.p, m.y, m.ti) && tecOf(m.p) + 0.5 * m.p.sho > 72)))
@@ -7743,8 +7743,9 @@ const PREF = {
   },
   shoot: {
     ego: 0.03, // per point of ego above or below average
-    cutIn: 0.012, // just cut inside onto his strong foot
-    cutInSho: 0.018, // ... plus this much times shooting / 100
+    cutIn: 0.04, // just cut inside with room to shoot (× how much room he has)
+    cutInSho: 0.16, // ... plus this much times (shooting + technique) / 200
+    cutInWeak: 0.4, // ... × this when the ball has ended up on his weaker foot
     rocket: 0.015, // Long-range rocket, from distance
     close: 0.01, // close to goal
     style: 0.008 // the team plays Shoot on sight
@@ -7769,7 +7770,8 @@ const PREF = {
     cutInside: 0.015, // cutting in, for a player who Cuts inside
     cutFoot: 0.008, // cutting in onto his strong foot
     cutFootSho: 0.01, // ... plus this much times shooting / 100
-    cutFootEgo: 0.008 // ... plus this much times ego
+    cutFootEgo: 0.008, // ... plus this much times ego
+    recut: 0.4 // cutting in again straight after a cut: the dribble is worth × this for each cut he has already made
   },
   clear: {
     panic: 0.02 // pressed: this much times (1 − composure) towards just clearing it
@@ -8157,9 +8159,11 @@ function habit(m, o, D, press) {
   if (o.k === 'shoot')
     return (
       (ps.ego - 0.5) * PREF.shoot.ego +
-      /* just cut in onto his strong foot: that's what he came inside for */
-      (m.cutT != null && M.t - m.cutT < 3 && D < 26 && footIn(p, M.ball.y, m.ti)
-        ? PREF.shoot.cutIn + (PREF.shoot.cutInSho * p.sho) / 100
+      /* just cut inside with room in front of him: that's what he came inside for */
+      (cutting(m) && D < 27
+        ? shotRoom(m) *
+          (PREF.shoot.cutIn + (PREF.shoot.cutInSho * (p.sho + tecOf(p))) / 200) *
+          (footIn(p, M.ball.y, m.ti) ? 1 : PREF.shoot.cutInWeak)
         : 0) +
       (has(p, 'rocket') && D > 20 ? PREF.shoot.rocket : 0) +
       (D < 14 ? PREF.shoot.close : 0) +
@@ -8198,8 +8202,8 @@ function habit(m, o, D, press) {
           (st === 'wing' ? PREF.drib.lineWing : 0) -
           (has(p, 'inside') ? PREF.drib.lineInside : 0) -
           (m.sl[2] !== 'DF' && footIn(p, b.y, m.ti) ? PREF.drib.lineFootIn : 0);
-      if (o.cut && has(p, 'inside')) h += PREF.drib.cutInside;
-      if (o.cut && m.sl[2] !== 'DF' && footIn(p, b.y, m.ti))
+      if (o.cut && has(p, 'inside') && !cutting(m)) h += PREF.drib.cutInside;
+      if (o.cut && !cutting(m) && m.sl[2] !== 'DF' && footIn(p, b.y, m.ti))
         h += PREF.drib.cutFoot + (PREF.drib.cutFootSho * p.sho) / 100 + PREF.drib.cutFootEgo * ps.ego;
     }
     return h;
@@ -8582,8 +8586,13 @@ function decide(m) {
   }
   m.holdT = 0;
   if (ch.k === 'drib') {
-    if (ch.cut) m.cutT = M.t;
+    if (ch.cut) {
+      m.cutN = cutting(m) ? (m.cutN || 1) + 1 : 1;
+      m.cutT = M.t;
+    }
     startCarry(m, ch);
+    /* the shooting moment lasts as long as the move, and a little after */
+    if (ch.cut) m.cutEnd = m.carry.t + 1.5;
     if (ch.across && chat()) say(`${m.p.name} shifts it across his man...`);
     return;
   }
@@ -8951,9 +8960,34 @@ function carryOptions(m, opts, here, noise, opp, f, st, cnt, ment) {
       if (da > Math.PI) da = 2 * Math.PI - da;
       if (da < 0.6) v += 0.03;
     }
-    opts.push({ k: 'drib', cut: (wide && inward) || across, across, a, Lf, v, px, py });
+    const isCut = (wide && inward) || across;
+    /* he's already come inside: one cut opens the shot, a second and third are worth much less */
+    if (isCut && v > 0 && cutting(m)) v *= Math.pow(PREF.drib.recut, m.cutN || 1);
+    opts.push({ k: 'drib', cut: isCut, across, a, Lf, v, px, py });
   }
   return D0;
+}
+/* has he just cut inside? The moment lasts while the move is on */
+const cutting = m => m.cutT != null && M.t < (m.cutEnd || m.cutT + 3);
+/* how much room he has to shoot: 1 with nobody within a few metres between him and goal, 0 with a man on him */
+function shotRoom(m) {
+  const gx = oppGX(m.ti),
+    D = hyp(gx - m.x, PH / 2 - m.y) || 1,
+    ux = (gx - m.x) / D,
+    uy = (PH / 2 - m.y) / D;
+  let r = 1;
+  for (const o of M.ms) {
+    if (o.ti === m.ti || o.gk) continue;
+    const dx = o.x - m.x,
+      dy = o.y - m.y,
+      along = dx * ux + dy * uy,
+      side = Math.abs(-dx * uy + dy * ux),
+      d = hyp(dx, dy);
+    if (d < 1.6) r = Math.min(r, 0.15);
+    else if (along > 0 && side < 2.5 + along * 0.15 && d < 6)
+      r = Math.min(r, clamp((d - 1.6) / 4.4, 0.15, 1));
+  }
+  return r;
 }
 /* he sets off: commit to the run */
 function startCarry(m, ch) {

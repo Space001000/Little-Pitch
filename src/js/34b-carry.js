@@ -127,9 +127,34 @@ function carryOptions(m, opts, here, noise, opp, f, st, cnt, ment) {
       if (da > Math.PI) da = 2 * Math.PI - da;
       if (da < 0.6) v += 0.03;
     }
-    opts.push({ k: 'drib', cut: (wide && inward) || across, across, a, Lf, v, px, py });
+    const isCut = (wide && inward) || across;
+    /* he's already come inside: one cut opens the shot, a second and third are worth much less */
+    if (isCut && v > 0 && cutting(m)) v *= Math.pow(PREF.drib.recut, m.cutN || 1);
+    opts.push({ k: 'drib', cut: isCut, across, a, Lf, v, px, py });
   }
   return D0;
+}
+/* has he just cut inside? The moment lasts while the move is on */
+const cutting = m => m.cutT != null && M.t < (m.cutEnd || m.cutT + 3);
+/* how much room he has to shoot: 1 with nobody within a few metres between him and goal, 0 with a man on him */
+function shotRoom(m) {
+  const gx = oppGX(m.ti),
+    D = hyp(gx - m.x, PH / 2 - m.y) || 1,
+    ux = (gx - m.x) / D,
+    uy = (PH / 2 - m.y) / D;
+  let r = 1;
+  for (const o of M.ms) {
+    if (o.ti === m.ti || o.gk) continue;
+    const dx = o.x - m.x,
+      dy = o.y - m.y,
+      along = dx * ux + dy * uy,
+      side = Math.abs(-dx * uy + dy * ux),
+      d = hyp(dx, dy);
+    if (d < 1.6) r = Math.min(r, 0.15);
+    else if (along > 0 && side < 2.5 + along * 0.15 && d < 6)
+      r = Math.min(r, clamp((d - 1.6) / 4.4, 0.15, 1));
+  }
+  return r;
 }
 /* he sets off: commit to the run */
 function startCarry(m, ch) {
