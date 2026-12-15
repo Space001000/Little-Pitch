@@ -163,7 +163,6 @@ function onbFound() {
   const C = G.club;
   C.cash = st.cash;
   if (o.story === 'giant') C.wageCap = Math.ceil((wages(T) * 1.02) / 5) * 5;
-  G.tips = {};
   save();
 }
 /* a one-line description of a league club from its real data */
@@ -465,12 +464,13 @@ function renderOnb() {
   if (o.step === 0) onbScene();
   el.scrollTop = 0;
 }
-function onbFinish() {
+function onbFinish(quick) {
   for (const [p, t] of (ONB && ONB.notes) || []) if (p && t) p.note = t;
   save();
   closeOnb();
   tab = 'today';
   renderHub();
+  if (!quick) startTour();
 }
 if (typeof addEventListener === 'function') {
   $('#onb').addEventListener('click', e => {
@@ -491,7 +491,7 @@ if (typeof addEventListener === 'function') {
     else if (k === 'quick') {
       o.story = 'mid';
       onbFound();
-      onbFinish();
+      onbFinish(true);
       return;
     } else if (k === 'done') {
       onbFinish();
@@ -545,32 +545,5 @@ if (typeof addEventListener === 'function') {
     if (ONB && (e.target.id === 'oName' || e.target.id === 'oShort')) renderOnb();
   });
 }
-/* ---------- first-week tips: one card per screen, shown once ---------- */
-const TIPS = {
-  today:
-    'Every week has three days: Monday, Wednesday and Saturday. You train on the first two and play on Saturday. The card at the top always shows what is next.',
-  squad:
-    'Tap a player and then another to swap them. The number under each player is how good he is in that spot, so watch for red ones.',
-  train:
-    'The drill is for the whole squad. Extra work lets a few players spend time on one thing of their own. Slow learners still improve, just slowly.',
-  tactics:
-    'A new style takes some weeks of training before the players are comfortable with it. The bar under each style shows how well they know it.',
-  club: 'Keep the wages under the limit the board gave you. If the money runs out, transfers and building work stop until it comes back.'
-};
-const tipHTML = k =>
-  G.tips && !G.tips[k] && TIPS[k]
-    ? `<div class="tip"><p>${TIPS[k]}</p><button data-tipok="${k}">Got it</button></div>`
-    : '';
-function tipClick(e) {
-  const b = e.target.closest('[data-tipok]');
-  if (!b) return false;
-  G.tips[b.dataset.tipok] = 1;
-  save();
-  b.closest('.tip').remove();
-  return true;
-}
-$('#helpBtn').addEventListener('click', () => {
-  G.tips = {};
-  save();
-  renderHub();
-});
+/* the ? in the header: what this screen is for */
+$('#helpBtn').addEventListener('click', () => helpTour());

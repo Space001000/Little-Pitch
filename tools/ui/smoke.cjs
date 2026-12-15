@@ -56,7 +56,26 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     } else await p.click('#onb [data-o="quick"]');
     if (!(await p.evaluate(() => document.getElementById('onb').hidden)))
       errs.push('new-club screens still open');
-    if (await p.$('[data-tipok]')) await p.click('[data-tipok] >> nth=0');
+    /* the guided tour: after founding on the phone it runs by itself; on desktop the ? starts it */
+    /* phone: the full tour after founding (7 steps); desktop: the ? explains the screen you're on (Squad: 2 steps) */
+    if (tag !== 'phone') await p.click('#helpBtn');
+    for (let i = 0; i < (tag === 'phone' ? 7 : 2); i++) {
+      if (!(await p.$('#tour'))) {
+        errs.push(`tour: no bubble at step ${i + 1}`);
+        break;
+      }
+      if (!(await p.$('.tourhl'))) errs.push(`tour: nothing highlighted at step ${i + 1}`);
+      await shot('tour-' + (i + 1));
+      await p.click('[data-tour="next"]');
+    }
+    if (await p.$('#tour')) errs.push('tour: still open after the last step');
+    /* a pointer from someone at the club on Today, in pre-season with money in the bank */
+    if (tag === 'phone') await p.click('#tabs [data-t="today"]');
+    if (!(await p.$('.ptr'))) errs.push('no pointer on Today in pre-season');
+    else {
+      await shot('pointer');
+      await p.click('.ptr [data-ptr]:not([data-pgo])');
+    }
     /* the market's filters, while the pre-season window is open: a position, a sort and the affordability toggle */
     await p.click('#tabs [data-t="club"]');
     await p.click('[data-cs="mkt"]');

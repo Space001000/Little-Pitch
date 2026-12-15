@@ -7,6 +7,7 @@ Play it at https://space001000.github.io/Little-Pitch/, or open `index.html` in 
 ## What's in it
 
 - **Your club:** found it with a starting story, a name, colours and a badge; or just get thrown in.
+- **The people at the club:** the chairman, your assistant, the scout and the groundsman show you round after founding, explain any screen when you press ?, and drop the odd suggestion on Today.
 - **The week:** train or rest on Monday and Wednesday, play on Saturday. Fitness carries over.
 - **Training:** drills that each train a couple of stats, extra work for a few players, and hidden growth grades (SSS to D) that you discover as they train.
 - **Tactics:** nine formations, five playing styles, a mentality, instructions for single players, set-piece takers and routines, touchline shouts and substitutions during the match.

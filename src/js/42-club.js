@@ -254,7 +254,7 @@ function attention() {
 function renderAttn() {
   const a = attention();
   $('#attn').innerHTML =
-    tipHTML('today') +
+    pointerHTML() +
     (a.length
       ? `<h3 class="sm">Needs attention</h3>${a.map(([c, ic, t, go]) => `<button class="att ${c}" data-go="${go}"><i>${ic}</i><span>${t}</span><em>›</em></button>`).join('')}`
       : '');

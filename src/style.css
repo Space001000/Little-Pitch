@@ -2643,3 +2643,78 @@ td.lgl {
     align-items: start;
   }
 }
+/* ---------- the people at the club: tour bubble and Today pointers ---------- */
+.say {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.say img {
+  width: 42px;
+  height: 63px;
+  image-rendering: pixelated;
+  flex: none;
+  background: light-dark(#e9eef6, #1c2433);
+  border-radius: 10px;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.say b {
+  display: block;
+  font-size: 14px;
+}
+.say small {
+  color: var(--mut);
+  font-size: 12px;
+}
+.say p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.tbtn {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+.tbtn span {
+  margin-right: auto;
+  color: var(--mut);
+  font-size: 12px;
+}
+.ptr {
+  background: light-dark(#fff4e2, #26324a);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+#tour {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 60;
+  background: var(--card, light-dark(#fff, #1b2230));
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  max-width: 520px;
+  margin: 0 auto;
+}
+#tour.side {
+  right: auto;
+  bottom: auto;
+  width: 340px;
+  margin: 0;
+}
+.tourhl {
+  position: relative;
+  z-index: 55;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 3px var(--acc),
+    0 0 0 100vmax rgba(10, 14, 22, 0.45);
+}

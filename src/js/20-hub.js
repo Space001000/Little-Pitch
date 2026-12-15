@@ -500,8 +500,7 @@ function renderPanel() {
     .querySelectorAll('#tabs button')
     .forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
   $('#panel').innerHTML =
-    (tab === 'today' ? '' : tipHTML(tab)) +
-    (tab === 'squad'
+    tab === 'squad'
       ? renderSquad()
       : tab === 'train'
         ? renderTrain()
@@ -509,7 +508,7 @@ function renderPanel() {
           ? tacticsHTML(false)
           : tab === 'club'
             ? renderClub()
-            : '');
+            : '';
   renderAttn();
 }
 function goTo(t) {
@@ -580,7 +579,7 @@ $('#tabs').addEventListener('click', e => {
   goTo(b.dataset.t);
 });
 $('#attn').addEventListener('click', e => {
-  if (tipClick(e)) return;
+  if (pointerClick(e)) return;
   const b = e.target.closest('[data-go]');
   if (b) goTo(b.dataset.go);
 });
@@ -589,7 +588,6 @@ if (typeof addEventListener === 'function')
     if (tab === 'today' && wide()) renderPanel();
   });
 $('#panel').addEventListener('click', e => {
-  if (tipClick(e)) return;
   const lg = e.target.closest('[data-lg]');
   if (lg) {
     lgSel = lgSel === +lg.dataset.lg ? -1 : +lg.dataset.lg;

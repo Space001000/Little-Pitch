@@ -5,8 +5,9 @@ Status: ✅ done · 🔨 in progress · 📋 agreed, not started · 💭 idea, s
 
 ## Next 📋
 Reviewed on 15 December 2026, after the engine upkeep. In order:
-1. 💭 **A first session that isn't overwhelming.** First outside feedback (a colleague, 15 December): "the menu is
-   overwhelming, but the footballers are amazing". To discuss before building.
+1. ✅ **A first session that isn't overwhelming.** First outside feedback (a colleague, 15 December): "the menu is
+   overwhelming, but the footballers are amazing". Built as a guided tour by people at the club (screens unchanged),
+   the ? explaining the screen you're on, and daily pointers on Today. See Done.
 2. **Money and the board:** renewals respect the wage limit and red cash; debt has a real but gentle consequence;
    a target that makes sense for the squad; the board's wish (shown since founding a club) judged at season end;
    a ten-season money test in the repo.
@@ -52,6 +53,11 @@ shots are few (5–6 a match) and go in often (about 40%).
 - "Form and morale across matches": form already carries over between matches; only suspensions were missing.
 
 ## Done ✅
+- ✅ Guided tour and pointers (15 Dec, `23-tour.js`): after founding a club, seven steps from the chairman, assistant
+  manager, scout and groundsman, each pointing at the real part of the screen (skippable). The ? in the header
+  explains only the screen you're on. On Today, at most one pointer a day from the same people (for example building
+  work in pre-season, a style the players don't know yet, nobody on extra work), each once a season, with Show me.
+  Replaces the old one-off tip cards. Staff get a name and a pixel portrait per club.
 - ✅ Engine upkeep (15 Dec): `decide` split into option builders (136 lines instead of 375), dead hold option
   removed, choice numbers of carries, moments of magic, clearances and goal kicks in `PREF` (with a guard against two
   groups of the same name), and the lab's keeper spells fixed. Headers to a team-mate, knock-downs and throw-ins now
