@@ -6529,6 +6529,8 @@ function clock() {
   return M.half === 1 ? (m > 45 ? `45+${m - 45}'` : `${m}'`) : m > 90 ? `90+${m - 90}'` : `${m}'`;
 }
 /* big: 'goal' for goals; an icon (or true) for a big moment; nothing for normal play */
+/* a throw-in: the thrower can't play the ball again until another player has touched it */
+const thrownBy = m => M.ball.thrower === m && M.ball.last === m;
 function say(t, big, quiet) {
   if (!M) return;
   const e = { c: clock(), t, big, n: (M.logN = (M.logN || 0) + 1) };
@@ -7015,7 +7017,9 @@ function think() {
         py = b.y + b.vy * 0.45;
       const pq = m =>
         hyp(m.x - px, m.y - py) * (has(m.p, 'poacher') && Math.abs(px - oppGX(m.ti)) < 18 ? 0.55 : 1);
-      const srt = free.filter(m => !m.gk || hyp(m.x - px, m.y - py) < 14).sort((a, c) => pq(a) - pq(c));
+      const srt = free
+        .filter(m => !thrownBy(m) && (!m.gk || hyp(m.x - px, m.y - py) < 14))
+        .sort((a, c) => pq(a) - pq(c));
       if (srt[0]) ch.add(srt[0]);
       if (b.recv && b.recv.ti === ti && b.recv.stun <= 0) ch.add(b.recv);
     }
@@ -9600,6 +9604,7 @@ function contests() {
                 (b.cross && b.whip && b.last && b.last.ti !== m.ti ? 0.15 : 0) +
                 (has(m.p, 'aerial') ? 0.35 : 0) &&
             !(m === b.last && M.t - b.lastT < 0.35) &&
+            !thrownBy(m) &&
             (m.kid !== b.kid || sp < 4)
         )
         .sort((a, c) => d2(a, b) - d2(c, b));
@@ -10074,7 +10079,8 @@ function setRestart(type, ti, x, y, taker, min) {
     recv: null,
     cross: false,
     spin: 0,
-    off: null
+    off: null,
+    thrower: null
   });
   b.kid++;
   const fetch =
@@ -10314,9 +10320,15 @@ function throwBall(m) {
   } else {
     const tx = clamp(b.x + dr * 10, 2, PW - 2),
       ty = b.y < 1 ? 7 : PH - 7;
-    kick(m, tx, ty, null, 'pass', 3);
+    /* down the line: the team-mate nearest that spot goes for it */
+    const mate = M.ms
+      .filter(t => t.ti === ti && t !== m && !t.gk)
+      .sort((a, c) => hyp(a.x - tx, a.y - ty) - hyp(c.x - tx, c.y - ty))[0];
+    kick(m, tx, ty, mate || null, 'pass', 3);
     if (chat() && R() < 0.4) say(`${m.p.name} throws it down the line.`);
   }
+  /* the thrower may not touch it again until someone else has */
+  b.thrower = m;
   m.x += 0;
   m.y = clamp(m.y, 0.3, PH - 0.3);
 }

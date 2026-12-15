@@ -456,6 +456,7 @@ function contests() {
                 (b.cross && b.whip && b.last && b.last.ti !== m.ti ? 0.15 : 0) +
                 (has(m.p, 'aerial') ? 0.35 : 0) &&
             !(m === b.last && M.t - b.lastT < 0.35) &&
+            !thrownBy(m) &&
             (m.kid !== b.kid || sp < 4)
         )
         .sort((a, c) => d2(a, b) - d2(c, b));

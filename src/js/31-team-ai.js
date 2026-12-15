@@ -469,7 +469,9 @@ function think() {
         py = b.y + b.vy * 0.45;
       const pq = m =>
         hyp(m.x - px, m.y - py) * (has(m.p, 'poacher') && Math.abs(px - oppGX(m.ti)) < 18 ? 0.55 : 1);
-      const srt = free.filter(m => !m.gk || hyp(m.x - px, m.y - py) < 14).sort((a, c) => pq(a) - pq(c));
+      const srt = free
+        .filter(m => !thrownBy(m) && (!m.gk || hyp(m.x - px, m.y - py) < 14))
+        .sort((a, c) => pq(a) - pq(c));
       if (srt[0]) ch.add(srt[0]);
       if (b.recv && b.recv.ti === ti && b.recv.stun <= 0) ch.add(b.recv);
     }

@@ -219,6 +219,8 @@ function clock() {
   return M.half === 1 ? (m > 45 ? `45+${m - 45}'` : `${m}'`) : m > 90 ? `90+${m - 90}'` : `${m}'`;
 }
 /* big: 'goal' for goals; an icon (or true) for a big moment; nothing for normal play */
+/* a throw-in: the thrower can't play the ball again until another player has touched it */
+const thrownBy = m => M.ball.thrower === m && M.ball.last === m;
 function say(t, big, quiet) {
   if (!M) return;
   const e = { c: clock(), t, big, n: (M.logN = (M.logN || 0) + 1) };

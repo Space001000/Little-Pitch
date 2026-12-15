@@ -14,7 +14,8 @@ function setRestart(type, ti, x, y, taker, min) {
     recv: null,
     cross: false,
     spin: 0,
-    off: null
+    off: null,
+    thrower: null
   });
   b.kid++;
   const fetch =
@@ -254,9 +255,15 @@ function throwBall(m) {
   } else {
     const tx = clamp(b.x + dr * 10, 2, PW - 2),
       ty = b.y < 1 ? 7 : PH - 7;
-    kick(m, tx, ty, null, 'pass', 3);
+    /* down the line: the team-mate nearest that spot goes for it */
+    const mate = M.ms
+      .filter(t => t.ti === ti && t !== m && !t.gk)
+      .sort((a, c) => hyp(a.x - tx, a.y - ty) - hyp(c.x - tx, c.y - ty))[0];
+    kick(m, tx, ty, mate || null, 'pass', 3);
     if (chat() && R() < 0.4) say(`${m.p.name} throws it down the line.`);
   }
+  /* the thrower may not touch it again until someone else has */
+  b.thrower = m;
   m.x += 0;
   m.y = clamp(m.y, 0.3, PH - 0.3);
 }
