@@ -412,7 +412,9 @@ function fulltime() {
     /* form: goals and results move it, confidence decides how far */
     const gl = M.scorers.filter(x => x.ti === m.ti && x.name === p.name).length,
       perf = gl * 0.35 + (won[m.ti] ? 0.2 : lost[m.ti] ? -0.2 : 0) - (m.gk ? M.score[1 - m.ti] * 0.08 : 0);
-    p.form = clamp((p.form || 0) * 0.5 + perf * (1.3 - p.ps.cnf), -1, 1);
+    /* the fallen talent: brilliant one week, invisible the next */
+    const swing = p.ptype === 'fallen' ? 1.8 * perf + (R() - 0.5) * 0.7 : perf;
+    p.form = clamp((p.form || 0) * 0.5 + swing * (1.3 - p.ps.cnf), -1, 1);
     if (m.fit > 72 && has(p, 'engine')) evid(m, 'engine', 1);
   }
   for (const s of M.subOff || []) {

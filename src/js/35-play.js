@@ -72,6 +72,8 @@ function goal(s) {
   );
   M.banner = { t: 3.2, col: M.teams[s.ti].col, txt: 'GOAL!' };
   moodGoal(s.ti);
+  if (s.m && s.m.ti === s.ti && s.m.p.ptype === 'legend')
+    M.mood[s.ti] = clamp(M.mood[s.ti] + PT_LEGEND_GOAL, -1, 1);
   M.cele = { ti: s.ti, m: s.m, k: s.k, cx: s.ti ? 6 : PW - 6, cy: s.m.y < PH / 2 ? 6 : PH - 6 };
   M.cele.t = 0;
   /* his trademark, mostly; a scrappy goal when the game is won may only get a fist pump.

@@ -106,6 +106,7 @@ function newGame(story = 'mid') {
       T.tactic = { form: '4-4-2', style: 'short', ment: 1 };
       T.fam = { short: 50, direct: 30, wing: 30, shoot: 30, counter: 25 };
     } else T.fam[sty] = Math.round(35 + lv[i] * 0.6);
+    rollTypes(T.squad, lv[i], i === 0 ? story : storyOfLvl(lv[i]));
     autoPick(T);
     return T;
   });

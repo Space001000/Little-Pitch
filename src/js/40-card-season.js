@@ -61,7 +61,7 @@ function openCard(p) {
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
   <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}${p.tall ? ' · tall' : ''}</span><span>Ovr ${best(p)}</span></div>
-  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}
+  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
     .join('')}</div>

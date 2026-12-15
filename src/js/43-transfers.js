@@ -59,6 +59,8 @@ function genMarket() {
     const p = mkPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW']), r - FA_GAP + ri(-4, 3), used);
     persona(p);
     p.age = ri(27, 34);
+    /* now and then a veteran from higher up is looking for one last club */
+    if (k === 0 && R() < PT_FA_VET) applyType(p, 'vet', r - FA_GAP);
     fa.push(p);
   }
   for (let k = 0; k < 2; k++) {
@@ -68,6 +70,7 @@ function genMarket() {
     const ks = shuffle(STATS.filter(k => !GK_STATS.includes(k))).slice(0, 2);
     for (const s of ks) p.pot[s] = R() < 0.3 ? 'SSS' : R() < 0.6 ? 'SS' : 'S';
     p.gem = true;
+    markProdigy(p);
     fa.push(p);
   }
   for (const p of fa) {
@@ -383,7 +386,7 @@ function detailHTML(e, p) {
   const fee = e.ask,
     wage = buyWage(p, e),
     why = canBuy(e, p, fee, wage);
-  return `<div class="mkd">${scoutHTML(p, e)}<div class="rowl"><span>Wants ${money(wage)}/wk on a 3-season deal</span><span>${p.np} · ${NP_NAME[p.np]} · ${NATIONS.find(n => n.c === p.nat)?.n || ''}</span></div>
+  return `<div class="mkd">${scoutHTML(p, e)}${typeKnown(p) && p.story ? `<p class="note">${esc(p.story)}</p>` : ''}<div class="rowl"><span>Wants ${money(wage)}/wk on a 3-season deal</span><span>${p.np} · ${NP_NAME[p.np]} · ${NATIONS.find(n => n.c === p.nat)?.n || ''}</span></div>
  ${why ? `<p class="note" style="color:#e2574c">${esc(why)}</p>` : ''}
  <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${e.club < 0 ? `Sign him · ${money(fee)} bonus` : `Pay ${money(fee)}`}</button>${e.club >= 0 ? `<button class="opt" data-low="${p.id}" ${why ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
 }

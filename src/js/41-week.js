@@ -94,7 +94,15 @@ function runSession() {
     addGrowth(p);
     if (p.inj > 0) continue;
     const pf = plan.pf.find(x => x.id === p.id),
-      base = 0.22 * mul * ageF(p.age) * (0.7 + 0.6 * p.ps.pro) * trainMul();
+      base =
+        0.22 *
+        mul *
+        ageF(p.age) *
+        (0.7 + 0.6 * p.ps.pro) *
+        trainMul() *
+        (p.age <= 21 && T.squad.some(q => q.ptype === 'vet' && q.pos === p.pos && !(q.inj > 0))
+          ? PT_MENTOR
+          : 1);
     if (p.pos === 'GK') {
       /* keeper work: shot-stopping every session; distribution comes with passing drills */
       for (const k of ['ref', 'rch', 'hnd']) {
@@ -123,7 +131,7 @@ function runSession() {
       !hurt &&
       !G.wkInj &&
       injured(T) < MAX_INJ &&
-      R() < 0.006 * (1 + (100 - p.fit) / 40) * hardRisk()
+      R() < 0.006 * (1 + (100 - p.fit) / 40) * hardRisk() * (p.pkind === 'fragile' ? 2 : 1)
     )
       hurt = p;
   }
@@ -233,7 +241,7 @@ function matchInjury(m) {
   if (m.gk || m.inj || (M.injT && M.injT[m.ti])) return;
   const T = m.ti === 0 ? US() : G.teams.find(t => t.name === M.teams[m.ti].name);
   if (!T || injured(T) >= MAX_INJ) return;
-  if (R() < 0.035 * (1 + (100 - m.fit) / 60)) {
+  if (R() < 0.035 * (1 + (100 - m.fit) / 60) * (m.p.pkind === 'fragile' ? 2 : 1)) {
     m.inj = true;
     (M.injT = M.injT || [0, 0])[m.ti] = 1;
     say(`🩹 ${m.p.name} is hurt... he'll have to play on, limping.`, m.ti === 0);
@@ -278,6 +286,11 @@ function ageSquads() {
           if (GK_STATS.includes(k) && p.pos !== 'GK') continue;
           grow(p, k, 1.6 * GR[p.pot[k]] * ageF(p.age) * (0.6 + 0.8 * R()));
         }
+      /* a veteran's legs go faster than most */
+      if (p.ptype === 'vet') {
+        p.pac = Math.max(10, p.pac - ri(1, 3));
+        p.sta = Math.max(10, p.sta - ri(1, 2));
+      }
       if (p.age >= 31) {
         const f = p.age - 30;
         p.pac = Math.max(10, p.pac - ri(1, 1 + f));

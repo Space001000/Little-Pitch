@@ -100,7 +100,7 @@ function renderNext() {
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
  <div class="vs">${badgeH(opp)}<h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
- <p class="note" style="margin:0 0 6px">${tag}${clubLine(opp, null)}</p>
+ <p class="note" style="margin:0 0 6px">${tag}${clubLine(opp, null)}</p>${oppStory(opp)}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
  <div class="rowl"><span>Plan: ${US().tactic.form}, ${STYLES[US().tactic.style].name}</span><span>Familiarity ${Math.round(US().fam[US().tactic.style])}</span></div>

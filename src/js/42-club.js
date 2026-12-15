@@ -14,7 +14,9 @@ function value(p) {
     a = p.age <= 21 ? 1.5 : p.age <= 25 ? 1.25 : p.age <= 29 ? 1 : p.age <= 32 ? 0.6 : 0.3;
   return Math.round(Math.pow(Math.max(0, o - 28), 2) * 0.9 * a);
 }
-const fairWage = p => Math.max(1, Math.round(Math.pow(Math.max(0, best(p) - 24), 1.6) / 20));
+/* a veteran from higher up still expects higher-up money */
+const fairWage = p =>
+  Math.max(1, Math.round((Math.pow(Math.max(0, best(p) - 24), 1.6) / 20) * (p.ptype === 'vet' ? 1.4 : 1)));
 const wages = T => T.squad.reduce((a, p) => a + (p.wage || 0), 0);
 const rankOf = T => [...G.teams].sort((a, b) => rating(b) - rating(a)).indexOf(T) + 1;
 const ord = n => n + (['th', 'st', 'nd', 'rd'][n % 10 > 3 || Math.floor(n / 10) === 1 ? 0 : n % 10] || 'th');

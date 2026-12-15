@@ -145,8 +145,12 @@ function startMatch(fr) {
   M.wob = [0, 0];
   M.mood = [0, 0];
   M.moodSaid = [0, 0];
+  /* the home crowd's favourite in the side lifts everyone a little */
+  const legend = !fr && M.ms.find(m => m.ti === M.home && m.p.ptype === 'legend');
+  if (legend) M.mood[M.home] = PT_LEGEND_KO;
   kickoff(0);
   say(fr ? `Kick-off in the friendly against ${opp.name}!` : `Kick-off! ${US().name} get us under way.`);
+  if (legend) say(`The home crowd sing ${legend.p.name}'s name as the teams line up.`, false, true);
   {
     const q = M.ms.filter(m => m.p.sup);
     if (q.length && R() < 0.7) {

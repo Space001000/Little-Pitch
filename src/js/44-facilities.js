@@ -156,6 +156,7 @@ function youthIntake() {
       for (const s of shuffle([...STATS]).slice(0, ri(1, 2)))
         p.pot[s] = R() < 0.25 ? 'SSS' : R() < 0.6 ? 'SS' : 'S';
       p.gem = true;
+      markProdigy(p);
     }
     p.acad = true;
     p.wage = Math.max(1, Math.round(fairWage(p) * 0.5));
@@ -220,6 +221,7 @@ function youthStandout() {
     p.age = 16;
     p.pot[pick(STATS.filter(s => !GK_STATS.includes(s)))] = R() < 0.4 ? 'SS' : 'S';
     p.gem = p.acad = true;
+    markProdigy(p);
     p.wage = Math.max(1, Math.round(fairWage(p) * 0.5));
     p.con = 3;
     (G.kn = G.kn || {})[p.id] = 0.6;
