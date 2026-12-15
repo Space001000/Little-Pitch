@@ -15,7 +15,7 @@ listeners.push((type, d) => {
     if (d.mine && b.h > 0.9) anim(m, 'ch', 0.32);
     else if (hyp(b.vx, b.vy) > 12 && b.h < 0.3) anim(m, 'st', 0.22);
   } else if (type === 'pass') {
-    if (m.head) anim(m, 'hd', 0.4, { dive: m.rcvH != null && m.rcvH < 1.25 });
+    if (m.head || d.kind === 'head') anim(m, 'hd', 0.4, { dive: m.rcvH != null && m.rcvH < 1.25 });
     else if (m.gk && M.hands === m)
       anim(
         m,

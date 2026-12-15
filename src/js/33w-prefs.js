@@ -139,5 +139,17 @@ const PREF = {
     stepTight: 0.35, // Step out to his man: marks this much tighter and further from the line
     holdGap: 8, // Hold the line: at most this many m in front of the line (shrinks as he follows it)
     sayChance: 0.35 // chance the commentator mentions an instructed moment, when he's allowed to
+  },
+  /* headers in open play: when a player who wins a high ball heads it on instead of bringing it down */
+  head: {
+    contested: 0.75, // chance he heads it rather than controls it, with an opponent right on him
+    tooHigh: 0.45, // ... with nobody on him but the ball above chest height
+    easy: 0.12, // ... when he could just as well bring it down
+    aerialUp: 0.25, // + for the aerial trait or being tall: he likes going with his head
+    knockDown: 0.55, // in the box from a cross: chance he heads it back across when the angle is poor and a team-mate is better placed
+    defMate: 0.6, // a calm defender with time: chance he heads a cross to a team-mate, × his composure and awareness
+    forward: 0.06, // value bonus per 10 m a header moves the ball towards goal
+    free: 0.25, // value bonus for a receiver with nobody near him
+    runner: 0.2 // value bonus for flicking it on into a team-mate's run
   }
 };

@@ -506,6 +506,7 @@ function contests() {
       emit('receive', { m, mine });
       m.rcvT = M.t;
       if (!mine && firstTimeClear(m)) return;
+      if (headPlay(m, mine, (b.cross || b.cut) && mine)) return;
       const wasCross = (b.cross || b.cut) && mine;
       if (b.cross && mine && M.lastCross) evid(M.lastCross.m, 'crosser', 0.3);
       b.cut = false;

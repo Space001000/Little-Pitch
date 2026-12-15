@@ -102,6 +102,7 @@ function firstTimeClear(m) {
       say(pick([`${m.p.name} heads it behind.`, `Glanced away for a corner by ${m.p.name}.`]));
     return true;
   }
+  if (b.h > 0.9 && headToMate(m, pr)) return true;
   const [tx, ty] = clearTarget(m);
   emit('decide', { m, ch: { k: 'pass', kind: 'clear' } });
   b.owner = m;
