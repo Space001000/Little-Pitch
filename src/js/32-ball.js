@@ -75,6 +75,38 @@ function launch(b, ox, oy, tx, ty, v, vh, spin) {
   b.h = vh > 0 ? 0.15 : 0;
   b.spin = spin || 0;
 }
+/* which cross: driven to a man attacking the near post, whipped into a gap between keeper and back line,
+   or floated high to the far post and the big men */
+function crossType(m, tx, ty, recv, pas) {
+  const gx = oppGX(m.ti),
+    dl = Math.abs(gx - tx),
+    near = Math.sign(ty - PH / 2) === Math.sign(m.y - PH / 2) && Math.abs(ty - PH / 2) < 7;
+  if (recv && recv.box === 'near' && near && dl < 9) return 'driven';
+  let crowd = 0;
+  for (const q of M.ms) if (q.ti !== m.ti && !q.gk && hyp(q.x - tx, q.y - ty) < 5) crowd++;
+  const tall = recv && (recv.p.tall || has(recv.p, 'aerial')),
+    good = (pas + tecOf(m.p)) / 2 + (has(m.p, 'crosser') ? 10 : 0);
+  if (good >= 58 && dl >= 4 && dl <= 13 && crowd <= 1 && !tall) return 'whip';
+  return 'float';
+}
+/* a pass bent round a defender standing on the straight line: only a good technician tries it */
+function bendRound(m, ox, oy, tx, ty, tq) {
+  if (tq < 0.65) return 0;
+  const D = hyp(tx - ox, ty - oy) || 1,
+    nx = -(ty - oy) / D,
+    ny = (tx - ox) / D;
+  let best = null;
+  for (const q of M.ms) {
+    if (q.ti === m.ti) continue;
+    const along = ((q.x - ox) * (tx - ox) + (q.y - oy) * (ty - oy)) / D;
+    if (along < 3 || along > D - 3) continue;
+    const side = (q.x - ox) * nx + (q.y - oy) * ny;
+    if (Math.abs(side) < 1.5 && (!best || Math.abs(side) < Math.abs(best))) best = side;
+  }
+  if (best == null) return 0;
+  /* the path bows away from him: spin towards his side makes it start wide and come back */
+  return (best >= 0 ? 1 : -1) * (2 + 3 * (tq - 0.65) * 2.8);
+}
 function kick(m, tx, ty, recv, kind, va) {
   emit('pass', { m, tx, ty, recv, kind });
   const b = M.ball,
@@ -103,21 +135,31 @@ function kick(m, tx, ty, recv, kind, va) {
   b.pq = kind === 'clear' ? 0.2 : pas / 100;
   b.cut = kind === 'cutback';
   if (b.cross) M.lastCross = { m, t: M.t };
+  /* curl is a choice: he bends it when it gets him something, and how much depends on his technique */
+  const tq = tecOf(m.p) / 100,
+    ct = kind === 'cross' ? crossType(m, tx, ty, recv, pas) : null;
+  b.whip = ct === 'whip';
   if (kind === 'cross' || kind === 'long' || kind === 'clear') {
-    /* crosses are floated: a higher, slower arc. Air drag is counted, so the ball comes down where it was aimed */
+    /* a floated cross is a high, slower arc; a whipped one comes in lower and quicker, a driven one flat and hard.
+       Air drag is counted, so the ball comes down where it was aimed */
     const land = D * (kind === 'cross' ? 1 : 0.92),
-      vh = kind === 'cross' ? clamp(land * 0.32, 7, 12.5) : clamp(land * 0.26, 5, 10.5),
+      vh =
+        kind !== 'cross'
+          ? clamp(land * 0.26, 5, 10.5)
+          : ct === 'whip'
+            ? clamp(land * 0.2, 4.5, 8)
+            : ct === 'driven'
+              ? clamp(land * 0.12, 2.5, 4.5)
+              : clamp(land * 0.32, 7, 12.5),
       T = (2 * vh) / 9.8,
       vFly = (Math.exp(KA * land) - 1) / (KA * T);
-    /* crosses are whipped: an in-swinger when his strong foot is on the inside, an out-swinger when it isn't.
-       Long balls bend a little the way his foot sends them. The ball still comes down where it was aimed */
-    const sgn = Math.sign(PH / 2 - b.y) * -dir(m.ti) || 1,
-      ft = m.p.ft === 'L' ? 1 : -1,
+    /* an in-swinger when his strong foot is on the inside, an out-swinger when it isn't: big bend only when whipped */
+    const sgn = (Math.sign(PH / 2 - b.y) * -dir(m.ti) || 1) * (footIn(m.p, m.y, m.ti) ? 1 : -1),
       spin =
         kind === 'cross'
-          ? sgn * (footIn(m.p, m.y, m.ti) ? 1 : -1) * rnd(3, 5)
+          ? sgn * (ct === 'whip' ? 2.5 + 3 * tq : 0.4 + 0.6 * tq)
           : kind === 'long'
-            ? ft * rnd(1.5, 3)
+            ? bendRound(m, b.x, b.y, tx, ty, tq)
             : 0;
     launch(b, b.x, b.y, tx, ty, vFly * pw, vh, spin);
   } else
@@ -129,7 +171,7 @@ function kick(m, tx, ty, recv, kind, va) {
       ty,
       groundV(D, va || (kind === 'driven' || kind === 'cutback' ? rnd(6, 8) : rnd(2.5, 4.5))) * pw,
       kind === 'driven' ? rnd(0, 1.5) : 0,
-      0
+      kind === 'driven' ? bendRound(m, b.x, b.y, tx, ty, tq) : 0
     );
   b.owner = null;
   b.last = m;

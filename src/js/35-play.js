@@ -169,9 +169,17 @@ function ballStep() {
       }
       const n = hyp(ux, uy) || 1,
         close = 1.3 - o.p.pas / 200 - o.p.pac / 300;
-      /* near a line he takes the pace off his touch, so the ball stays in play */
+      /* he plays it off his front foot: a ball that has drifted level or behind him comes back out in front first */
+      if (((b.x - o.x) * ux + (b.y - o.y) * uy) / n < 0.3) {
+        b.x = o.x + (ux / n) * 0.35;
+        b.y = o.y + (uy / n) * 0.35;
+      }
+      /* near a line he takes the pace off his touch, so the ball stays in play; otherwise it always runs a little ahead of him */
       const tv = Math.min(
-        osp + rnd(1.5, 3.5) * close * (has(o.p, 'show') ? 0.7 : 1) * (sparkOn(o, 'burst') ? 1.5 : 1),
+        Math.max(
+          osp + 0.9,
+          osp + rnd(1.5, 3.5) * close * (has(o.p, 'show') ? 0.7 : 1) * (sparkOn(o, 'burst') ? 1.5 : 1)
+        ),
         groundV(Math.max(0.3, toEdge(b.x, b.y, Math.atan2(uy, ux)) - 1.5), 0)
       );
       b.vx = (ux / n) * tv;
@@ -438,7 +446,12 @@ function contests() {
             m.stun <= 0 &&
             d2(m, b) < (has(m.p, 'aerial') && b.h > 0.9 ? 1.5 : 1.15) &&
             b.h <
-              ((b.cross && b.last && b.last.ti === m.ti) || m.gk ? 2.3 : 1.3) +
+              ((b.cross && b.last && b.last.ti === m.ti) || m.gk
+                ? m.gk && b.cross && b.whip
+                  ? 1.9
+                  : 2.3
+                : 1.3) -
+                (b.cross && b.whip && b.last && b.last.ti !== m.ti ? 0.15 : 0) +
                 (has(m.p, 'aerial') ? 0.35 : 0) &&
             !(m === b.last && M.t - b.lastT < 0.35) &&
             (m.kid !== b.kid || sp < 4)
