@@ -2735,6 +2735,25 @@ td.lgl {
     0 0 0 3px var(--acc),
     0 0 0 100vmax rgba(10, 14, 22, 0.45);
 }
+.tplace {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mut);
+  margin-bottom: 8px;
+}
+#tour {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+#tour.in {
+  opacity: 1;
+  transform: none;
+}
       @media (prefers-reduced-motion: reduce) {
         .go:active {
           transform: none;
@@ -6370,7 +6389,7 @@ function staff(k) {
   G.staff = G.staff || {};
   if (!G.staff[k]) {
     const nm = NATIONS[0],
-      h = hashN((US().name || '') + k) >>> 0,
+      h = Math.floor(hashN((US().name || '') + k) * 4294967296),
       name =
         k === 'chair' && G.board
           ? G.board.name
@@ -6501,13 +6520,24 @@ const TOUR = [
 ];
 let tourSteps = null,
   tourI = 0,
+  tourWalk = false, // the full tour: he walks to each screen himself
   tourEl = null,
   tourHL = null;
 const tourOn = () => !!tourSteps;
+const TAB_NAME = { today: 'Today', squad: 'Squad', train: 'Training', tactics: 'Tactics', club: 'Club' };
+/* where he is now, in the same terms as a step's tab */
+const tourHere = () => (tab === 'club' ? `club:${clubSub}` : tab);
+const placeName = t => {
+  const [a, b] = t.split(':');
+  return b ? `Club · ${CLUB_SUBS.find(x => x[0] === b)[1]}` : TAB_NAME[a];
+};
+/* does he still have to go somewhere for this step? Today is always in view on a wide screen */
+const tourAway = s => !(s.tab === 'today' && wide()) && tourHere() !== s.tab;
 /* the full tour, after founding a club */
 function startTour() {
   tourSteps = TOUR.filter(s => s.intro);
   tourI = 0;
+  tourWalk = true;
   showTour();
 }
 /* the ?: just this screen */
@@ -6516,6 +6546,7 @@ function helpTour() {
     list = TOUR.filter(s => s.tab === here && s.intro !== 2);
   tourSteps = list.length ? list : TOUR.filter(s => s.intro === 1);
   tourI = 0;
+  tourWalk = false;
   showTour();
 }
 function endTour() {
@@ -6532,27 +6563,20 @@ function clearTour() {
   tourEl = null;
   document.body.classList.remove('touring');
 }
-function showTour() {
-  clearTour();
-  if (!tourOn()) return;
-  const s = tourSteps[tourI],
-    n = tourSteps.length,
-    full = tourSteps.some(x => x.intro === 2);
-  /* on a wide screen Today is the left column, not a tab */
-  if (s.tab !== 'today' || !wide()) goTo(s.tab);
-  else renderPanel();
-  const el = s.at();
-  document.body.classList.add('touring');
-  if (el) {
-    el.classList.add('tourhl');
-    tourHL = el;
-    el.scrollIntoView({ block: 'center', behavior: 'instant' });
-  }
+function tourBubble(who, place, text, buttons) {
   tourEl = document.createElement('div');
   tourEl.id = 'tour';
-  tourEl.innerHTML = `${sayer(s.who, s.t)}<div class="tbtn"><span>${n > 1 ? `${tourI + 1} of ${n}` : ''}</span>${tourI < n - 1 ? `<button class="opt" data-tour="skip">${full ? 'Skip tour' : 'Close'}</button>` : ''}<button class="opt pri" data-tour="next">${tourI === n - 1 ? 'Done' : 'Next'}</button></div>`;
+  tourEl.innerHTML = `<div class="tplace">${place}</div>${sayer(who, text)}<div class="tbtn">${buttons}</div>`;
   document.body.appendChild(tourEl);
-  /* desktop: next to what it points at; phone: along the bottom */
+}
+function tourMark(el) {
+  if (!el) return;
+  el.classList.add('tourhl');
+  tourHL = el;
+}
+/* desktop: the bubble sits next to what it points at; phone: along the bottom */
+function tourPlace(el) {
+  if (!tourEl) return;
   if (wide() && el) {
     const r = el.getBoundingClientRect(),
       w = 340,
@@ -6560,15 +6584,65 @@ function showTour() {
       x = right ? r.right + 16 : Math.max(16, r.left - w - 16);
     tourEl.classList.add('side');
     tourEl.style.left = `${Math.min(x, innerWidth - w - 16)}px`;
-    tourEl.style.top = `${clamp(r.top, 16, innerHeight - 240)}px`;
+    tourEl.style.top = `${clamp(r.top, 16, innerHeight - 260)}px`;
   }
+  tourEl.classList.add('in');
+}
+function showTour() {
+  clearTour();
+  if (!tourOn()) return;
+  const s = tourSteps[tourI],
+    n = tourSteps.length,
+    skip = `<button class="opt" data-tour="skip">${tourWalk ? 'Skip tour' : 'Close'}</button>`;
+  document.body.classList.add('touring');
+  /* first he goes there himself: point at the tab (then the Club section) and wait for the tap */
+  if (tourWalk && tourAway(s)) {
+    const [a, b] = s.tab.split(':'),
+      top = tab !== a,
+      btn = top ? $(`#tabs [data-t="${a}"]`) : $(`[data-cs="${b}"]`),
+      name = top ? TAB_NAME[a] : CLUB_SUBS.find(x => x[0] === b)[1];
+    tourMark(btn);
+    if (btn) btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    tourBubble(
+      s.who,
+      placeName(tourHere()),
+      top
+        ? `Let's have a look at ${name}. Tap it ${wide() ? 'up here' : 'down here'}.`
+        : `Now ${name}, along the top.`,
+      `<span></span>${skip}`
+    );
+    tourPlace(btn);
+    return;
+  }
+  if (tourAway(s)) goTo(s.tab);
+  else if (s.tab === 'today' && wide()) renderPanel();
+  const el = s.at();
+  tourMark(el);
+  tourBubble(
+    s.who,
+    placeName(s.tab),
+    s.t,
+    `<span>${n > 1 ? `${tourI + 1} of ${n}` : ''}</span>${tourI < n - 1 ? skip : ''}<button class="opt pri" data-tour="next">${tourI === n - 1 ? 'Done' : 'Next'}</button>`
+  );
+  /* he arrives at the top of the screen; it then scrolls gently to the part being explained */
+  if (el) {
+    scrollTo({ top: 0, behavior: 'instant' });
+    /* a tall part is shown from its top, a small one in the middle of the screen */
+    const tall = el.getBoundingClientRect().height > innerHeight * 0.55;
+    setTimeout(() => el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: 'smooth' }), 120);
+    setTimeout(() => tourPlace(el), 650);
+  } else tourPlace(null);
 }
 if (typeof addEventListener === 'function')
   document.addEventListener('click', e => {
+    if (!tourOn()) return;
     const b = e.target.closest('[data-tour]');
-    if (!b) return;
-    if (b.dataset.tour === 'skip' || ++tourI >= tourSteps.length) return endTour();
-    showTour();
+    if (b) {
+      if (b.dataset.tour === 'skip' || ++tourI >= tourSteps.length) return endTour();
+      return showTour();
+    }
+    /* waiting for him to tap a tab: once he's there (or one level closer), carry on */
+    if (tourWalk && tourHL && !tourEl.querySelector('[data-tour="next"]')) showTour();
   });
 
 /* ----- pointers on Today ----- */

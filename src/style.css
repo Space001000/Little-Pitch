@@ -2718,3 +2718,22 @@ td.lgl {
     0 0 0 3px var(--acc),
     0 0 0 100vmax rgba(10, 14, 22, 0.45);
 }
+.tplace {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mut);
+  margin-bottom: 8px;
+}
+#tour {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+#tour.in {
+  opacity: 1;
+  transform: none;
+}

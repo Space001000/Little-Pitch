@@ -57,16 +57,20 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     if (!(await p.evaluate(() => document.getElementById('onb').hidden)))
       errs.push('new-club screens still open');
     /* the guided tour: after founding on the phone it runs by itself; on desktop the ? starts it */
-    /* phone: the full tour after founding (7 steps); desktop: the ? explains the screen you're on (Squad: 2 steps) */
+    /* phone: the full tour after founding (it asks him to tap each tab himself); desktop: the ? explains the
+       screen you're on (Squad: 2 steps) */
     if (tag !== 'phone') await p.click('#helpBtn');
-    for (let i = 0; i < (tag === 'phone' ? 7 : 2); i++) {
-      if (!(await p.$('#tour'))) {
-        errs.push(`tour: no bubble at step ${i + 1}`);
-        break;
+    for (let i = 0, said = 0; i < 20 && (await p.$('#tour')); i++) {
+      await p.waitForTimeout(750);
+      if (!(await p.$('.tourhl'))) errs.push(`tour: nothing highlighted at bubble ${i + 1}`);
+      if (await p.$('[data-tour="next"]')) {
+        said++;
+        await shot('tour-' + said);
+        await p.click('[data-tour="next"]');
+      } else {
+        await shot('tour-go-' + (i + 1));
+        await p.click('.tourhl');
       }
-      if (!(await p.$('.tourhl'))) errs.push(`tour: nothing highlighted at step ${i + 1}`);
-      await shot('tour-' + (i + 1));
-      await p.click('[data-tour="next"]');
     }
     if (await p.$('#tour')) errs.push('tour: still open after the last step');
     /* a pointer from someone at the club on Today, in pre-season with money in the bank */
