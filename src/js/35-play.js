@@ -457,7 +457,8 @@ function contests() {
                 (has(m.p, 'aerial') ? 0.35 : 0) &&
             !(m === b.last && M.t - b.lastT < 0.35) &&
             !thrownBy(m) &&
-            (m.kid !== b.kid || sp < 4)
+            /* a keeper gets another go at a back pass he didn't take cleanly; anyone else gets one try per ball */
+            (m.kid !== b.kid || sp < 4 || (m.gk && b.last && b.last.ti === m.ti))
         )
         .sort((a, c) => d2(a, b) - d2(c, b));
   for (const m of cs) {
@@ -468,7 +469,7 @@ function contests() {
       ? 0.86 + (0.08 * (m.p.pas + m.p.drb)) / 100 - Math.max(0, 0.65 - pq) * 0.55
       : 0.5 + m.p.tac / 250;
     p -= Math.max(0, sp - 15) / 40 + (b.h > 0.5 && !m.gk ? 0.15 : 0);
-    if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 16) p = 0.95;
+    if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 16) p = mine ? 0.98 : 0.95;
     if (b.h > 0.9 && has(m.p, 'aerial')) p += 0.2;
     if (m === air) p = mine ? 0.9 : 0.96;
     if (R() < p) {
