@@ -28,6 +28,9 @@ const INTENS = [
   ['normal', 'Normal', 1, 7],
   ['hard', 'Hard', 1.5, 12]
 ];
+/* familiarity a match adds to the style played, and the extra for playing it from kick-off to the end */
+const FAM_MATCH = 2,
+  FAM_KEPT = 1;
 const PF_STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'tec', 'str', 'sta'];
 const MAX_INJ = 3;
 

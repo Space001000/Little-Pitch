@@ -401,6 +401,12 @@ function fulltime() {
   draw();
   const won = [M.score[0] > M.score[1], M.score[1] > M.score[0]],
     lost = [won[1], won[0]];
+  /* playing a style on a Saturday makes a team a little more used to it; more if they kept to it all match */
+  for (const t of M.teams) {
+    const st = t.tactic.style;
+    if (t.club && t.club.fam && st in t.club.fam)
+      t.club.fam[st] = Math.min(100, t.club.fam[st] + FAM_MATCH + (st === t.style0 ? FAM_KEPT : 0));
+  }
   for (const m of M.ms) {
     const p = m.p;
     /* form: goals and results move it, confidence decides how far */

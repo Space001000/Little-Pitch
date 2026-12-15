@@ -52,6 +52,8 @@ function startMatch(fr) {
     col2: kits.get(T).col2,
     tactic: { ...T.tactic },
     fam: T.fam,
+    club: T,
+    style0: T.tactic.style,
     sp: T.sp,
     ti
   });

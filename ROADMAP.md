@@ -85,3 +85,5 @@ Only worth doing if playing shows they matter.
 - ✅ Away kits: every club has one (picked in Edit club, or made from its second colour); the away side changes when the shirts look alike, and both fall back to plain white or black.
 - ✅ Training list: position chips, sort (by position, best in the drill's main stat, quickest learners, youngest) and an Extra work toggle.
 - ✅ Keepers show and train only what they use: the four keeper stats plus pace, strength and stamina (GK_OUT). Their other stats stay in the save, hidden.
+- ✅ Scouting about 1.75× faster (SCOUT_DAY), and the scout names the next window's players a week early (the week before mid-season and the last week of the season), with a nudge under Needs attention.
+- ✅ Familiarity also grows from matches: +2 for the style played, +1 more if kept from kick-off (FAM_MATCH, FAM_KEPT).

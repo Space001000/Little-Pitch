@@ -11,6 +11,8 @@ function crowdShare(home) {
 }
 const homeLift = home => 0.008 + 0.022 * crowdShare(home);
 
+/* how much the scout learns about a watched player per day (a week is about six days) */
+const SCOUT_DAY = 0.06;
 const winOpen = () => G.pre > 0 || G.week === 6 || G.week === 7;
 const winKey = () => `${G.season}-${G.pre > 0 ? 'pre' : G.week < 6 ? 'early' : G.week <= 7 ? 'mid' : 'late'}`;
 const knOf = id => (G.kn && G.kn[id]) || 0;
@@ -107,11 +109,23 @@ function genMarket() {
 }
 const mktPlayer = e =>
   e.club < 0 ? e.p : (G.teams[e.club] && G.teams[e.club].squad.find(p => p.id === e.id)) || null;
+/* the window the scout is already hearing about: the week before mid-season, and the last week of the season */
+const nextWinKey = () =>
+  G.pre > 0 ? null : G.week === 5 ? `${G.season}-mid` : G.week === WEEKS - 1 ? `${G.season + 1}-pre` : null;
 function ensureMarket() {
   if (winOpen() && (!G.mkt || G.mkt.key !== winKey())) {
     G.mkt = null;
     G.offers = [];
     genMarket();
+    save();
+  } else if (winOpen() && G.mkt.preview) {
+    delete G.mkt.preview;
+    save();
+  } else if (!winOpen() && nextWinKey() && (!G.mkt || G.mkt.key !== nextWinKey())) {
+    G.mkt = null;
+    genMarket();
+    G.mkt.key = nextWinKey();
+    G.mkt.preview = true;
     save();
   }
 }
@@ -120,7 +134,7 @@ function scoutDays(n, notes) {
   if (!G.club) return;
   for (const id of G.watch || []) {
     const p = findAny(id);
-    if (p) learn(id, 0.035 * n * scoutMul(), notes, p);
+    if (p) learn(id, SCOUT_DAY * n * scoutMul(), notes, p);
   }
   if (!winOpen()) return;
   const T = US();
@@ -341,7 +355,7 @@ function renderTransfers() {
  <h3>Scouting</h3><p class="note">Your scout watches up to ${watchMax()} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
  ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${pName(p)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
  ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: ${G.mkt.tip.short ? `we're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}` : `we could do with a better ${{ GK: 'keeper', DF: 'defender', MF: 'midfielder', FW: 'forward' }[G.mkt.tip.need]}`}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>. <button class="lnk" data-mshow="1">Show me</button></div>` : ''}
- <h3>On the market</h3>${
+ <h3>${G.mkt && G.mkt.preview ? "Players we've heard about" : 'On the market'}</h3>${G.mkt && G.mkt.preview ? `<p class="note">The window opens ${G.week === 5 ? 'next week' : 'in pre-season'}. These are the players likely to be available, so you can start scouting them now.</p>` : ''}${
    !G.mkt
      ? `<p class="note">The market fills up when the window opens (${nextWin}). You can still scout players at other clubs: tap a club's player on the League tab... or just wait for the window.</p>`
      : `<div class="mfil"><div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-mf="${f}" aria-pressed="${mktF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>

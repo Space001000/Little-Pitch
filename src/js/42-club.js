@@ -225,6 +225,8 @@ function attention() {
       `Cash runs out in about ${Math.max(1, Math.round(C.cash / -perWk))} weeks at this rate`,
       'club:money'
     ]);
+  if (!winOpen() && nextWinKey() && !(G.mkt && G.mkt.key === nextWinKey() && G.watch && G.watch.length))
+    out.push(['', '🔭', 'The scout has names for the next transfer window', 'club:mkt']);
   const ending = T.squad.filter(p => p.con <= 1 && !p.renew);
   if (ending.length && (G.week >= 8 || G.week >= WEEKS))
     out.push([
