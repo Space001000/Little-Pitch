@@ -4,28 +4,25 @@ What we have agreed to build, in order. Plans change as we play; update this fil
 Status: ✅ done · 🔨 in progress · 📋 agreed, not started · 💭 idea, still to discuss · ❔ parked · ❌ dropped
 
 ## Next 📋
-From the audit (`AUDIT.md`). Not yet chosen which comes first: sharing-ready (3) or long-term play (1, 2).
-1. **Money guardrails:** renewals respect the wage limit and red cash; debt has a real but gentle consequence;
-   a board target that doesn't drop with a weakening squad. Money over many seasons is untested.
-2. **A living league:** AI clubs renew, release, buy cheaply and promote youth; players retire (ours too).
-3. **Saves:** a version number with step-by-step upgrades; export and import.
-4. **Management tests in the repo** (only the UI smoke test, `npm run ui`, exists).
-5. **The board's wish** (shown since founding a club) judged at season end.
-
-## Match engine upkeep 🔧
-Done on 15 December 2026 (see the Done list); what's left, for when it's worth it:
-- Split the other long functions (`ballStep`, `offBall`, `shoot`, `think`) the way `decide` was split.
-- Move the choice numbers of shooting, counters and wing play into `PREF` (carries, moments of magic,
-  clearances and goal kicks are done).
-- Moments of magic, first-time clearances and set pieces still choose on their own. That's deliberate for now:
-  magic is meant to be special, a clearance has no team-mate to pick, and set pieces follow the manager's routine.
-- Goals drifted down with this round (2.81 → 2.41 on four seed sets). Inside 1.5–3; watch it in play.
+Reviewed on 15 December 2026, after the engine upkeep. In order:
+1. 💭 **A first session that isn't overwhelming.** First outside feedback (a colleague, 15 December): "the menu is
+   overwhelming, but the footballers are amazing". To discuss before building.
+2. **Money and the board:** renewals respect the wage limit and red cash; debt has a real but gentle consequence;
+   a target that makes sense for the squad; the board's wish (shown since founding a club) judged at season end;
+   a ten-season money test in the repo.
+3. **A living league:** AI clubs renew, release, buy cheaply and promote youth; players retire (ours too).
+4. **Suspensions:** a red card, or a fifth yellow, means missing the next match.
+5. **A cup** alongside the league (midweek ties); friendlies on cup days once you're out.
+6. **Promotion and relegation** across a few divisions (needs 3).
+7. **Saves that survive updates:** a version number with step-by-step upgrades; export and import. Not urgent
+   for the owner; matters once other people keep a club going.
+- **Scouts who are sometimes wrong:** an early read can be a grade off and corrects itself as he keeps watching.
+- Tests come with each item (for example the money test above), not as a separate item.
 
 ## Player brain 📋
 - Duel memory: a player remembers who beat him in this match; tackled twice by the same full-back makes a
   winger more careful against him, beating him makes him bolder.
-- Shielding and hold-up play: finish the switched-off "hold" option, so strong strikers can keep the ball under
-  pressure and wait for support.
+- Shielding and hold-up play, so strong strikers can keep the ball under pressure and wait for support.
 
 ## Match look 📋
 From the owner's reference recordings: we take the broadcast feel only; art, HUD and screens stay our own.
@@ -34,20 +31,25 @@ From the owner's reference recordings: we take the broadcast feel only; art, HUD
 - ❔ Goal replays from a second camera beside or behind the goal (owner unsure).
 - ❌ Brighter pitch: dropped, the owner likes the pitch as it is.
 
-## Later 💭
-- A cup alongside the league (midweek ties); friendlies on cup days once you're out.
-- Promotion and relegation across a few divisions (needs the living league).
-- Form and morale across matches; suspensions from cards.
-- Loans; scouts who sometimes get it wrong.
+## Match engine upkeep ❔
+Parked: do these only when working in that code anyway.
+- Split the other long functions (`ballStep`, `offBall`, `shoot`, `think`) the way `decide` was split.
+- Move the choice numbers of shooting, counters and wing play into `PREF`.
+- Moments of magic, first-time clearances and set pieces choose on their own, deliberately: magic is meant to be
+  special, a clearance has no team-mate to pick, and set pieces follow the manager's routine.
 
 ## Open points in the match 💭
-Only worth doing if playing shows they matter. A match is about 6.5 minutes of football (45 match minutes
-pass in about 195 seconds of play), so restarts are few by design: about 3 throw-ins, 2 goal kicks and
-0.5 corners a match is in proportion. To reach football scorelines in that time, shots are few (5–6 a
-match) and go in often (about 40%).
-- Built-up attacks rarely score: most goals come from mistakes punished within seconds.
-- Counter doesn't help an outmatched squad yet: the deep block concedes as many shots as any style.
-- From the reference video: our players bunch more around the ball; worth measuring (players within 8 m of the ball).
+To measure again, not to build. A match is about 6.5 minutes of football (45 match minutes pass in about 195
+seconds of play), so restarts are few by design (about 3 throw-ins, 2 goal kicks and 0.5 corners a match), and
+shots are few (5–6 a match) and go in often (about 40%).
+- Goals drifted from 2.81 to 2.41 with the engine upkeep (four seed sets). Inside 1.5–3; watch it in play.
+- Built-up attacks used to rarely score; build-up play, cutting inside and headers have changed that since.
+- Counter used to not help an outmatched squad; written before the Counter style was built.
+- Our players may bunch more around the ball than in the reference video (players within 8 m of the ball).
+
+## Dropped ❌
+- Loans: a lot of system for little fun at this size.
+- "Form and morale across matches": form already carries over between matches; only suspensions were missing.
 
 ## Done ✅
 - ✅ Engine upkeep (15 Dec): `decide` split into option builders (136 lines instead of 375), dead hold option
