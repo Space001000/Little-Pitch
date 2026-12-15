@@ -7873,7 +7873,47 @@ const PREF = {
     forward: 0.06, // value bonus per 10 m a header moves the ball towards goal
     free: 0.25, // value bonus for a receiver with nobody near him
     runner: 0.2 // value bonus for flicking it on into a team-mate's run
-  }
+  },
+  /* running with the ball: factors (×) on a carry's value, unless marked + */
+  carry: {
+    wideInside: 1.35, // a wide man coming inside, Cuts inside
+    wideInsideCrosser: 0.8, // ... Crosser (he'd rather go down the line)
+    invertIn: 1.2, // inverted winger (strong foot on the inside) coming in: this + invertInSho × shooting / 100
+    invertInSho: 0.3,
+    classicIn: 0.9, // a classic winger coming inside
+    lineCrosser: 1.3, // down the line, Crosser
+    lineStyle: 0.3, // down the line, Wing play: × (1 + this × familiarity)
+    lineInvert: 0.92, // down the line, inverted winger
+    lineClassic: 1.08, // down the line, classic winger
+    acrossLook: 1.4, // cutting across his marker: the better look at goal is worth this + acrossEgo × ego
+    acrossEgo: 0.6,
+    egoBase: 0.9, // × (this + egoAdd × ego)
+    egoAdd: 0.25,
+    show: 1.3, // Showboat
+    short: 0.1, // Tiki-taka: × (1 − this × familiarity)
+    counter: 1.3, // on a counter, heading forward
+    ment: 0.1, // × (1 + this × mentality)
+    keepGoing: 0.03 // + for carrying on the way he set off
+  },
+  /* a moment of magic: + on the option the inspiration fits */
+  spark: {
+    burstRun: 0.06, // burst: a long run forward
+    passKiller: 0.035, // vision: a through ball or a ball to a runner
+    shot: 0.08, // the shooter wants a go
+    burstShot: 0.05, // burst: shoot when in range
+    burstRecycle: -0.03 // burst: don't play it back
+  },
+  /* a clearance near his own goal: its value is (val × these) − the rest */
+  clearValue: {
+    gain: 0.2, // × the value where it lands
+    loss: 0.6, // × the danger if they win it there
+    here: 0.12, // × the danger of losing it where he stands (taken off: he'd rather get rid of it)
+    calm: 0.035, // − × (composure + passing / 100 − 0.9): calm players play out
+    short: 0.02, // − × familiarity, Tiki-taka
+    pressed: 0.02 // − when not under real pressure
+  },
+  /* goal kicks: the chance of going long, before familiarity and pressing are counted */
+  goalKick: { short: 0.12, wing: 0.4, direct: 0.7, shoot: 0.5, other: 0.35, pressed: 0.2 }
 };
 
 /* ===== 33y-instructions.js ===== */
@@ -8297,6 +8337,8 @@ function decide(m) {
       (1 - m.p.ps.cmp) * (press < 2 ? 0.08 : 0),
     noise = () => 1 + rnd(-1, 1) * nz * 0.5,
     here = loss(b.x, b.y, ti);
+  /* what every option builder below works from */
+  const c = { T, st, f, ti, dr, gx, b, D, opp, press, ment, cnt, noise, here };
   if (m.head && D < 16) {
     shoot(m);
     return;
@@ -8305,6 +8347,141 @@ function decide(m) {
   sparkCheck(m, D, press);
   if (m.skill && !m.skill.done) return;
   const opts = [];
+  shotOption(m, c, opts);
+  passOptions(m, c, opts);
+  throughOptions(m, c, opts);
+  lineOptions(m, c, opts);
+  crossOptions(m, opts, here, noise);
+  if (!m.gk && !M.deadBall) carryOptions(m, opts, here, noise, opp, f, st, cnt, ment);
+  clearOption(m, c, opts);
+  if (!opts.length) {
+    m.cd = 0.3;
+    return;
+  }
+  /* goal kicks: long or short is the plan's call (style, and how high they press); the keeper picks the target */
+  if (M.gkTake) {
+    const hi = M.ms.filter(o => o.ti !== ti && !o.gk && Math.abs(o.x - ownGX(ti)) < 32).length,
+      G0 = PREF.goalKick,
+      base = { short: G0.short, wing: G0.wing, direct: G0.direct, shoot: G0.shoot }[st] ?? G0.other,
+      pl = clamp(G0.other + (base - G0.other) * (0.4 + 0.6 * f) + (hi >= 4 ? G0.pressed : 0), 0.05, 0.9),
+      long = R() < pl,
+      keep = opts.filter(o => (o.kind === 'long') === long);
+    if (keep.length) opts.splice(0, opts.length, ...keep);
+  }
+  /* he only considers team-mates he has noticed */
+  if (!m.gk && !M.gkTake) {
+    const vis = opts.filter(
+      o =>
+        !o.t || o.area || sparkOn(m, 'pass') || (m.lay && m.lay.t > M.t && o.t === m.lay.to) || knows(m, o.t)
+    );
+    if (vis.length) opts.splice(0, opts.length, ...vis);
+  }
+  /* the manager's instructions for him, before dribbles are narrowed down, so Cut inside can keep the cut in the running */
+  if (m.p.ins) for (const o of opts) o.v += insBias(m, o, D);
+  /* dribbling is one idea, not seven: only his two best directions stay in the running */
+  {
+    const dr = opts.filter(o => o.k === 'drib').sort((a, c) => c.v - a.v);
+    for (const o of dr.slice(2)) opts.splice(opts.indexOf(o), 1);
+  }
+  for (const o of opts) o.v += habit(m, o, D, press) + shoutBias(m, o, D);
+  sparkBias(m, c, opts);
+  /* first time: the move was planned, and if the ball is on he plays it without a second thought */
+  let first = null;
+  if (m.lay && m.lay.t > M.t && M.t - (m.rcvT || -9) < 0.45) {
+    for (const o of opts)
+      if (o.t === m.lay.to && o.k === 'pass' && (o.succ ?? 0.6) > 0.45 && (!first || o.v > first.v))
+        first = o;
+    if (first && R() > 0.4 + 0.5 * m.p.aw) first = null;
+  }
+  const [ch, top] = first
+    ? [first, false]
+    : choose(m, opts, m.spark && m.spark.t > M.t && m.spark.kind === 'pass' ? 1 : f, press);
+  if (first && chat()) say(pick([`${m.p.name} lays it off first time.`, `Neat one-touch from ${m.p.name}.`]));
+  if (m.spark && m.spark.kind !== 'burst' && m.spark.t > M.t && (ch.k === 'shoot' || ch.k === 'pass')) {
+    if (m.spark.kind === 'pass' && ch.k === 'pass') m.sparkKick = true;
+    if (m.spark.kind === 'shot' && ch.k === 'shoot') m.sparkKick = true;
+    m.spark.t = M.t;
+    if (m.sparkKick && chat())
+      say(ch.k === 'shoot' ? `${m.p.name} fancies this...` : `What vision from ${m.p.name}!`, '✨');
+  }
+  emit('decide', { m, ch, top });
+  insNotice(m, ch, D);
+  if (ch.k === 'shoot') {
+    shoot(m);
+    return;
+  }
+  if (ch.k === 'drib') {
+    if (ch.cut) {
+      m.cutN = cutting(m) ? (m.cutN || 1) + 1 : 1;
+      m.cutT = M.t;
+    }
+    startCarry(m, ch);
+    /* the shooting moment lasts as long as the move, and a little after */
+    if (ch.cut) m.cutEnd = m.carry.t + 1.5;
+    if (ch.across && chat()) say(`${m.p.name} shifts it across his man...`);
+    return;
+  }
+  m.carry = null;
+  /* the move he had in mind: the receiver knows where the next ball goes, the passer goes for the return */
+  if (ch.lay && ch.t) {
+    ch.t.lay = { to: ch.lay, t: M.t + 3 };
+    if (ch.lay === m) {
+      m.run = 2.4;
+      m.rx = clamp(m.x + dir(ti) * 10, 2, PW - 2);
+      m.ry = clamp(m.y + (m.y - ch.ty) * 0.2, 3, PH - 3);
+    } else if (!(ch.lay.run > 0) && !offsidePos(ch.lay, ti, b.x)) {
+      /* the third man goes as the ball is played, so he is free when the lay-off comes */
+      const L2 = ch.lay;
+      L2.run = 2.2;
+      L2.rx = clamp(L2.x + dir(ti) * 9, 2, PW - 2);
+      L2.ry = clamp(L2.y + (PH / 2 - L2.y) * 0.15, 3, PH - 3);
+    }
+  }
+  m.lay = null;
+  kick(m, ch.tx, ch.ty, ch.t, ch.kind, ch.va);
+  m.kickT = M.t;
+  if (ch.kind === 'clear') {
+    if (chat() || R() < 0.3)
+      say(
+        pick([
+          `${m.p.name} hacks it clear.`,
+          `${m.p.name} just boots it away.`,
+          `Big clearance from ${m.p.name}.`
+        ])
+      );
+    return;
+  }
+  passTalk(m, ch);
+}
+
+/* the commentator on a pass in open play */
+function passTalk(m, ch) {
+  if (chat()) {
+    if (ch.kind === 'cutback') say(`${m.p.name} pulls it back for ${ch.t.p.name}!`);
+    else if (ch.kind === 'cross')
+      say(
+        ch.area && R() < 0.5
+          ? `${m.p.name} swings it into the box!`
+          : `${m.p.name} whips in a cross${R() < 0.5 ? ` toward ${ch.t.p.name}` : ''}`
+      );
+    else if (ch.kind === 'through' || (ch.kind === 'long' && ch.t.run > 0))
+      say(`${m.p.name} slides ${ch.t.p.name} through!`);
+    else if (ch.kind === 'long' && R() < 0.3) say(`${m.p.name} sends ${ch.t.p.name} through!`);
+    else if (R() < 0.12)
+      say(
+        vp([
+          `${m.p.name} finds ${ch.t.p.name}.`,
+          `Lovely ball from ${m.p.name}.`,
+          `${m.p.name} picks out ${ch.t.p.name}.`,
+          `Quick feet, quick pass.`,
+          ...(Math.abs(ch.t.y - PH / 2) > PH * 0.3 ? [`${m.p.name} spreads it wide to ${ch.t.p.name}.`] : []),
+          ...(Math.abs(ch.t.y - m.y) > PH * 0.45 ? [`${m.p.name} switches the play.`] : [])
+        ])
+      );
+  }
+}
+function shotOption(m, c, opts) {
+  const { T, st, f, ti, dr, gx, b, D, opp, press, ment, cnt, noise, here } = c;
   if (!m.gk && D < 38) {
     const ang = Math.abs(PH / 2 - b.y) / Math.max(D, 1);
     const pg =
@@ -8331,6 +8508,10 @@ function decide(m) {
         noise()
     });
   }
+}
+
+function passOptions(m, c, opts) {
+  const { T, st, f, ti, dr, gx, b, D, opp, press, ment, cnt, noise, here } = c;
   /* good passers ping it in firmly, harder to cut out; poor ones play it soft */
   const firm = 3 + (pasOf(m) / 100) * 8;
   for (const t of M.ms) {
@@ -8407,6 +8588,10 @@ function decide(m) {
       lay
     });
   }
+}
+
+function throughOptions(m, c, opts) {
+  const { T, st, f, ti, dr, gx, b, D, opp, press, ment, cnt, noise, here } = c;
   /* through ball: play it into the space a running team-mate is heading for, beyond the last defender */
   if (!m.gk)
     for (const t of M.ms) {
@@ -8448,6 +8633,10 @@ function decide(m) {
         va
       });
     }
+}
+
+function lineOptions(m, c, opts) {
+  const { T, st, f, ti, dr, gx, b, D, opp, press, ment, cnt, noise, here } = c;
   /* down the line: play it into the space ahead of a wide team-mate on this flank, for him to run onto */
   if (!m.gk && Math.abs(b.y - PH / 2) > 14)
     for (const t of M.ms) {
@@ -8474,8 +8663,10 @@ function decide(m) {
       const v = (succ * val(tx, ty, ti) - (1 - succ) * (0.5 * here + 0.5 * loss(tx, ty, ti))) * noise();
       opts.push({ k: 'pass', kind: lofted ? 'long' : 'through', line: true, t, tx, ty, va, v });
     }
-  crossOptions(m, opts, here, noise);
-  if (!m.gk && !M.deadBall) carryOptions(m, opts, here, noise, opp, f, st, cnt, ment);
+}
+
+function clearOption(m, c, opts) {
+  const { T, st, f, ti, dr, gx, b, D, opp, press, ment, cnt, noise, here } = c;
   /* clearance: under pressure near our own goal, just get rid of it, upfield and towards the touchline.
      Composed players and good passers would rather play out; tiki-taka sides try to as well */
   if (!m.gk && fx(b.x, ti) < 32 && press < 3.5) {
@@ -8487,49 +8678,19 @@ function decide(m) {
       tx,
       ty,
       v:
-        (0.2 * val(tx, ty, ti) - 0.6 * loss(tx, ty, ti) - here * 0.12) * noise() -
-        0.035 * (m.p.ps.cmp + m.p.pas / 100 - 0.9) -
-        (st === 'short' ? 0.02 * f : 0) -
-        (press > 2 ? 0.02 : 0)
+        (PREF.clearValue.gain * val(tx, ty, ti) -
+          PREF.clearValue.loss * loss(tx, ty, ti) -
+          here * PREF.clearValue.here) *
+          noise() -
+        PREF.clearValue.calm * (m.p.ps.cmp + m.p.pas / 100 - 0.9) -
+        (st === 'short' ? PREF.clearValue.short * f : 0) -
+        (press > 2 ? PREF.clearValue.pressed : 0)
     });
   }
-  /* keep it: shield, turn, wait for support. Only worth it with a bit of space, and patience runs out */
-  if (false && !m.gk && press > 2.2) {
-    m.holdT = m.holdT || 0;
-    opts.push({
-      k: 'hold',
-      v: val(b.x, b.y, ti) * (0.9 - Math.min(0.5, m.holdT * 0.18)) * (1 - ment * 0.06) * noise()
-    });
-  }
-  if (!opts.length) {
-    m.cd = 0.3;
-    return;
-  }
-  /* goal kicks: long or short is the plan's call (style, and how high they press); the keeper picks the target */
-  if (M.gkTake) {
-    const hi = M.ms.filter(o => o.ti !== ti && !o.gk && Math.abs(o.x - ownGX(ti)) < 32).length,
-      base = { short: 0.12, wing: 0.4, direct: 0.7, shoot: 0.5 }[st] ?? 0.35,
-      pl = clamp(0.35 + (base - 0.35) * (0.4 + 0.6 * f) + (hi >= 4 ? 0.2 : 0), 0.05, 0.9),
-      long = R() < pl,
-      keep = opts.filter(o => (o.kind === 'long') === long);
-    if (keep.length) opts.splice(0, opts.length, ...keep);
-  }
-  /* he only considers team-mates he has noticed */
-  if (!m.gk && !M.gkTake) {
-    const vis = opts.filter(
-      o =>
-        !o.t || o.area || sparkOn(m, 'pass') || (m.lay && m.lay.t > M.t && o.t === m.lay.to) || knows(m, o.t)
-    );
-    if (vis.length) opts.splice(0, opts.length, ...vis);
-  }
-  /* the manager's instructions for him, before dribbles are narrowed down, so Cut inside can keep the cut in the running */
-  if (m.p.ins) for (const o of opts) o.v += insBias(m, o, D);
-  /* dribbling is one idea, not seven: only his two best directions stay in the running */
-  {
-    const dr = opts.filter(o => o.k === 'drib').sort((a, c) => c.v - a.v);
-    for (const o of dr.slice(2)) opts.splice(opts.indexOf(o), 1);
-  }
-  for (const o of opts) o.v += habit(m, o, D, press) + shoutBias(m, o, D);
+}
+
+function sparkBias(m, c, opts) {
+  const { T, st, f, ti, dr, gx, b, D, opp, press, ment, cnt, noise, here } = c;
   /* inspired: the burst wants to run, the passer sees the killer ball, the shooter wants a go */
   if (m.spark && m.spark.t > M.t) {
     const k = m.spark.kind;
@@ -8540,114 +8701,15 @@ function decide(m) {
         o.Lf >= 6 &&
         Math.cos(Math.atan2(o.py - b.y, o.px - b.x)) * dr > 0.4
       )
-        o.v += 0.06;
+        o.v += PREF.spark.burstRun;
       if (k === 'pass' && (o.kind === 'through' || o.line || (o.kind === 'long' && o.t && o.t.run > 0)))
-        o.v += 0.035;
-      if (k === 'shot' && o.k === 'shoot') o.v += 0.08;
+        o.v += PREF.spark.passKiller;
+      if (k === 'shot' && o.k === 'shoot') o.v += PREF.spark.shot;
       /* in full flight, or just past his man: go for goal, don't recycle it */
-      if (k === 'burst' && o.k === 'shoot' && D < 24) o.v += 0.05;
-      if (k === 'burst' && o.k === 'pass' && o.kind === 'pass' && (o.tx - b.x) * dr < 3) o.v -= 0.03;
+      if (k === 'burst' && o.k === 'shoot' && D < 24) o.v += PREF.spark.burstShot;
+      if (k === 'burst' && o.k === 'pass' && o.kind === 'pass' && (o.tx - b.x) * dr < 3)
+        o.v += PREF.spark.burstRecycle;
     }
-  }
-  /* first time: the move was planned, and if the ball is on he plays it without a second thought */
-  let first = null;
-  if (m.lay && m.lay.t > M.t && M.t - (m.rcvT || -9) < 0.45) {
-    for (const o of opts)
-      if (o.t === m.lay.to && o.k === 'pass' && (o.succ ?? 0.6) > 0.45 && (!first || o.v > first.v))
-        first = o;
-    if (first && R() > 0.4 + 0.5 * m.p.aw) first = null;
-  }
-  const [ch, top] = first
-    ? [first, false]
-    : choose(m, opts, m.spark && m.spark.t > M.t && m.spark.kind === 'pass' ? 1 : f, press);
-  if (first && chat()) say(pick([`${m.p.name} lays it off first time.`, `Neat one-touch from ${m.p.name}.`]));
-  if (m.spark && m.spark.kind !== 'burst' && m.spark.t > M.t && (ch.k === 'shoot' || ch.k === 'pass')) {
-    if (m.spark.kind === 'pass' && ch.k === 'pass') m.sparkKick = true;
-    if (m.spark.kind === 'shot' && ch.k === 'shoot') m.sparkKick = true;
-    m.spark.t = M.t;
-    if (m.sparkKick && chat())
-      say(ch.k === 'shoot' ? `${m.p.name} fancies this...` : `What vision from ${m.p.name}!`, '✨');
-  }
-  emit('decide', { m, ch, top });
-  insNotice(m, ch, D);
-  if (ch.k === 'shoot') {
-    shoot(m);
-    return;
-  }
-  if (ch.k === 'hold') {
-    const d = rnd(0.35, 0.6);
-    m.holdT += d;
-    const o2 = opp || m,
-      a = Math.atan2(b.y - o2.y, b.x - o2.x);
-    m.cx = clamp(b.x + Math.cos(a) * 1.5, 1, PW - 1);
-    m.cy = clamp(b.y + Math.sin(a) * 1.5, 2, PH - 2);
-    m.cd = d;
-    return;
-  }
-  m.holdT = 0;
-  if (ch.k === 'drib') {
-    if (ch.cut) {
-      m.cutN = cutting(m) ? (m.cutN || 1) + 1 : 1;
-      m.cutT = M.t;
-    }
-    startCarry(m, ch);
-    /* the shooting moment lasts as long as the move, and a little after */
-    if (ch.cut) m.cutEnd = m.carry.t + 1.5;
-    if (ch.across && chat()) say(`${m.p.name} shifts it across his man...`);
-    return;
-  }
-  m.carry = null;
-  /* the move he had in mind: the receiver knows where the next ball goes, the passer goes for the return */
-  if (ch.lay && ch.t) {
-    ch.t.lay = { to: ch.lay, t: M.t + 3 };
-    if (ch.lay === m) {
-      m.run = 2.4;
-      m.rx = clamp(m.x + dir(ti) * 10, 2, PW - 2);
-      m.ry = clamp(m.y + (m.y - ch.ty) * 0.2, 3, PH - 3);
-    } else if (!(ch.lay.run > 0) && !offsidePos(ch.lay, ti, b.x)) {
-      /* the third man goes as the ball is played, so he is free when the lay-off comes */
-      const L2 = ch.lay;
-      L2.run = 2.2;
-      L2.rx = clamp(L2.x + dir(ti) * 9, 2, PW - 2);
-      L2.ry = clamp(L2.y + (PH / 2 - L2.y) * 0.15, 3, PH - 3);
-    }
-  }
-  m.lay = null;
-  kick(m, ch.tx, ch.ty, ch.t, ch.kind, ch.va);
-  m.kickT = M.t;
-  if (ch.kind === 'clear') {
-    if (chat() || R() < 0.3)
-      say(
-        pick([
-          `${m.p.name} hacks it clear.`,
-          `${m.p.name} just boots it away.`,
-          `Big clearance from ${m.p.name}.`
-        ])
-      );
-    return;
-  }
-  if (chat()) {
-    if (ch.kind === 'cutback') say(`${m.p.name} pulls it back for ${ch.t.p.name}!`);
-    else if (ch.kind === 'cross')
-      say(
-        ch.area && R() < 0.5
-          ? `${m.p.name} swings it into the box!`
-          : `${m.p.name} whips in a cross${R() < 0.5 ? ` toward ${ch.t.p.name}` : ''}`
-      );
-    else if (ch.kind === 'through' || (ch.kind === 'long' && ch.t.run > 0))
-      say(`${m.p.name} slides ${ch.t.p.name} through!`);
-    else if (ch.kind === 'long' && R() < 0.3) say(`${m.p.name} sends ${ch.t.p.name} through!`);
-    else if (R() < 0.12)
-      say(
-        vp([
-          `${m.p.name} finds ${ch.t.p.name}.`,
-          `Lovely ball from ${m.p.name}.`,
-          `${m.p.name} picks out ${ch.t.p.name}.`,
-          `Quick feet, quick pass.`,
-          ...(Math.abs(ch.t.y - PH / 2) > PH * 0.3 ? [`${m.p.name} spreads it wide to ${ch.t.p.name}.`] : []),
-          ...(Math.abs(ch.t.y - m.y) > PH * 0.45 ? [`${m.p.name} switches the play.`] : [])
-        ])
-      );
   }
 }
 
@@ -8933,32 +8995,44 @@ function carryOptions(m, opts, here, noise, opp, f, st, cnt, ment) {
     const wf = !wide
       ? 1
       : inward
-        ? (has(m.p, 'inside') ? 1.35 : has(m.p, 'crosser') ? 0.8 : 1) *
-          (m.sl[2] === 'DF' ? 1 : inv ? 1.2 + (0.3 * m.p.sho) / 100 : 0.9)
-        : (has(m.p, 'crosser') ? 1.3 : 1) *
-          (st === 'wing' ? 1 + 0.3 * f : 1) *
-          (m.sl[2] === 'DF' ? 1 : inv ? 0.92 : 1.08);
+        ? (has(m.p, 'inside')
+            ? PREF.carry.wideInside
+            : has(m.p, 'crosser')
+              ? PREF.carry.wideInsideCrosser
+              : 1) *
+          (m.sl[2] === 'DF'
+            ? 1
+            : inv
+              ? PREF.carry.invertIn + (PREF.carry.invertInSho * m.p.sho) / 100
+              : PREF.carry.classicIn)
+        : (has(m.p, 'crosser') ? PREF.carry.lineCrosser : 1) *
+          (st === 'wing' ? 1 + PREF.carry.lineStyle * f : 1) *
+          (m.sl[2] === 'DF' ? 1 : inv ? PREF.carry.lineInvert : PREF.carry.lineClassic);
     let gain = val(px, py, ti) - (wide ? wingV(px, py, ti) : 0);
     /* cutting across: worth it for the look at goal it opens, not the ground it gains */
     if (across) {
       const lk = shotLook(px, py, ti, m.p);
-      gain = Math.max(gain, val(b.x, b.y, ti) + Math.max(0, lk - look0) * (1.4 + 0.6 * m.p.ps.ego));
+      gain = Math.max(
+        gain,
+        val(b.x, b.y, ti) +
+          Math.max(0, lk - look0) * (PREF.carry.acrossLook + PREF.carry.acrossEgo * m.p.ps.ego)
+      );
     }
     let v =
       wf *
       (succ * gain - (1 - succ) * here) *
-      (0.9 + 0.25 * m.p.ps.ego) *
-      (has(m.p, 'show') ? 1.3 : 1) *
-      (st === 'short' ? 1 - 0.1 * f : 1) *
-      (cnt && Math.cos(a) * dr > 0.5 ? 1.3 : 1) *
-      (1 + ment * 0.1) *
+      (PREF.carry.egoBase + PREF.carry.egoAdd * m.p.ps.ego) *
+      (has(m.p, 'show') ? PREF.carry.show : 1) *
+      (st === 'short' ? 1 - PREF.carry.short * f : 1) *
+      (cnt && Math.cos(a) * dr > 0.5 ? PREF.carry.counter : 1) *
+      (1 + ment * PREF.carry.ment) *
       noise();
     /* committed: he keeps going the way he set off unless something clearly better turns up */
     const c = m.carry;
     if (c && c.t > M.t) {
       let da = Math.abs(a - c.a) % (2 * Math.PI);
       if (da > Math.PI) da = 2 * Math.PI - da;
-      if (da < 0.6) v += 0.03;
+      if (da < 0.6) v += PREF.carry.keepGoing;
     }
     const isCut = (wide && inward) || across;
     /* he's already come inside: one cut opens the shot, a second and third are worth much less */

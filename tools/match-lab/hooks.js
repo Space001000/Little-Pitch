@@ -13,7 +13,7 @@ function DBout(k){DB.ev[k]++;if(DB.cur&&!DB.cur.out)DB.cur.out='out';DB.cur=null
 function DBtick(){
  const b=M.ball,o=b.owner;
  for(const m of M.ms){m.dist=(m.dist||0)+hyp(m.x-(m.px??m.x),m.y-(m.py??m.y));m.spr=(m.spr||0)+(hyp(m.vx,m.vy)>5.5?DT:0)}
- if(o!==DB.o){if(DB.spell){const s=DB.spell,pm=s.m;s.dur=M.t-s.t;s.prog=((pm.ti?PW-pm.x:pm.x)-s.x0);s.end=o&&o.ti===pm.ti&&DB.lastEv!=='pass'?'?':DB.lastEv||'lost';DB.spells.push(s)}
+ if(o!==DB.o){if(DB.spell){const s=DB.spell,pm=s.m;s.dur=M.t-s.t;s.prog=((pm.ti?PW-pm.x:pm.x)-s.x0);s.end=o&&o.ti===pm.ti&&DB.lastEv!=='pass'?'?':DB.lastEv||'lost';/* the clock restarts at half-time: a spell across it has no length */if(s.dur>=0)DB.spells.push(s)}
   DB.spell=o?{m:o,role:RL(o),t:M.t,x0:o.ti?PW-o.x:o.x}:null;DB.lastEv=null;
   if(o){const ch=DB.chain;if(!ch||ch.ti!==o.ti){if(ch){ch.dur=M.t-ch.t;DB.chains.push(ch)}DB.chain={ti:o.ti,t:M.t,passes:0,x0:o.ti?PW-o.x:o.x,xmax:0}}}
   DB.o=o}

@@ -3,6 +3,9 @@
 // node tools/sim/check.mjs --update   accept the current engine as the new baseline (after an intended change)
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {createSim,playMatch,fingerprint} from './headless.mjs';
+// PREF groups must have unique names: a second group with the same name silently replaces the first
+{const src=readFileSync(new URL('../../src/js/33w-prefs.js',import.meta.url),'utf8'),seen=new Set();
+ for(const [,k] of src.matchAll(/^  ([A-Za-z]+): \{/gm)){if(seen.has(k)){console.log(`PREF has two groups called ${k}`);process.exit(1)}seen.add(k)}}
 const N=30,file=new URL('./baseline.txt',import.meta.url),L=createSim(),lines=[];
 for(let s=1;s<=N;s++)lines.push(fingerprint(s,playMatch(L,1000+s,s*7919),L));
 const now=lines.join('\n')+'\n';

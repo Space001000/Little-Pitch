@@ -153,5 +153,45 @@ const PREF = {
     forward: 0.06, // value bonus per 10 m a header moves the ball towards goal
     free: 0.25, // value bonus for a receiver with nobody near him
     runner: 0.2 // value bonus for flicking it on into a team-mate's run
-  }
+  },
+  /* running with the ball: factors (×) on a carry's value, unless marked + */
+  carry: {
+    wideInside: 1.35, // a wide man coming inside, Cuts inside
+    wideInsideCrosser: 0.8, // ... Crosser (he'd rather go down the line)
+    invertIn: 1.2, // inverted winger (strong foot on the inside) coming in: this + invertInSho × shooting / 100
+    invertInSho: 0.3,
+    classicIn: 0.9, // a classic winger coming inside
+    lineCrosser: 1.3, // down the line, Crosser
+    lineStyle: 0.3, // down the line, Wing play: × (1 + this × familiarity)
+    lineInvert: 0.92, // down the line, inverted winger
+    lineClassic: 1.08, // down the line, classic winger
+    acrossLook: 1.4, // cutting across his marker: the better look at goal is worth this + acrossEgo × ego
+    acrossEgo: 0.6,
+    egoBase: 0.9, // × (this + egoAdd × ego)
+    egoAdd: 0.25,
+    show: 1.3, // Showboat
+    short: 0.1, // Tiki-taka: × (1 − this × familiarity)
+    counter: 1.3, // on a counter, heading forward
+    ment: 0.1, // × (1 + this × mentality)
+    keepGoing: 0.03 // + for carrying on the way he set off
+  },
+  /* a moment of magic: + on the option the inspiration fits */
+  spark: {
+    burstRun: 0.06, // burst: a long run forward
+    passKiller: 0.035, // vision: a through ball or a ball to a runner
+    shot: 0.08, // the shooter wants a go
+    burstShot: 0.05, // burst: shoot when in range
+    burstRecycle: -0.03 // burst: don't play it back
+  },
+  /* a clearance near his own goal: its value is (val × these) − the rest */
+  clearValue: {
+    gain: 0.2, // × the value where it lands
+    loss: 0.6, // × the danger if they win it there
+    here: 0.12, // × the danger of losing it where he stands (taken off: he'd rather get rid of it)
+    calm: 0.035, // − × (composure + passing / 100 − 0.9): calm players play out
+    short: 0.02, // − × familiarity, Tiki-taka
+    pressed: 0.02 // − when not under real pressure
+  },
+  /* goal kicks: the chance of going long, before familiarity and pressing are counted */
+  goalKick: { short: 0.12, wing: 0.4, direct: 0.7, shoot: 0.5, other: 0.35, pressed: 0.2 }
 };

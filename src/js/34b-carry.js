@@ -100,32 +100,44 @@ function carryOptions(m, opts, here, noise, opp, f, st, cnt, ment) {
     const wf = !wide
       ? 1
       : inward
-        ? (has(m.p, 'inside') ? 1.35 : has(m.p, 'crosser') ? 0.8 : 1) *
-          (m.sl[2] === 'DF' ? 1 : inv ? 1.2 + (0.3 * m.p.sho) / 100 : 0.9)
-        : (has(m.p, 'crosser') ? 1.3 : 1) *
-          (st === 'wing' ? 1 + 0.3 * f : 1) *
-          (m.sl[2] === 'DF' ? 1 : inv ? 0.92 : 1.08);
+        ? (has(m.p, 'inside')
+            ? PREF.carry.wideInside
+            : has(m.p, 'crosser')
+              ? PREF.carry.wideInsideCrosser
+              : 1) *
+          (m.sl[2] === 'DF'
+            ? 1
+            : inv
+              ? PREF.carry.invertIn + (PREF.carry.invertInSho * m.p.sho) / 100
+              : PREF.carry.classicIn)
+        : (has(m.p, 'crosser') ? PREF.carry.lineCrosser : 1) *
+          (st === 'wing' ? 1 + PREF.carry.lineStyle * f : 1) *
+          (m.sl[2] === 'DF' ? 1 : inv ? PREF.carry.lineInvert : PREF.carry.lineClassic);
     let gain = val(px, py, ti) - (wide ? wingV(px, py, ti) : 0);
     /* cutting across: worth it for the look at goal it opens, not the ground it gains */
     if (across) {
       const lk = shotLook(px, py, ti, m.p);
-      gain = Math.max(gain, val(b.x, b.y, ti) + Math.max(0, lk - look0) * (1.4 + 0.6 * m.p.ps.ego));
+      gain = Math.max(
+        gain,
+        val(b.x, b.y, ti) +
+          Math.max(0, lk - look0) * (PREF.carry.acrossLook + PREF.carry.acrossEgo * m.p.ps.ego)
+      );
     }
     let v =
       wf *
       (succ * gain - (1 - succ) * here) *
-      (0.9 + 0.25 * m.p.ps.ego) *
-      (has(m.p, 'show') ? 1.3 : 1) *
-      (st === 'short' ? 1 - 0.1 * f : 1) *
-      (cnt && Math.cos(a) * dr > 0.5 ? 1.3 : 1) *
-      (1 + ment * 0.1) *
+      (PREF.carry.egoBase + PREF.carry.egoAdd * m.p.ps.ego) *
+      (has(m.p, 'show') ? PREF.carry.show : 1) *
+      (st === 'short' ? 1 - PREF.carry.short * f : 1) *
+      (cnt && Math.cos(a) * dr > 0.5 ? PREF.carry.counter : 1) *
+      (1 + ment * PREF.carry.ment) *
       noise();
     /* committed: he keeps going the way he set off unless something clearly better turns up */
     const c = m.carry;
     if (c && c.t > M.t) {
       let da = Math.abs(a - c.a) % (2 * Math.PI);
       if (da > Math.PI) da = 2 * Math.PI - da;
-      if (da < 0.6) v += 0.03;
+      if (da < 0.6) v += PREF.carry.keepGoing;
     }
     const isCut = (wide && inward) || across;
     /* he's already come inside: one cut opens the shot, a second and third are worth much less */
