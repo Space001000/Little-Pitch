@@ -117,5 +117,27 @@ const PREF = {
     nerves: 0.012, // pressed: + this times (1 − composure)
     wobble: 0.01, // the team has just conceded
     form: 0.012 // + this per point of bad form or mood
+  },
+  /* player instructions (33y-instructions.js): each is scaled by how closely he follows it (0.2 to 1) */
+  ins: {
+    followBase: 0.6, // how closely an average player follows an instruction
+    followPro: 0.45, // + this times professionalism
+    followEgo: 0.4, // − this times ego
+    followTrait: 0.2, // ± when a trait suits it or goes against it
+    shoot: 0.8, // Shoot when he can: a shot inside 30 m is worth × (1 + this)
+    shootLess: 0.5, // Work it closer: a shot is worth × (1 − this) beyond 16 m, less so closer in
+    passBold: 0.03, // Look for the killer ball: + on through balls, long balls and balls down the line
+    passSafe: 0.012, // ... and − on a plain short pass (Keep it simple flips both)
+    drib: 0.03, // Take his man on: + on a dribble
+    cutIn: 0.04, // Cut inside: + on cutting in
+    line: 0.02, // ... − on carrying it down the line
+    cross: 0.025, // ... − on a cross (Stay wide and cross flips all three)
+    fbCarry: 0.012, // Overlap: + on a full-back carrying it forward
+    runBehind: 1, // Run in behind: × (1 + this) on runs and on the shoulder of the last man
+    dropDeep: 0.9, // Drop deep: × (1 + this) on coming short (Run in behind lowers it)
+    overlap: 1, // Overlap: × (1 + this) on overlapping runs (Stay back lowers it)
+    stepTight: 0.35, // Step out to his man: marks this much tighter and further from the line
+    holdGap: 8, // Hold the line: at most this many m in front of the line (shrinks as he follows it)
+    sayChance: 0.35 // chance the commentator mentions an instructed moment, when he's allowed to
   }
 };

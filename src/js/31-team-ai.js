@@ -117,17 +117,26 @@ function offBall(m, poss) {
     const runner =
       r === 'FW' ||
       (r === 'MF' && m.sl[3] !== 'DM' && R() < 0.3) ||
-      (r === 'DF' && wide && (T.tactic.style === 'wing' || T.tactic.ment === 2) && R() < 0.4);
+      (r === 'DF' &&
+        wide &&
+        (T.tactic.style === 'wing' || T.tactic.ment === 2 || (m.p.ins && insK(m, 'fb') > 0)) &&
+        R() <
+          (m.p.ins && insK(m, 'fb') > 0 && T.tactic.style !== 'wing' && T.tactic.ment !== 2 ? 0.15 : 0.4));
     if (
       m.run <= 0 &&
       runner &&
       bp > 0.3 &&
-      R() < (0.25 + 0.3 * m.p.wr) * (r === 'FW' ? 1 : 0.5) * (has(m.p, 'speed') ? 1.5 : 1)
+      R() <
+        (0.25 + 0.3 * m.p.wr) *
+          (r === 'FW' ? 1 : 0.5) *
+          (has(m.p, 'speed') ? 1.5 : 1) *
+          (m.p.ins ? insMul(m, 'st', PREF.ins.runBehind) : 1)
     ) {
       const ll = lastLine(m.ti),
         px = clamp(ll + rnd(6, 14), 10, PW - 4);
       m.run = rnd(1.8, 3.2);
       emit('run', { m });
+      if (m.p.ins && insK(m, 'st') > 0) insSay(m, 'st');
       m.rx = m.ti ? PW - px : px;
       m.ry = clamp(ay * 0.6 + m.y * 0.4 + rnd(-7, 7), 3, PH - 3);
     }
@@ -273,7 +282,9 @@ function offBall(m, poss) {
       /* tight near the ball and near our goal; further away he drops off his man and covers the space inside.
          The ball being played to his man brings him back in close */
       const near = b.recv === q ? 0 : clamp((dBall - 9) * 0.28, 0, 6) + clamp((d - 24) * 0.08, 0, 3),
-        tight = 1.8 + near + (1 - m.p.aw) * 1.5 + (has(m.p, 'watch') ? 2.5 : 0),
+        cbK = m.p.ins ? insK(m, 'cb') : 0,
+        tight =
+          (1.8 + near + (1 - m.p.aw) * 1.5 + (has(m.p, 'watch') ? 2.5 : 0)) * (1 - PREF.ins.stepTight * cbK),
         zone = b.recv === q ? 0.1 : clamp((dBall - 12) / 30, 0.2, 0.55);
       const mx = q.x + ((gx - q.x) / d) * tight + (b.x - q.x) * 0.12,
         my = q.y + ((gy - q.y) / d) * tight + (b.y - q.y) * 0.18;
@@ -282,6 +293,11 @@ function offBall(m, poss) {
       if (r === 'DF' && !beaten) {
         const lo = M.line[m.ti] - 1 - (1 - m.p.aw) * 4;
         if (fx(m.tx, m.ti) < lo) m.tx = m.ti ? PW - lo : lo;
+        /* told to hold the line: he doesn't follow his man far into midfield */
+        if (cbK < 0) {
+          const hi = M.line[m.ti] + PREF.ins.holdGap * (1 + cbK) + 2;
+          if (fx(m.tx, m.ti) > hi) m.tx = m.ti ? PW - hi : hi;
+        }
       }
       m.spd = beaten || (q.x - m.x) * dr < -2 ? 1 : 0.7;
       return;
@@ -334,10 +350,16 @@ function findSpace(m, ax, ay) {
   if (r === 'MF' && L - mfl > 8 && R() < 0.3 + 0.6 * p.aw)
     cand.push([at((mfl + L) / 2 + rnd(-2, 2)), ay + rnd(-7, 7)]);
   /* on the shoulder of the last defender */
-  if (r === 'FW' && R() < (has(p, 'poacher') ? 0.9 : 0.35))
+  if (
+    r === 'FW' &&
+    R() < (has(p, 'poacher') ? 0.9 : 0.35) * (p.ins ? insMul(m, 'st', PREF.ins.runBehind) : 1)
+  )
     cand.push([at(L - rnd(0.5, 2)), PH / 2 + (ay - PH / 2) * 0.5 + rnd(-5, 5)]);
   /* dropping deep to get on the ball */
-  if ((has(p, 'play') || (r === 'FW' && p.ps.ego < 0.4)) && R() < 0.5)
+  if (
+    (has(p, 'play') || (r === 'FW' && p.ps.ego < 0.4) || (p.ins && insK(m, 'st') < 0)) &&
+    R() < 0.5 * (p.ins ? insMul(m, 'st', -PREF.ins.dropDeep) : 1)
+  )
     cand.push([at(fx(ref.x, ti) + rnd(4, 10)), ref.y + rnd(-9, 9)]);
   const opps = M.ms.filter(o => o.ti !== ti),
     mates = M.ms.filter(t => t.ti === ti && t !== m && !t.gk),

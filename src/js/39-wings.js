@@ -30,7 +30,11 @@ function wingMove(m, poss) {
       Math.abs(own.y - PH / 2) > 12 &&
       fx(own.x, m.ti) > fx(m.x, m.ti) + 3 &&
       fx(own.x, m.ti) > PW * 0.45 &&
-      R() < (0.08 + 0.16 * m.p.wr) * (T.tactic.style === 'wing' ? 1.8 : 1) * (T.tactic.ment === 2 ? 1.3 : 1)
+      R() <
+        (0.08 + 0.16 * m.p.wr) *
+          (T.tactic.style === 'wing' ? 1.8 : 1) *
+          (T.tactic.ment === 2 ? 1.3 : 1) *
+          (m.p.ins ? insMul(m, 'fb', PREF.ins.overlap) : 1)
     ) {
       m.run = rnd(2.4, 3.4);
       m.box = null;
@@ -42,6 +46,7 @@ function wingMove(m, poss) {
       m.spd = 1;
       emit('run', { m });
       if (chat() && R() < 0.4) say(`${m.p.name} bombs on down the outside.`);
+      if (m.p.ins && insK(m, 'fb') > 0) insSay(m, 'fb');
     }
     return;
   }

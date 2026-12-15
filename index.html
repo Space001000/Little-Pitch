@@ -2601,6 +2601,65 @@ td.lgl {
   text-align: left;
   padding-bottom: 8px;
 }
+/* ---------- player instructions ---------- */
+.insw {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.lpitch.sm {
+  max-width: 340px;
+  width: 100%;
+  margin: 0 auto;
+}
+.lpitch.sm .dot .nm {
+  font-size: 10px;
+}
+.insm {
+  font-style: normal;
+  margin-left: 3px;
+  color: #ffd25a;
+}
+.insh small {
+  color: var(--mute);
+  font-weight: 600;
+}
+.insr {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 10px;
+}
+.insr > span {
+  font-weight: 700;
+  font-size: 13px;
+}
+.insr small {
+  color: var(--mute);
+  font-weight: 500;
+}
+.insr.off {
+  opacity: 0.6;
+}
+.insr .segs {
+  flex-wrap: wrap;
+}
+.insr .segs button {
+  flex: 1 1 0;
+  font-size: 12px;
+}
+#insGo {
+  margin-left: 6px;
+  padding: 3px 10px;
+  min-height: 0;
+  font-size: 12px;
+}
+@media (min-width: 900px) {
+  .insw {
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+  }
+}
       @media (prefers-reduced-motion: reduce) {
         .go:active {
           transform: none;
@@ -4799,7 +4858,8 @@ const roPrev = new ResizeObserver(drawPrev);
 roPrev.observe(prev);
 /* ---------- hub UI ---------- */
 let tab = 'today',
-  sel = null;
+  sel = null,
+  insSel = null;
 function renderTop() {
   const r = US().row;
   $('#clubBadge').innerHTML = badgeH(US());
@@ -4914,7 +4974,7 @@ function renderSquad() {
           role = sl[i][3] === 'AM' ? 'AM' : want,
           f = fitC(i),
           pos = p.np === role ? role : `${p.np}<i>→</i>${role}`;
-        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${rateAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span><span class="ps"><b>${rateAt(p, sl[i])}</b>${pos}</span></button>`;
+        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${rateAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}${insOn(p) ? INS_MARK : ''}</span><span class="ps"><b>${rateAt(p, sl[i])}</b>${pos}</span></button>`;
       })
       .join(''),
     bench = T.squad
@@ -4927,7 +4987,7 @@ function renderSquad() {
     hint =
       sel === null
         ? 'Tap a player, on the pitch or the bench, then another to swap them.'
-        : `<b>${esc(T.squad[sel].name)}</b> picked: tap another player to swap, or tap him again to cancel.`;
+        : `<b>${esc(T.squad[sel].name)}</b> picked: tap another player to swap, or tap him again to cancel.${sel < 11 ? ' <button id="insGo" class="sm">Instructions</button>' : ''}`;
   const list = T.squad
     .map((p, i) => ({ p, i }))
     .filter(
@@ -5122,7 +5182,55 @@ function tacticsHTML(lockForm) {
    )
    .join('')}</div>
  <h3>Mentality</h3><div class="segs wide">${MENT.map((m, i) => `<button data-m="${i}" aria-pressed="${T.tactic.ment === i}">${m}</button>`).join('')}</div>
+ ${insHTML()}
  ${setPiecesHTML()}`;
+}
+/* player instructions: a line-up of its own, so tapping a player here never swaps anyone */
+const insOn = p => !!(p.ins && Object.keys(p.ins).length);
+const INS_MARK = '<i class="insm" title="Has instructions">✎</i>';
+function insHTML() {
+  const T = US(),
+    sl = FORM[T.tactic.form],
+    xi = T.squad.slice(0, 11);
+  if (insSel != null && !xi[insSel]) insSel = null;
+  const dots = xi
+    .map((p, i) => {
+      const top = clamp(91 - ((sl[i][0] - 0.04) / 0.7) * 80, 10, 91),
+        left = clamp(sl[i][1] * 100, 10, 90);
+      return `<button class="dot ok${insSel === i ? ' sel' : ''}" data-ins="${i}" style="top:${top}%;left:${left}%" aria-label="Instructions for ${esc(p.name)}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${insOn(p) ? INS_MARK : ''}</span></button>`;
+    })
+    .join('');
+  let ed = '<p class="note">Tap a player to ask him to do more or less of something.</p>';
+  const p = insSel != null ? xi[insSel] : null;
+  if (p && p.pos === 'GK')
+    ed = `<p class="note"><b>${pName(p)}</b> is the keeper. He plays his own game.</p>`;
+  else if (p) {
+    const s = sl[insSel],
+      ins = p.ins || {},
+      n = Object.keys(ins).length,
+      fol = insFollow(p, 'none', 1),
+      rows = Object.entries(INS)
+        .filter(([k]) => insFits(k, s) || ins[k])
+        .map(([k, d]) => {
+          const v = ins[k] || 0,
+            off = !insFits(k, s),
+            full = n >= INS_MAX && !v;
+          return `<div class="insr${off ? ' off' : ''}"><span>${d.n}${off ? ' <small>not in this position</small>' : ''}</span><div class="segs">${[
+            [-1, d.less],
+            [0, 'As he likes'],
+            [1, d.more]
+          ]
+            .map(
+              ([x, l]) =>
+                `<button data-insk="${k}" data-insv="${x}" aria-pressed="${v === x}"${full && x ? ' disabled' : ''}>${l}</button>`
+            )
+            .join('')}</div></div>`;
+        })
+        .join('');
+    ed = `<div class="insh"><b>${pName(p)}</b> <small>${s[3] || s[2]} · ${n} of ${INS_MAX}</small></div>
+ <p class="note" style="margin:2px 0 8px">${fol >= 0.8 ? 'He does what he is told.' : fol >= 0.55 ? 'He will mostly stick to it.' : "He has his own ideas. Don't count on it."}${n >= INS_MAX ? ' Two is plenty. Set one back to "As he likes" to change it.' : ''}</p>${rows}`;
+  }
+  return `<h3>Player instructions</h3><div class="insw"><div class="lpitch sm"><i class="box b1"></i><i class="box b2"></i><i class="half"></i>${dots}</div><div class="ined" id="insEd">${ed}</div></div>`;
 }
 /* who takes the dead balls. Unset, or not on the pitch: the best man available picks it up */
 const SP_ROLES = [
@@ -5251,6 +5359,19 @@ function tacticClick(e) {
     (T.sp = T.sp || {}).fkMode = b.dataset.fkm;
     return true;
   }
+  if (b.dataset.ins != null) {
+    insSel = insSel === +b.dataset.ins ? null : +b.dataset.ins;
+    return true;
+  }
+  if (b.dataset.insk && insSel != null) {
+    const p = T.squad[insSel],
+      v = +b.dataset.insv;
+    p.ins = p.ins || {};
+    if (v) p.ins[b.dataset.insk] = v;
+    else delete p.ins[b.dataset.insk];
+    if (!Object.keys(p.ins).length) delete p.ins;
+    return true;
+  }
   return false;
 }
 /* set-piece taker dropdowns */
@@ -5324,6 +5445,16 @@ $('#panel').addEventListener('click', e => {
       return;
     }
     const tr = e.target.closest('[data-i]');
+    /* instructions end the swap in progress, so the next tap can't swap him by accident */
+    if (e.target.closest('#insGo') && sel !== null) {
+      insSel = sel;
+      sel = null;
+      tab = 'tactics';
+      renderHub();
+      const ed = $('#insEd');
+      if (ed) ed.closest('.insw').scrollIntoView({ block: 'center' });
+      return;
+    }
     if (e.target.closest('#auto')) {
       autoPick(T);
       sel = null;
@@ -6355,17 +6486,26 @@ function offBall(m, poss) {
     const runner =
       r === 'FW' ||
       (r === 'MF' && m.sl[3] !== 'DM' && R() < 0.3) ||
-      (r === 'DF' && wide && (T.tactic.style === 'wing' || T.tactic.ment === 2) && R() < 0.4);
+      (r === 'DF' &&
+        wide &&
+        (T.tactic.style === 'wing' || T.tactic.ment === 2 || (m.p.ins && insK(m, 'fb') > 0)) &&
+        R() <
+          (m.p.ins && insK(m, 'fb') > 0 && T.tactic.style !== 'wing' && T.tactic.ment !== 2 ? 0.15 : 0.4));
     if (
       m.run <= 0 &&
       runner &&
       bp > 0.3 &&
-      R() < (0.25 + 0.3 * m.p.wr) * (r === 'FW' ? 1 : 0.5) * (has(m.p, 'speed') ? 1.5 : 1)
+      R() <
+        (0.25 + 0.3 * m.p.wr) *
+          (r === 'FW' ? 1 : 0.5) *
+          (has(m.p, 'speed') ? 1.5 : 1) *
+          (m.p.ins ? insMul(m, 'st', PREF.ins.runBehind) : 1)
     ) {
       const ll = lastLine(m.ti),
         px = clamp(ll + rnd(6, 14), 10, PW - 4);
       m.run = rnd(1.8, 3.2);
       emit('run', { m });
+      if (m.p.ins && insK(m, 'st') > 0) insSay(m, 'st');
       m.rx = m.ti ? PW - px : px;
       m.ry = clamp(ay * 0.6 + m.y * 0.4 + rnd(-7, 7), 3, PH - 3);
     }
@@ -6511,7 +6651,9 @@ function offBall(m, poss) {
       /* tight near the ball and near our goal; further away he drops off his man and covers the space inside.
          The ball being played to his man brings him back in close */
       const near = b.recv === q ? 0 : clamp((dBall - 9) * 0.28, 0, 6) + clamp((d - 24) * 0.08, 0, 3),
-        tight = 1.8 + near + (1 - m.p.aw) * 1.5 + (has(m.p, 'watch') ? 2.5 : 0),
+        cbK = m.p.ins ? insK(m, 'cb') : 0,
+        tight =
+          (1.8 + near + (1 - m.p.aw) * 1.5 + (has(m.p, 'watch') ? 2.5 : 0)) * (1 - PREF.ins.stepTight * cbK),
         zone = b.recv === q ? 0.1 : clamp((dBall - 12) / 30, 0.2, 0.55);
       const mx = q.x + ((gx - q.x) / d) * tight + (b.x - q.x) * 0.12,
         my = q.y + ((gy - q.y) / d) * tight + (b.y - q.y) * 0.18;
@@ -6520,6 +6662,11 @@ function offBall(m, poss) {
       if (r === 'DF' && !beaten) {
         const lo = M.line[m.ti] - 1 - (1 - m.p.aw) * 4;
         if (fx(m.tx, m.ti) < lo) m.tx = m.ti ? PW - lo : lo;
+        /* told to hold the line: he doesn't follow his man far into midfield */
+        if (cbK < 0) {
+          const hi = M.line[m.ti] + PREF.ins.holdGap * (1 + cbK) + 2;
+          if (fx(m.tx, m.ti) > hi) m.tx = m.ti ? PW - hi : hi;
+        }
       }
       m.spd = beaten || (q.x - m.x) * dr < -2 ? 1 : 0.7;
       return;
@@ -6572,10 +6719,16 @@ function findSpace(m, ax, ay) {
   if (r === 'MF' && L - mfl > 8 && R() < 0.3 + 0.6 * p.aw)
     cand.push([at((mfl + L) / 2 + rnd(-2, 2)), ay + rnd(-7, 7)]);
   /* on the shoulder of the last defender */
-  if (r === 'FW' && R() < (has(p, 'poacher') ? 0.9 : 0.35))
+  if (
+    r === 'FW' &&
+    R() < (has(p, 'poacher') ? 0.9 : 0.35) * (p.ins ? insMul(m, 'st', PREF.ins.runBehind) : 1)
+  )
     cand.push([at(L - rnd(0.5, 2)), PH / 2 + (ay - PH / 2) * 0.5 + rnd(-5, 5)]);
   /* dropping deep to get on the ball */
-  if ((has(p, 'play') || (r === 'FW' && p.ps.ego < 0.4)) && R() < 0.5)
+  if (
+    (has(p, 'play') || (r === 'FW' && p.ps.ego < 0.4) || (p.ins && insK(m, 'st') < 0)) &&
+    R() < 0.5 * (p.ins ? insMul(m, 'st', -PREF.ins.dropDeep) : 1)
+  )
     cand.push([at(fx(ref.x, ti) + rnd(4, 10)), ref.y + rnd(-9, 9)]);
   const opps = M.ms.filter(o => o.ti !== ti),
     mates = M.ms.filter(t => t.ti === ti && t !== m && !t.gk),
@@ -7420,8 +7573,177 @@ const PREF = {
     nerves: 0.012, // pressed: + this times (1 − composure)
     wobble: 0.01, // the team has just conceded
     form: 0.012 // + this per point of bad form or mood
+  },
+  /* player instructions (33y-instructions.js): each is scaled by how closely he follows it (0.2 to 1) */
+  ins: {
+    followBase: 0.6, // how closely an average player follows an instruction
+    followPro: 0.45, // + this times professionalism
+    followEgo: 0.4, // − this times ego
+    followTrait: 0.2, // ± when a trait suits it or goes against it
+    shoot: 0.8, // Shoot when he can: a shot inside 30 m is worth × (1 + this)
+    shootLess: 0.5, // Work it closer: a shot is worth × (1 − this) beyond 16 m, less so closer in
+    passBold: 0.03, // Look for the killer ball: + on through balls, long balls and balls down the line
+    passSafe: 0.012, // ... and − on a plain short pass (Keep it simple flips both)
+    drib: 0.03, // Take his man on: + on a dribble
+    cutIn: 0.04, // Cut inside: + on cutting in
+    line: 0.02, // ... − on carrying it down the line
+    cross: 0.025, // ... − on a cross (Stay wide and cross flips all three)
+    fbCarry: 0.012, // Overlap: + on a full-back carrying it forward
+    runBehind: 1, // Run in behind: × (1 + this) on runs and on the shoulder of the last man
+    dropDeep: 0.9, // Drop deep: × (1 + this) on coming short (Run in behind lowers it)
+    overlap: 1, // Overlap: × (1 + this) on overlapping runs (Stay back lowers it)
+    stepTight: 0.35, // Step out to his man: marks this much tighter and further from the line
+    holdGap: 8, // Hold the line: at most this many m in front of the line (shrinks as he follows it)
+    sayChance: 0.35 // chance the commentator mentions an instructed moment, when he's allowed to
   }
 };
+
+/* ===== 33y-instructions.js ===== */
+/* ---------- player instructions: what the manager asks one player to do more or less of ----------
+   Stored on the player (p.ins = { key: -1 | 1 }), at most two. An instruction only counts in a position
+   where it makes sense, and how closely he sticks to it comes from his personality and his traits.
+   With no instructions every hook below returns 0 or 1 and draws no dice, so matches without them play out as before. */
+const INS_MAX = 2;
+const INS = {
+  sho: { n: 'Shooting', less: 'Work it closer', more: 'Shoot when he can', fits: () => true },
+  pas: { n: 'Passing', less: 'Keep it simple', more: 'Look for the killer ball', fits: () => true },
+  drb: { n: 'Dribbling', less: 'Move it on quickly', more: 'Take his man on', fits: () => true },
+  wing: {
+    n: 'On the wing',
+    less: 'Stay wide and cross',
+    more: 'Cut inside',
+    fits: s => wideS(s) && s[2] !== 'DF'
+  },
+  fb: { n: 'Going forward', less: 'Stay back', more: 'Overlap', fits: s => wideS(s) && s[2] === 'DF' },
+  st: { n: 'Movement', less: 'Drop deep', more: 'Run in behind', fits: s => s[2] === 'FW' },
+  cb: {
+    n: 'Defending',
+    less: 'Hold the line',
+    more: 'Step out to his man',
+    fits: s => !wideS(s) && s[2] === 'DF'
+  }
+};
+const wideS = s => Math.abs(s[1] - 0.5) > 0.25;
+/* traits that make an instruction come naturally (+) or go against the grain (−) */
+const INS_FIT = {
+  sho: { 1: ['rocket', 'poacher'], '-1': ['rocket'] },
+  pas: { 1: ['play'], '-1': ['play'] },
+  drb: { 1: ['show'], '-1': ['show'] },
+  wing: { 1: ['inside'], '-1': ['crosser'] },
+  st: { 1: ['poacher', 'speed'], '-1': ['play'] }
+};
+const insFits = (key, s) => !!s && s[2] !== 'GK' && INS[key].fits(s);
+/* how closely he follows it, 0.2 to 1: professionals do as they're told, big egos do their own thing */
+function insFollow(p, key, lv) {
+  const ps = p.ps,
+    f = INS_FIT[key] || {},
+    likes = (f[lv] || []).some(t => has(p, t)),
+    against = (f[-lv] || []).some(t => has(p, t)) && lv === -1;
+  return clamp(
+    PREF.ins.followBase +
+      PREF.ins.followPro * ps.pro -
+      PREF.ins.followEgo * ps.ego +
+      (likes ? PREF.ins.followTrait : 0) -
+      (against ? PREF.ins.followTrait : 0),
+    0.2,
+    1
+  );
+}
+/* the instruction's pull for this player where he is playing: −1..1, 0 when he has none or it doesn't fit */
+function insK(m, key) {
+  const lv = m.p.ins && m.p.ins[key];
+  if (!lv || m.gk || !insFits(key, m.sl)) return 0;
+  return lv * insFollow(m.p, key, lv);
+}
+/* a chance scaled by the instruction: more → up to (1 + amt)×, less → down to (1 − amt)× */
+const insMul = (m, key, amt) => Math.max(0.1, 1 + amt * insK(m, key));
+/* added to an option's value next to his habits */
+function insBias(m, o, D) {
+  if (!m.p.ins) return 0;
+  let v = 0;
+  const P = PREF.ins;
+  const s = insK(m, 'sho');
+  /* shooting scales the shot's own value, like a Shoot on sight team does, so it tells at range too */
+  if (s && o.k === 'shoot' && (s < 0 || D < 30))
+    v += tilt(o.v, s > 0 ? 1 + P.shoot * s : 1 + P.shootLess * s * (D > 16 ? 1 : 0.4)) - o.v;
+  const pa = insK(m, 'pas');
+  if (pa && o.k === 'pass') {
+    if (o.kind === 'through' || o.kind === 'long' || o.line) v += pa * P.passBold;
+    else if (o.kind === 'pass') v -= pa * P.passSafe;
+  }
+  const d = insK(m, 'drb');
+  if (d && o.k === 'drib') v += d * P.drib;
+  const w = insK(m, 'wing');
+  if (w) {
+    if (o.k === 'drib' && o.cut) v += w * P.cutIn;
+    else if (o.k === 'drib' && fx(o.px, m.ti) > fx(M.ball.x, m.ti) + 1) v -= w * P.line;
+    if (o.kind === 'cross') v -= w * P.cross;
+  }
+  const fb = insK(m, 'fb');
+  if (fb && o.k === 'drib' && fx(o.px, m.ti) > fx(M.ball.x, m.ti) + 1) v += fb * P.fbCarry;
+  return v;
+}
+/* the commentator notices now and then: once per player per half, three a match, never the same line twice */
+const INS_LINES = {
+  sho: [
+    n => `${n} has a go again. He's been told to shoot when he sees the goal.`,
+    n => `Another one from ${n}. The bench wants him shooting.`,
+    n => `${n} doesn't think twice and shoots.`
+  ],
+  pas: [
+    n => `${n} looks for the killer ball, like he's been asked to.`,
+    n => `Ambitious from ${n}, trying to split them open.`,
+    n => `${n} goes for the difficult pass again.`
+  ],
+  drb: [
+    n => `${n} runs at his man. He's been told to.`,
+    n => `${n} takes him on again.`,
+    n => `The manager wants ${n} running at them, and he is.`
+  ],
+  wing: [
+    n => `${n} comes inside onto his good foot, as planned.`,
+    n => `${n} cuts in from the flank again.`,
+    n => `In off the wing comes ${n}.`
+  ],
+  wingL: [n => `${n} stays wide and gets the cross in.`, n => `${n} hugs the touchline and whips it in.`],
+  fb: [
+    n => `${n} gets forward on the overlap again.`,
+    n => `${n} is up and down that flank all day.`,
+    n => `Off goes ${n} down the outside.`
+  ],
+  st: [
+    n => `${n} spins in behind, he's been doing that all game.`,
+    n => `${n} makes the run in behind again.`,
+    n => `${n} is on the shoulder of the last man, waiting.`
+  ]
+};
+function insSay(m, key) {
+  if (m.ti !== 0 || M.skip || !m.p.ins || RV() > PREF.ins.sayChance) return;
+  const c = (M.insSaid = M.insSaid || { n: 0, who: {}, used: {} }),
+    id = m.p.id + ':' + M.half;
+  if (c.n >= 3 || c.who[id]) return;
+  const lines = (INS_LINES[key] || []).map((f, i) => [key + i, f]).filter(([k]) => !c.used[k]);
+  if (!lines.length) return;
+  const [k, f] = lines[Math.floor(RV() * lines.length)];
+  c.n++;
+  c.who[id] = c.used[k] = true;
+  say(f(m.p.name), false, true);
+}
+/* after a choice: was this the instructed thing, at a moment worth a line? */
+function insNotice(m, o, D) {
+  if (!m.p.ins || m.ti !== 0) return;
+  if (o.k === 'shoot' && insK(m, 'sho') > 0 && D > 18) insSay(m, 'sho');
+  else if (o.k === 'pass' && (o.kind === 'through' || o.line) && insK(m, 'pas') > 0) insSay(m, 'pas');
+  else if (o.k === 'drib' && o.cut && insK(m, 'wing') > 0) insSay(m, 'wing');
+  else if (o.kind === 'cross' && insK(m, 'wing') < 0) insSay(m, 'wingL');
+  else if (
+    o.k === 'drib' &&
+    insK(m, 'drb') > 0 &&
+    nearOpp(m) &&
+    hyp(nearOpp(m).x - m.x, nearOpp(m).y - m.y) < 4
+  )
+    insSay(m, 'drb');
+}
 
 /* ===== 34-decisions.js ===== */
 const threat = (x, y, ti) => {
@@ -7919,6 +8241,8 @@ function decide(m) {
     );
     if (vis.length) opts.splice(0, opts.length, ...vis);
   }
+  /* the manager's instructions for him, before dribbles are narrowed down, so Cut inside can keep the cut in the running */
+  if (m.p.ins) for (const o of opts) o.v += insBias(m, o, D);
   /* dribbling is one idea, not seven: only his two best directions stay in the running */
   {
     const dr = opts.filter(o => o.k === 'drib').sort((a, c) => c.v - a.v);
@@ -7959,6 +8283,7 @@ function decide(m) {
       say(ch.k === 'shoot' ? `${m.p.name} fancies this...` : `What vision from ${m.p.name}!`, '✨');
   }
   emit('decide', { m, ch, top });
+  insNotice(m, ch, D);
   if (ch.k === 'shoot') {
     shoot(m);
     return;
@@ -10888,7 +11213,11 @@ function wingMove(m, poss) {
       Math.abs(own.y - PH / 2) > 12 &&
       fx(own.x, m.ti) > fx(m.x, m.ti) + 3 &&
       fx(own.x, m.ti) > PW * 0.45 &&
-      R() < (0.08 + 0.16 * m.p.wr) * (T.tactic.style === 'wing' ? 1.8 : 1) * (T.tactic.ment === 2 ? 1.3 : 1)
+      R() <
+        (0.08 + 0.16 * m.p.wr) *
+          (T.tactic.style === 'wing' ? 1.8 : 1) *
+          (T.tactic.ment === 2 ? 1.3 : 1) *
+          (m.p.ins ? insMul(m, 'fb', PREF.ins.overlap) : 1)
     ) {
       m.run = rnd(2.4, 3.4);
       m.box = null;
@@ -10900,6 +11229,7 @@ function wingMove(m, poss) {
       m.spd = 1;
       emit('run', { m });
       if (chat() && R() < 0.4) say(`${m.p.name} bombs on down the outside.`);
+      if (m.p.ins && insK(m, 'fb') > 0) insSay(m, 'fb');
     }
     return;
   }
@@ -11338,7 +11668,7 @@ function openCard(p) {
               : ['Steady form', '–'];
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
-  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}</span><span>Ovr ${best(p)}</span></div>
+  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}${p.tall ? ' · tall' : ''}</span><span>Ovr ${best(p)}</span></div>
   <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)

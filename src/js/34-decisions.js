@@ -493,6 +493,8 @@ function decide(m) {
     );
     if (vis.length) opts.splice(0, opts.length, ...vis);
   }
+  /* the manager's instructions for him, before dribbles are narrowed down, so Cut inside can keep the cut in the running */
+  if (m.p.ins) for (const o of opts) o.v += insBias(m, o, D);
   /* dribbling is one idea, not seven: only his two best directions stay in the running */
   {
     const dr = opts.filter(o => o.k === 'drib').sort((a, c) => c.v - a.v);
@@ -533,6 +535,7 @@ function decide(m) {
       say(ch.k === 'shoot' ? `${m.p.name} fancies this...` : `What vision from ${m.p.name}!`, '✨');
   }
   emit('decide', { m, ch, top });
+  insNotice(m, ch, D);
   if (ch.k === 'shoot') {
     shoot(m);
     return;

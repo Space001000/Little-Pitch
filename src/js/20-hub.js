@@ -50,7 +50,8 @@ const roPrev = new ResizeObserver(drawPrev);
 roPrev.observe(prev);
 /* ---------- hub UI ---------- */
 let tab = 'today',
-  sel = null;
+  sel = null,
+  insSel = null;
 function renderTop() {
   const r = US().row;
   $('#clubBadge').innerHTML = badgeH(US());
@@ -165,7 +166,7 @@ function renderSquad() {
           role = sl[i][3] === 'AM' ? 'AM' : want,
           f = fitC(i),
           pos = p.np === role ? role : `${p.np}<i>→</i>${role}`;
-        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${rateAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}</span><span class="ps"><b>${rateAt(p, sl[i])}</b>${pos}</span></button>`;
+        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${rateAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}${insOn(p) ? INS_MARK : ''}</span><span class="ps"><b>${rateAt(p, sl[i])}</b>${pos}</span></button>`;
       })
       .join(''),
     bench = T.squad
@@ -178,7 +179,7 @@ function renderSquad() {
     hint =
       sel === null
         ? 'Tap a player, on the pitch or the bench, then another to swap them.'
-        : `<b>${esc(T.squad[sel].name)}</b> picked: tap another player to swap, or tap him again to cancel.`;
+        : `<b>${esc(T.squad[sel].name)}</b> picked: tap another player to swap, or tap him again to cancel.${sel < 11 ? ' <button id="insGo" class="sm">Instructions</button>' : ''}`;
   const list = T.squad
     .map((p, i) => ({ p, i }))
     .filter(
@@ -373,7 +374,55 @@ function tacticsHTML(lockForm) {
    )
    .join('')}</div>
  <h3>Mentality</h3><div class="segs wide">${MENT.map((m, i) => `<button data-m="${i}" aria-pressed="${T.tactic.ment === i}">${m}</button>`).join('')}</div>
+ ${insHTML()}
  ${setPiecesHTML()}`;
+}
+/* player instructions: a line-up of its own, so tapping a player here never swaps anyone */
+const insOn = p => !!(p.ins && Object.keys(p.ins).length);
+const INS_MARK = '<i class="insm" title="Has instructions">✎</i>';
+function insHTML() {
+  const T = US(),
+    sl = FORM[T.tactic.form],
+    xi = T.squad.slice(0, 11);
+  if (insSel != null && !xi[insSel]) insSel = null;
+  const dots = xi
+    .map((p, i) => {
+      const top = clamp(91 - ((sl[i][0] - 0.04) / 0.7) * 80, 10, 91),
+        left = clamp(sl[i][1] * 100, 10, 90);
+      return `<button class="dot ok${insSel === i ? ' sel' : ''}" data-ins="${i}" style="top:${top}%;left:${left}%" aria-label="Instructions for ${esc(p.name)}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${insOn(p) ? INS_MARK : ''}</span></button>`;
+    })
+    .join('');
+  let ed = '<p class="note">Tap a player to ask him to do more or less of something.</p>';
+  const p = insSel != null ? xi[insSel] : null;
+  if (p && p.pos === 'GK')
+    ed = `<p class="note"><b>${pName(p)}</b> is the keeper. He plays his own game.</p>`;
+  else if (p) {
+    const s = sl[insSel],
+      ins = p.ins || {},
+      n = Object.keys(ins).length,
+      fol = insFollow(p, 'none', 1),
+      rows = Object.entries(INS)
+        .filter(([k]) => insFits(k, s) || ins[k])
+        .map(([k, d]) => {
+          const v = ins[k] || 0,
+            off = !insFits(k, s),
+            full = n >= INS_MAX && !v;
+          return `<div class="insr${off ? ' off' : ''}"><span>${d.n}${off ? ' <small>not in this position</small>' : ''}</span><div class="segs">${[
+            [-1, d.less],
+            [0, 'As he likes'],
+            [1, d.more]
+          ]
+            .map(
+              ([x, l]) =>
+                `<button data-insk="${k}" data-insv="${x}" aria-pressed="${v === x}"${full && x ? ' disabled' : ''}>${l}</button>`
+            )
+            .join('')}</div></div>`;
+        })
+        .join('');
+    ed = `<div class="insh"><b>${pName(p)}</b> <small>${s[3] || s[2]} · ${n} of ${INS_MAX}</small></div>
+ <p class="note" style="margin:2px 0 8px">${fol >= 0.8 ? 'He does what he is told.' : fol >= 0.55 ? 'He will mostly stick to it.' : "He has his own ideas. Don't count on it."}${n >= INS_MAX ? ' Two is plenty. Set one back to "As he likes" to change it.' : ''}</p>${rows}`;
+  }
+  return `<h3>Player instructions</h3><div class="insw"><div class="lpitch sm"><i class="box b1"></i><i class="box b2"></i><i class="half"></i>${dots}</div><div class="ined" id="insEd">${ed}</div></div>`;
 }
 /* who takes the dead balls. Unset, or not on the pitch: the best man available picks it up */
 const SP_ROLES = [
@@ -502,6 +551,19 @@ function tacticClick(e) {
     (T.sp = T.sp || {}).fkMode = b.dataset.fkm;
     return true;
   }
+  if (b.dataset.ins != null) {
+    insSel = insSel === +b.dataset.ins ? null : +b.dataset.ins;
+    return true;
+  }
+  if (b.dataset.insk && insSel != null) {
+    const p = T.squad[insSel],
+      v = +b.dataset.insv;
+    p.ins = p.ins || {};
+    if (v) p.ins[b.dataset.insk] = v;
+    else delete p.ins[b.dataset.insk];
+    if (!Object.keys(p.ins).length) delete p.ins;
+    return true;
+  }
   return false;
 }
 /* set-piece taker dropdowns */
@@ -575,6 +637,16 @@ $('#panel').addEventListener('click', e => {
       return;
     }
     const tr = e.target.closest('[data-i]');
+    /* instructions end the swap in progress, so the next tap can't swap him by accident */
+    if (e.target.closest('#insGo') && sel !== null) {
+      insSel = sel;
+      sel = null;
+      tab = 'tactics';
+      renderHub();
+      const ed = $('#insEd');
+      if (ed) ed.closest('.insw').scrollIntoView({ block: 'center' });
+      return;
+    }
     if (e.target.closest('#auto')) {
       autoPick(T);
       sel = null;

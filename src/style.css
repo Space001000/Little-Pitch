@@ -2584,3 +2584,62 @@ td.lgl {
   text-align: left;
   padding-bottom: 8px;
 }
+/* ---------- player instructions ---------- */
+.insw {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.lpitch.sm {
+  max-width: 340px;
+  width: 100%;
+  margin: 0 auto;
+}
+.lpitch.sm .dot .nm {
+  font-size: 10px;
+}
+.insm {
+  font-style: normal;
+  margin-left: 3px;
+  color: #ffd25a;
+}
+.insh small {
+  color: var(--mute);
+  font-weight: 600;
+}
+.insr {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 10px;
+}
+.insr > span {
+  font-weight: 700;
+  font-size: 13px;
+}
+.insr small {
+  color: var(--mute);
+  font-weight: 500;
+}
+.insr.off {
+  opacity: 0.6;
+}
+.insr .segs {
+  flex-wrap: wrap;
+}
+.insr .segs button {
+  flex: 1 1 0;
+  font-size: 12px;
+}
+#insGo {
+  margin-left: 6px;
+  padding: 3px 10px;
+  min-height: 0;
+  font-size: 12px;
+}
+@media (min-width: 900px) {
+  .insw {
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+  }
+}

@@ -107,6 +107,23 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.click('[data-s="counter"]');
     await shot('tactics');
     await overflow('tactics');
+    /* player instructions: from the squad's swap bar, which ends the swap, then set one and see the mark */
+    await tab('squad');
+    await p.click('.lpitch .dot[data-i="9"]');
+    await p.click('#insGo');
+    if (await p.evaluate(() => document.querySelector('#hub').dataset.tab !== 'tactics'))
+      errs.push('Instructions button should open Tactics');
+    await p.click('#insEd [data-insk="sho"][data-insv="1"]');
+    await p.click('#insEd [data-insk="pas"][data-insv="-1"]');
+    if (!(await p.locator('#insEd [data-insk="drb"][data-insv="1"][disabled]').count()))
+      errs.push('a third instruction should be disabled');
+    if (!(await p.locator('.insw .dot .insm').count())) errs.push('no instruction mark on the line-up');
+    await shot('tactics-ins');
+    await overflow('tactics-ins');
+    await p.click('.insw .dot[data-ins="2"]');
+    await tab('squad');
+    if (await p.locator('.lpitch .dot.sel').count()) errs.push('a swap was still in progress after Instructions');
+    await tab('tactics');
     /* a formation with roles: the line-up shows the number 10 and the holding mids */
     await p.click('[data-f="4-2-3-1"]');
     await tab('squad');
