@@ -80,7 +80,7 @@ function sprite(p, kit, fr) {
   rect(3, y0, 6, 5, SK);
   rect(4, y0 + 5, 4, 1, SKd);
   set(7, y0 + 2, '#1a1a1a');
-  set(4, y0 + 2, SKd);
+  set(4, y0 + 2, '#1a1a1a');
   const hs = HS[p.hs];
   if (hs === 'short' || hs === 'band' || hs === 'long') {
     rect(3, y0, 6, 1, HR);

@@ -505,7 +505,12 @@ function decide(m) {
   if (m.spark && m.spark.t > M.t) {
     const k = m.spark.kind;
     for (const o of opts) {
-      if (k === 'burst' && o.k === 'drib' && Math.cos(Math.atan2(o.py - b.y, o.px - b.x)) * dr > 0.4)
+      if (
+        k === 'burst' &&
+        o.k === 'drib' &&
+        o.Lf >= 6 &&
+        Math.cos(Math.atan2(o.py - b.y, o.px - b.x)) * dr > 0.4
+      )
         o.v += 0.06;
       if (k === 'pass' && (o.kind === 'through' || o.line || (o.kind === 'long' && o.t && o.t.run > 0)))
         o.v += 0.035;

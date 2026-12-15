@@ -162,7 +162,11 @@ function ballStep() {
         uy = o.dty - b.y,
         n = hyp(ux, uy) || 1,
         close = 1.3 - o.p.pas / 200 - o.p.pac / 300;
-      const tv = osp + rnd(1.5, 3.5) * close * (has(o.p, 'show') ? 0.7 : 1) * (sparkOn(o, 'burst') ? 1.5 : 1);
+      /* near a line he takes the pace off his touch, so the ball stays in play */
+      const tv = Math.min(
+        osp + rnd(1.5, 3.5) * close * (has(o.p, 'show') ? 0.7 : 1) * (sparkOn(o, 'burst') ? 1.5 : 1),
+        groundV(Math.max(0.3, toEdge(b.x, b.y, Math.atan2(uy, ux)) - 1.5), 0)
+      );
       b.vx = (ux / n) * tv;
       b.vy = (uy / n) * tv;
       b.h = 0;

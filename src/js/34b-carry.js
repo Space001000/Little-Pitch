@@ -1,12 +1,23 @@
 /* ---------- carrying the ball: a run with a purpose, not a step at a time.
    A carry can bend round defenders and can cut across a marker to open a shot or a pass. ---------- */
-/* how far can he run this way before an opponent gets there first? */
+/* how far a ball at (x, y) can travel at angle a before it crosses a line */
+function toEdge(x, y, a) {
+  const ca = Math.cos(a),
+    sa = Math.sin(a);
+  let d = 99;
+  if (ca > 1e-3) d = Math.min(d, (PW - x) / ca);
+  if (ca < -1e-3) d = Math.min(d, -x / ca);
+  if (sa > 1e-3) d = Math.min(d, (PH - y) / sa);
+  if (sa < -1e-3) d = Math.min(d, -y / sa);
+  return Math.max(0, d);
+}
+/* how far can he run this way before an opponent gets there first, or the line? */
 function freeRun(m, a) {
   const b = M.ball,
     sp = runSpd(m.p) * 0.82,
     ca = Math.cos(a),
     sa = Math.sin(a);
-  let free = 3;
+  let free = Math.min(3, Math.max(0, toEdge(b.x, b.y, a) - 1));
   for (const L of [4, 7, 10, 14, 18]) {
     const px = b.x + ca * L,
       py = b.y + sa * L;
