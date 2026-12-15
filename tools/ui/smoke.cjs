@@ -58,10 +58,10 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
       errs.push('new-club screens still open');
     /* the guided tour: after founding on the phone it runs by itself; on desktop the ? starts it */
     /* phone: the full tour after founding (it asks him to tap each tab himself); desktop: the ? explains the
-       screen you're on (Squad: 2 steps) */
+       screen you're on (Squad: 3 steps) */
     if (tag !== 'phone') await p.click('#helpBtn');
-    for (let i = 0, said = 0; i < 20 && (await p.$('#tour')); i++) {
-      await p.waitForTimeout(750);
+    for (let i = 0, said = 0; i < 45 && (await p.$("#tour")); i++) {
+      await p.waitForTimeout(1100);
       if (!(await p.$('.tourhl'))) errs.push(`tour: nothing highlighted at bubble ${i + 1}`);
       if (await p.$('[data-tour="next"]')) {
         said++;

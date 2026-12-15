@@ -44,71 +44,137 @@ const sayer = (k, text) =>
 /* ----- the tour ----- */
 /* every step belongs to a screen ('club:mkt' is a section of Club). The full tour after founding takes the
    steps marked intro, in order; the ? in the header shows only the steps for the screen you're on. */
+const $last = q => [...document.querySelectorAll(q)].pop();
 const TOUR = [
+  /* Today */
   {
     who: 'chair',
     tab: 'today',
     intro: 1,
     at: () => $('#next'),
-    t: 'This card shows what is coming up. Monday and Wednesday are for training, Saturday is the match.'
+    t: 'This card shows what is coming up. Monday and Wednesday are for training, Saturday is the match. You play each day from here.'
   },
   {
     who: 'chair',
     tab: 'today',
+    intro: 1,
     at: () => $('#attn'),
-    t: 'Anything that needs you turns up here. Tap a line to go straight to it.'
+    t: 'Anything that needs you turns up here, and now and then one of us will have a suggestion. Tap a line to go straight to it.'
   },
+  /* Squad */
   {
     who: 'asst',
     tab: 'squad',
     intro: 1,
     at: () => $('.lpitch'),
-    t: 'This is who starts on Saturday. Tap two players to swap them. The number under each one is how good he is in that spot.'
+    t: 'This is who starts on Saturday. Tap a player and then another to swap them. The number under each one is how good he is in that spot, and red means he is out of position.'
   },
   {
     who: 'asst',
     tab: 'squad',
-    at: () => $('.pcards'),
-    t: 'Below is the whole squad. Tap a name to see his card, with everything we know about him.'
+    intro: 1,
+    at: () => $('.bench'),
+    t: 'The bench. These are the lads you can bring on during a match. Tap one and then a starter to swap them.'
   },
+  {
+    who: 'asst',
+    tab: 'squad',
+    intro: 1,
+    at: () => $('.pcards'),
+    t: 'The whole squad. Tap a name for his card: his stats, how fast he learns, his traits once we know them, and how fit he is.'
+  },
+  /* Training */
   {
     who: 'asst',
     tab: 'train',
     intro: 1,
     at: () => $('.drills'),
-    t: 'On training days you pick one drill for the whole squad. Light, normal or hard decides how much it takes out of them.'
+    t: 'On training days you pick one drill for the whole squad. Each one works on a couple of things, shown under its name.'
   },
   {
     who: 'asst',
     tab: 'train',
-    at: () => $('.xbtn') && $('.xbtn').parentElement,
-    t: 'Extra work lets a few lads spend time on one thing of their own, on top of the drill.'
+    intro: 1,
+    at: () => $('[data-int]') && $('[data-int]').parentElement,
+    t: 'How hard they work. Hard sessions teach more but tire them out, and there is a small risk of a knock. Go easy before a match.'
+  },
+  {
+    who: 'asst',
+    tab: 'train',
+    intro: 1,
+    at: () => $last('#panel .phead'),
+    t: 'Extra work. A few players can spend time on one thing of their own, on top of the drill. The arrows next to a stat show how quickly he picks that up, once we have seen enough of him.'
+  },
+  /* Tactics */
+  {
+    who: 'asst',
+    tab: 'tactics',
+    intro: 1,
+    at: () => $('.forms'),
+    t: 'The formation. It decides which positions the eleven on the Squad page play.'
   },
   {
     who: 'asst',
     tab: 'tactics',
     intro: 1,
-    at: () => $('[data-f]') && $('[data-f]').parentElement,
-    t: 'Formation and style. A new style takes a few weeks of training before they are comfortable with it.'
+    at: () => $('.stys'),
+    t: 'How we play. A new style takes a few weeks of training before the lads are comfortable with it. The bar shows how well they know each one.'
   },
   {
     who: 'asst',
     tab: 'tactics',
-    at: () => $('[data-crn]') && $('[data-crn]').parentElement,
-    t: 'Who takes the penalties, free kicks and corners, and what they try to do with them.'
+    intro: 1,
+    at: () => $('[data-m]') && $('[data-m]').parentElement,
+    t: 'Defensive sits deeper and takes fewer risks, attacking pushes on. You can change it during a match too.'
+  },
+  {
+    who: 'asst',
+    tab: 'tactics',
+    intro: 1,
+    at: () => $('.lpitch.sm'),
+    t: 'Tap a player here to ask him for more or less of something: shooting, passing, running at people, cutting inside. Some follow orders better than others.'
+  },
+  {
+    who: 'asst',
+    tab: 'tactics',
+    intro: 1,
+    at: () => $('.spk'),
+    t: 'Who takes the penalties, free kicks and corners, and what they try to do with them. Left on auto, the best man on the pitch takes them.'
+  },
+  /* Club */
+  {
+    who: 'chair',
+    tab: 'club:over',
+    intro: 1,
+    at: () => $('.cashc'),
+    t: 'Where the money stands. If it runs out, transfers and building work stop until it comes back.'
   },
   {
     who: 'chair',
     tab: 'club:over',
-    at: () => $('.cashc'),
-    t: 'Where the money stands, and how we are doing against what the board expects.'
+    intro: 1,
+    at: () => $('.clubg'),
+    t: 'Keep the wages under the limit, and this is where we are against the target the board set. The supporters come with results, and pay at the gate.'
+  },
+  {
+    who: 'scout',
+    tab: 'club:mkt',
+    intro: 1,
+    at: () => ($('[data-mshow]') && $('[data-mshow]').closest('.res')) || $('.mfil'),
+    t: 'When I think we are short somewhere, I will say so here, with a name.'
   },
   {
     who: 'scout',
     tab: 'club:mkt',
     intro: 1,
     at: () => $('.mfil') || $('#panel'),
-    t: 'These are the players I have heard about. Put one on the watch list and give me a week, and I can tell you a lot more.'
+    t: 'These are the players I have heard about. Tap Scout next to one and give me a week, and I can tell you a lot more. You can only sign players while the window is open.'
+  },
+  {
+    who: 'scout',
+    tab: 'club:mkt',
+    at: () => $('[data-lst]') && $('[data-lst]').parentElement,
+    t: 'List a player here and other clubs start bidding during a window.'
   },
   {
     who: 'chair',
@@ -121,7 +187,7 @@ const TOUR = [
     tab: 'club:fac',
     intro: 1,
     at: () => $('.facg'),
-    t: 'Anything you build costs money and takes a few weeks. While the work is going on, that part of the club works less well.'
+    t: 'Anything you build costs money and takes a few weeks. While the work is going on, that part of the club works less well. One job at a time.'
   },
   {
     who: 'chair',
@@ -140,7 +206,7 @@ const TOUR = [
     tab: 'today',
     intro: 2,
     at: () => $('#next'),
-    t: 'Play the next day from here when you are ready. Keep the wages under the limit and we will get on fine.'
+    t: 'That is the place. Play the next day from here when you are ready, and press the ? at the top if you want any screen explained again.'
   }
 ];
 let tourSteps = null,

@@ -116,3 +116,4 @@ shots are few (5–6 a match) and go in often (about 40%).
   player cards with portraits; Training as drill cards with filters; Club with sub-tabs and a cash forecast;
   transfer market with filters and sorting; full-time card with team columns.
 - Published as a claude.ai artifact and on GitHub Pages.
+- ✅ Tour covers each screen properly (2–5 steps): bench, intensity, extra work, mentality, player instructions, set pieces, club money, scout's tip, selling.
