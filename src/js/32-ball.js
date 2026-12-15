@@ -36,16 +36,39 @@ const groundV = (D, va) => {
   v = Math.sqrt(va * va + 2 * (GF + KG * v * v * 0.5) * D);
   return v;
 };
+/* where a struck ball is, sideways from its line, once it has travelled D along it: a dry run of the physics */
+function curlMiss(ox, oy, an, v, vh, spin, D) {
+  const s = {
+      x: ox,
+      y: oy,
+      h: vh > 0 ? 0.15 : 0,
+      vx: Math.cos(an) * v,
+      vy: Math.sin(an) * v,
+      vh,
+      spin,
+      rot: 0
+    },
+    ux = Math.cos(an),
+    uy = Math.sin(an);
+  for (let i = 0; i < 300; i++) {
+    phys(s);
+    const along = (s.x - ox) * ux + (s.y - oy) * uy;
+    if (along >= D || hyp(s.vx, s.vy) < 0.5) return [(s.y - oy) * ux - (s.x - ox) * uy, along];
+  }
+  return [0, D];
+}
 function launch(b, ox, oy, tx, ty, v, vh, spin) {
-  /* aim off so spin curls the ball back onto the target */
-  const dx = tx - ox,
-    dy = ty - oy,
-    D = hyp(dx, dy) || 1,
-    t = D / Math.max(v, 1),
-    off = spin ? 0.4 * spin * t * t : 0;
-  const ax = tx + (dy / D) * off,
-    ay = ty - (dx / D) * off,
-    an = Math.atan2(ay - oy, ax - ox);
+  /* aim off so spin curls the ball back onto the target: try the strike, see where it ends up sideways, correct */
+  const D = hyp(tx - ox, ty - oy) || 1,
+    to = Math.atan2(ty - oy, tx - ox);
+  let an = to;
+  if (spin)
+    for (let k = 0; k < 3; k++) {
+      const [side, along] = curlMiss(ox, oy, an, v, vh, spin, D),
+        /* where it went, as an angle from the striker, against where we wanted it */
+        got = an + Math.atan2(side, Math.max(1, along));
+      an -= got - to;
+    }
   b.vx = Math.cos(an) * v;
   b.vy = Math.sin(an) * v;
   b.vh = vh;
@@ -86,8 +109,17 @@ function kick(m, tx, ty, recv, kind, va) {
       vh = kind === 'cross' ? clamp(land * 0.32, 7, 12.5) : clamp(land * 0.26, 5, 10.5),
       T = (2 * vh) / 9.8,
       vFly = (Math.exp(KA * land) - 1) / (KA * T);
-    const sgn = kind === 'cross' ? Math.sign(PH / 2 - b.y) * -dir(m.ti) || 1 : 0;
-    launch(b, b.x, b.y, tx, ty, vFly * pw, vh, kind === 'cross' ? sgn * rnd(1, 2.2) : 0);
+    /* crosses are whipped: an in-swinger when his strong foot is on the inside, an out-swinger when it isn't.
+       Long balls bend a little the way his foot sends them. The ball still comes down where it was aimed */
+    const sgn = Math.sign(PH / 2 - b.y) * -dir(m.ti) || 1,
+      ft = m.p.ft === 'L' ? 1 : -1,
+      spin =
+        kind === 'cross'
+          ? sgn * (footIn(m.p, m.y, m.ti) ? 1 : -1) * rnd(3, 5)
+          : kind === 'long'
+            ? ft * rnd(1.5, 3)
+            : 0;
+    launch(b, b.x, b.y, tx, ty, vFly * pw, vh, spin);
   } else
     launch(
       b,

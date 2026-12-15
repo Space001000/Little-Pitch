@@ -158,9 +158,16 @@ function ballStep() {
     }
     o.touch -= DT;
     if (dd < 0.75 && o.touch <= 0) {
-      const ux = o.dtx - b.x,
-        uy = o.dty - b.y,
-        n = hyp(ux, uy) || 1,
+      let ux = o.dtx - b.x,
+        uy = o.dty - b.y;
+      /* close to a line he plays it along the line, not over it */
+      if ((b.x < 3 && ux < 0) || (b.x > PW - 3 && ux > 0)) ux = 0;
+      if ((b.y < 3 && uy < 0) || (b.y > PH - 3 && uy > 0)) uy = 0;
+      if (!ux && !uy) {
+        ux = PW / 2 - b.x;
+        uy = PH / 2 - b.y;
+      }
+      const n = hyp(ux, uy) || 1,
         close = 1.3 - o.p.pas / 200 - o.p.pac / 300;
       /* near a line he takes the pace off his touch, so the ball stays in play */
       const tv = Math.min(

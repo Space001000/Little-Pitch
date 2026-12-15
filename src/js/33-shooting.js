@@ -74,10 +74,13 @@ function shoot(m) {
         ? 'head'
         : D < 15 && h < 1.5
           ? 'placed'
-          : D > (has(m.p, 'finesse') || (m.cutT != null && M.t - m.cutT < 4) ? 13 : 16) &&
-              far &&
-              /* curled round the keeper with the inside of the strong foot */
-              (has(m.p, 'finesse') || (footIn(m.p, m.y, m.ti) && m.p.sho + 0.5 * tecOf(m.p) > 70))
+          : (m.fk &&
+                D > 14 &&
+                (has(m.p, 'finesse') || has(m.p, 'dead') || tecOf(m.p) + 0.5 * m.p.sho > 75)) ||
+              (D > (has(m.p, 'finesse') || (m.cutT != null && M.t - m.cutT < 4) ? 13 : 16) &&
+                far &&
+                /* curled round the keeper with the inside of the strong foot: technique matters most */
+                (has(m.p, 'finesse') || (footIn(m.p, m.y, m.ti) && tecOf(m.p) + 0.5 * m.p.sho > 72)))
             ? 'curl'
             : 'blast';
       cands.push({ ty, h, kind });
@@ -153,7 +156,8 @@ function shoot(m) {
   if (wood && offY < 0 && hT < BAR) M.ont[ti]++;
   if (wood && Math.abs(hT - BAR) >= 0.1) ty = PH / 2 + Math.sign(ty - PH / 2 || 1) * GW;
   else if (wood) hT = BAR;
-  let spin = kind === 'curl' ? (b.y < PH / 2 ? 1 : -1) * dir(ti) * rnd(2, 3.5) : 0;
+  /* a curler starts outside the far post and bends back in, towards the side he struck it from */
+  let spin = kind === 'curl' ? -(b.y < PH / 2 ? 1 : -1) * dir(ti) * rnd(6, 8.5) : 0;
   const h0 = m.head ? 1.9 : 0.15,
     tx = gx + dir(ti) * 0.5,
     t = Math.max(0.15, (D / v) * 1.08);
@@ -184,8 +188,9 @@ function shoot(m) {
   if (m.head) evid(m, 'aerial', 0.5);
   if (has(m.p, 'nervy') && D < 14 && out === 'miss' && !wood) evid(m, 'nervy', 1);
   m.kickT = M.t;
+  /* he goes when the ball is nearly on him, not the moment it's struck: a long shot gives him time to set */
   if (Math.abs(ky - k.y) > 1.1 && k.stun <= 0) {
-    k.dive = 0.55;
+    k.diveIn = Math.max(0.001, Math.max(0, D - Math.abs(k.x - gx)) / (v * 0.93) - 0.45);
     k.diveDir = Math.sign(ky - k.y);
   }
   if (m.head) say(`${m.p.name} rises to meet it with a header!`);

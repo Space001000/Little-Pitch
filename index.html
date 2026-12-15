@@ -6992,6 +6992,10 @@ function move(m) {
     (sparkOn(m, 'burst') && !own ? 1.04 : 1) *
     (m.skill && !m.skill.done ? 0.15 : 1);
   if (m.spd === 2) sMax = m.gk ? 9 : 11;
+  if (m.diveIn > 0 && (m.diveIn -= DT) <= 0) {
+    m.diveIn = 0;
+    if (M.ball.shot && M.ball.shot.k === m) m.dive = 0.55;
+  }
   if (m.dive > 0) m.dive -= DT;
   else if (m.dive < 0) {
   }
@@ -7119,16 +7123,39 @@ const groundV = (D, va) => {
   v = Math.sqrt(va * va + 2 * (GF + KG * v * v * 0.5) * D);
   return v;
 };
+/* where a struck ball is, sideways from its line, once it has travelled D along it: a dry run of the physics */
+function curlMiss(ox, oy, an, v, vh, spin, D) {
+  const s = {
+      x: ox,
+      y: oy,
+      h: vh > 0 ? 0.15 : 0,
+      vx: Math.cos(an) * v,
+      vy: Math.sin(an) * v,
+      vh,
+      spin,
+      rot: 0
+    },
+    ux = Math.cos(an),
+    uy = Math.sin(an);
+  for (let i = 0; i < 300; i++) {
+    phys(s);
+    const along = (s.x - ox) * ux + (s.y - oy) * uy;
+    if (along >= D || hyp(s.vx, s.vy) < 0.5) return [(s.y - oy) * ux - (s.x - ox) * uy, along];
+  }
+  return [0, D];
+}
 function launch(b, ox, oy, tx, ty, v, vh, spin) {
-  /* aim off so spin curls the ball back onto the target */
-  const dx = tx - ox,
-    dy = ty - oy,
-    D = hyp(dx, dy) || 1,
-    t = D / Math.max(v, 1),
-    off = spin ? 0.4 * spin * t * t : 0;
-  const ax = tx + (dy / D) * off,
-    ay = ty - (dx / D) * off,
-    an = Math.atan2(ay - oy, ax - ox);
+  /* aim off so spin curls the ball back onto the target: try the strike, see where it ends up sideways, correct */
+  const D = hyp(tx - ox, ty - oy) || 1,
+    to = Math.atan2(ty - oy, tx - ox);
+  let an = to;
+  if (spin)
+    for (let k = 0; k < 3; k++) {
+      const [side, along] = curlMiss(ox, oy, an, v, vh, spin, D),
+        /* where it went, as an angle from the striker, against where we wanted it */
+        got = an + Math.atan2(side, Math.max(1, along));
+      an -= got - to;
+    }
   b.vx = Math.cos(an) * v;
   b.vy = Math.sin(an) * v;
   b.vh = vh;
@@ -7169,8 +7196,17 @@ function kick(m, tx, ty, recv, kind, va) {
       vh = kind === 'cross' ? clamp(land * 0.32, 7, 12.5) : clamp(land * 0.26, 5, 10.5),
       T = (2 * vh) / 9.8,
       vFly = (Math.exp(KA * land) - 1) / (KA * T);
-    const sgn = kind === 'cross' ? Math.sign(PH / 2 - b.y) * -dir(m.ti) || 1 : 0;
-    launch(b, b.x, b.y, tx, ty, vFly * pw, vh, kind === 'cross' ? sgn * rnd(1, 2.2) : 0);
+    /* crosses are whipped: an in-swinger when his strong foot is on the inside, an out-swinger when it isn't.
+       Long balls bend a little the way his foot sends them. The ball still comes down where it was aimed */
+    const sgn = Math.sign(PH / 2 - b.y) * -dir(m.ti) || 1,
+      ft = m.p.ft === 'L' ? 1 : -1,
+      spin =
+        kind === 'cross'
+          ? sgn * (footIn(m.p, m.y, m.ti) ? 1 : -1) * rnd(3, 5)
+          : kind === 'long'
+            ? ft * rnd(1.5, 3)
+            : 0;
+    launch(b, b.x, b.y, tx, ty, vFly * pw, vh, spin);
   } else
     launch(
       b,
@@ -7305,10 +7341,13 @@ function shoot(m) {
         ? 'head'
         : D < 15 && h < 1.5
           ? 'placed'
-          : D > (has(m.p, 'finesse') || (m.cutT != null && M.t - m.cutT < 4) ? 13 : 16) &&
-              far &&
-              /* curled round the keeper with the inside of the strong foot */
-              (has(m.p, 'finesse') || (footIn(m.p, m.y, m.ti) && m.p.sho + 0.5 * tecOf(m.p) > 70))
+          : (m.fk &&
+                D > 14 &&
+                (has(m.p, 'finesse') || has(m.p, 'dead') || tecOf(m.p) + 0.5 * m.p.sho > 75)) ||
+              (D > (has(m.p, 'finesse') || (m.cutT != null && M.t - m.cutT < 4) ? 13 : 16) &&
+                far &&
+                /* curled round the keeper with the inside of the strong foot: technique matters most */
+                (has(m.p, 'finesse') || (footIn(m.p, m.y, m.ti) && tecOf(m.p) + 0.5 * m.p.sho > 72)))
             ? 'curl'
             : 'blast';
       cands.push({ ty, h, kind });
@@ -7384,7 +7423,8 @@ function shoot(m) {
   if (wood && offY < 0 && hT < BAR) M.ont[ti]++;
   if (wood && Math.abs(hT - BAR) >= 0.1) ty = PH / 2 + Math.sign(ty - PH / 2 || 1) * GW;
   else if (wood) hT = BAR;
-  let spin = kind === 'curl' ? (b.y < PH / 2 ? 1 : -1) * dir(ti) * rnd(2, 3.5) : 0;
+  /* a curler starts outside the far post and bends back in, towards the side he struck it from */
+  let spin = kind === 'curl' ? -(b.y < PH / 2 ? 1 : -1) * dir(ti) * rnd(6, 8.5) : 0;
   const h0 = m.head ? 1.9 : 0.15,
     tx = gx + dir(ti) * 0.5,
     t = Math.max(0.15, (D / v) * 1.08);
@@ -7415,8 +7455,9 @@ function shoot(m) {
   if (m.head) evid(m, 'aerial', 0.5);
   if (has(m.p, 'nervy') && D < 14 && out === 'miss' && !wood) evid(m, 'nervy', 1);
   m.kickT = M.t;
+  /* he goes when the ball is nearly on him, not the moment it's struck: a long shot gives him time to set */
   if (Math.abs(ky - k.y) > 1.1 && k.stun <= 0) {
-    k.dive = 0.55;
+    k.diveIn = Math.max(0.001, Math.max(0, D - Math.abs(k.x - gx)) / (v * 0.93) - 0.45);
     k.diveDir = Math.sign(ky - k.y);
   }
   if (m.head) say(`${m.p.name} rises to meet it with a header!`);
@@ -8693,6 +8734,11 @@ function steerCarry(own, tx, ty) {
     hl = hyp(hx, hy) || 1,
     ux = hx / hl,
     uy = hy / hl;
+  /* run out of grass: the carry is over, he has to choose again */
+  if (toEdge(own.x, own.y, Math.atan2(uy, ux)) < 1.5) {
+    own.carry.t = M.t;
+    return [clamp(tx, 1.2, PW - 1.2), clamp(ty, 1.2, PH - 1.2)];
+  }
   let sx = 0;
   for (const o of M.ms) {
     if (o.ti === own.ti) continue;
@@ -8704,7 +8750,7 @@ function steerCarry(own, tx, ty) {
     if (along > 0 && along < 7 && Math.abs(side) < 3.5 && d < 7) sx += (side >= 0 ? -1 : 1) * (7 - d) * 0.6;
   }
   sx = clamp(sx, -4, 4);
-  return [own.x + ux * 6 - uy * sx, own.y + uy * 6 + ux * sx];
+  return [clamp(own.x + ux * 6 - uy * sx, 1.2, PW - 1.2), clamp(own.y + uy * 6 + ux * sx, 1.2, PH - 1.2)];
 }
 /* first touch with intent: with grass in front of him he pushes it forward and is already going */
 function touchForward(m) {
@@ -9037,9 +9083,16 @@ function ballStep() {
     }
     o.touch -= DT;
     if (dd < 0.75 && o.touch <= 0) {
-      const ux = o.dtx - b.x,
-        uy = o.dty - b.y,
-        n = hyp(ux, uy) || 1,
+      let ux = o.dtx - b.x,
+        uy = o.dty - b.y;
+      /* close to a line he plays it along the line, not over it */
+      if ((b.x < 3 && ux < 0) || (b.x > PW - 3 && ux > 0)) ux = 0;
+      if ((b.y < 3 && uy < 0) || (b.y > PH - 3 && uy > 0)) uy = 0;
+      if (!ux && !uy) {
+        ux = PW / 2 - b.x;
+        uy = PH / 2 - b.y;
+      }
+      const n = hyp(ux, uy) || 1,
         close = 1.3 - o.p.pas / 200 - o.p.pac / 300;
       /* near a line he takes the pace off his touch, so the ball stays in play */
       const tv = Math.min(

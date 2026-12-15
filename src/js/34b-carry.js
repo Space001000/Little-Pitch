@@ -146,6 +146,11 @@ function steerCarry(own, tx, ty) {
     hl = hyp(hx, hy) || 1,
     ux = hx / hl,
     uy = hy / hl;
+  /* run out of grass: the carry is over, he has to choose again */
+  if (toEdge(own.x, own.y, Math.atan2(uy, ux)) < 1.5) {
+    own.carry.t = M.t;
+    return [clamp(tx, 1.2, PW - 1.2), clamp(ty, 1.2, PH - 1.2)];
+  }
   let sx = 0;
   for (const o of M.ms) {
     if (o.ti === own.ti) continue;
@@ -157,7 +162,7 @@ function steerCarry(own, tx, ty) {
     if (along > 0 && along < 7 && Math.abs(side) < 3.5 && d < 7) sx += (side >= 0 ? -1 : 1) * (7 - d) * 0.6;
   }
   sx = clamp(sx, -4, 4);
-  return [own.x + ux * 6 - uy * sx, own.y + uy * 6 + ux * sx];
+  return [clamp(own.x + ux * 6 - uy * sx, 1.2, PW - 1.2), clamp(own.y + uy * 6 + ux * sx, 1.2, PH - 1.2)];
 }
 /* first touch with intent: with grass in front of him he pushes it forward and is already going */
 function touchForward(m) {

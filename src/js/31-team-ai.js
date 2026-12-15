@@ -623,6 +623,10 @@ function move(m) {
     (sparkOn(m, 'burst') && !own ? 1.04 : 1) *
     (m.skill && !m.skill.done ? 0.15 : 1);
   if (m.spd === 2) sMax = m.gk ? 9 : 11;
+  if (m.diveIn > 0 && (m.diveIn -= DT) <= 0) {
+    m.diveIn = 0;
+    if (M.ball.shot && M.ball.shot.k === m) m.dive = 0.55;
+  }
   if (m.dive > 0) m.dive -= DT;
   else if (m.dive < 0) {
   }
