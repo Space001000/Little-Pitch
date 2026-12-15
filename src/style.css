@@ -2571,3 +2571,16 @@ body.onbOn {
     gap: 40px;
   }
 }
+
+.lgt {
+  font-size: 10px;
+  font-weight: 800;
+  color: #b06a00;
+  letter-spacing: 0.04em;
+}
+td.lgl {
+  font-size: 13px;
+  color: var(--mute);
+  text-align: left;
+  padding-bottom: 8px;
+}

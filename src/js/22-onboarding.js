@@ -143,6 +143,7 @@ function onbFound() {
   const o = ONB,
     st = STORIES[o.story];
   G = newGame(o.story);
+  setChampRival();
   const T = US();
   onbApply(T);
   /* an underdog squad is young, a fallen giant's has grown old together */
@@ -166,6 +167,20 @@ function onbFound() {
   save();
 }
 /* a one-line description of a league club from its real data */
+/* what the league knows about a club: last season's champions, the rival picked at the start */
+/* at the start: the strongest other club won it last season; the rival is the club closest to you in strength */
+function setChampRival() {
+  const us = US(),
+    others = G.teams.filter(T => T !== us),
+    champ = [...others].sort((a, b) => rating(b) - rating(a))[0],
+    rival = others
+      .filter(T => T !== champ)
+      .sort((a, b) => Math.abs(rating(a) - rating(us)) - Math.abs(rating(b) - rating(us)))[0];
+  G.champ = G.teams.indexOf(champ);
+  G.rival = G.teams.indexOf(rival);
+}
+const champOf = () => (G.champ != null ? G.teams[G.champ] : null);
+const rivalOf = () => (G.rival != null ? G.teams[G.rival] : null);
 function clubLine(T, champ) {
   const sty = {
       short: 'Keep the ball and pass it short.',
@@ -180,10 +195,8 @@ function clubLine(T, champ) {
 function onbLeague() {
   const us = US(),
     others = G.teams.filter(T => T !== us),
-    champ = [...others].sort((a, b) => rating(b) - rating(a))[0],
-    rival = [...others]
-      .filter(T => T !== champ)
-      .sort((a, b) => Math.abs(rating(a) - rating(us)) - Math.abs(rating(b) - rating(us)))[0],
+    champ = champOf(),
+    rival = rivalOf(),
     rk = T => [...G.teams].sort((a, b) => rating(b) - rating(a)).indexOf(T),
     stars = T => '★'.repeat(5 - Math.floor(rk(T) / 2)).padEnd(5, '☆');
   const rows = [us, ...[...others].sort((a, b) => rating(b) - rating(a))]
@@ -262,6 +275,12 @@ function onbSquad() {
       ? `<button class="osq" data-pid="${p.id}"><img src="${sprURL(T, p)}" alt=""><div><b>${pName(p)}</b><span>${p.np} · ${p.age} · rated ${best(p)}</span><span>${t}</span></div></button>`
       : '';
   const trT = tr && tr.tr.find(t => !TRAITS[t.id].flaw);
+  /* the notes stay on their player cards after the start */
+  ONB.notes = [
+    [top, 'Your best player. The others look up to him.'],
+    [kid, kid ? `Only ${kid.age}. The youth coach thinks he could go a long way.` : ''],
+    [tr, trT ? `The coaches have noticed something in him when it comes to ${TRAITS[trT.id].how}.` : '']
+  ];
   return `${steps(5)}<p class="olab">Your squad</p><h2>${T.squad.length} players</h2>
   <div class="osqs">${card(top, 'Your best player. The others look up to him.')}
   ${card(kid, `Only ${kid ? kid.age : ''}. The youth coach thinks he could go a long way.`)}
@@ -447,6 +466,8 @@ function renderOnb() {
   el.scrollTop = 0;
 }
 function onbFinish() {
+  for (const [p, t] of (ONB && ONB.notes) || []) if (p && t) p.note = t;
+  save();
   closeOnb();
   tab = 'today';
   renderHub();

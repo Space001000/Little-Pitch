@@ -94,10 +94,12 @@ function renderNext() {
   const ro = rating(opp),
     ru = rating(US());
   const pos = table().findIndex(x => x.i !== 0 && x.t === opp) + 1;
+  const tag = opp === champOf() ? "Last season's champions. " : opp === rivalOf() ? 'Your rivals. ' : '';
   const inj = US().squad.filter(p => p.inj > 0).length;
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
  <div class="vs">${badgeH(opp)}<h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
+ <p class="note" style="margin:0 0 6px">${tag}${clubLine(opp, null)}</p>
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
  <div class="rowl"><span>Plan: ${US().tactic.form}, ${STYLES[US().tactic.style].name}</span><span>Familiarity ${Math.round(US().fam[US().tactic.style])}</span></div>
@@ -418,13 +420,16 @@ function ourPoints() {
         .join('') || '<p class="note" style="margin:0">None yet.</p>';
   return `<div class="pts2"><div><h3>Our scorers</h3>${top('goals', 'goals')}</div><div><h3>Our assists</h3>${top('ast', 'assists')}</div></div>`;
 }
+let lgSel = -1;
 function renderLeague() {
-  const rows = table();
+  const rows = table(),
+    ch = champOf(),
+    rv = rivalOf();
   return `<div class="scroll"><table><thead><tr><th>#</th><th>Club</th><th></th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th></tr></thead><tbody>
  ${rows
    .map((x, k) => {
      const r = x.t.row;
-     return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td>${badgeH(x.t, 'badge sm')}${esc(x.t.name)}</td><td></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
+     return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td>${x.i ? `<button class="lnk" data-lg="${x.i}">${badgeH(x.t, 'badge sm')}${esc(x.t.name)}</button>` : `${badgeH(x.t, 'badge sm')}${esc(x.t.name)}`}</td><td>${x.t === ch ? '<span class="lgt">CHAMPIONS</span>' : x.t === rv ? '<span class="lgt">RIVALS</span>' : ''}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>${lgSel === x.i ? `<tr><td></td><td colspan="10" class="lgl">${clubLine(x.t, null)}</td></tr>` : ''}`;
    })
    .join('')}</tbody></table></div>
  ${ourPoints()}
@@ -523,6 +528,12 @@ if (typeof addEventListener === 'function')
   });
 $('#panel').addEventListener('click', e => {
   if (tipClick(e)) return;
+  const lg = e.target.closest('[data-lg]');
+  if (lg) {
+    lgSel = lgSel === +lg.dataset.lg ? -1 : +lg.dataset.lg;
+    renderPanel();
+    return;
+  }
   const tf = e.target.closest('[data-trf],[data-trx]');
   if (tf) {
     if (tf.dataset.trf) trF = tf.dataset.trf;

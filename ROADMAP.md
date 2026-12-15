@@ -87,3 +87,4 @@ Only worth doing if playing shows they matter.
 - ✅ Keepers show and train only what they use: the four keeper stats plus pace, strength and stamina (GK_OUT). Their other stats stay in the save, hidden.
 - ✅ Scouting about 1.75× faster (SCOUT_DAY), and the scout names the next window's players a week early (the week before mid-season and the last week of the season), with a nudge under Needs attention.
 - ✅ Familiarity also grows from matches: +2 for the style played, +1 more if kept from kick-off (FAM_MATCH, FAM_KEPT).
+- ✅ Founding info stays: how a club plays on the Today match card and when tapping a club in the League table (with CHAMPIONS and RIVALS labels; champions update each season), and the three Meet-your-squad notes on those players' cards.
