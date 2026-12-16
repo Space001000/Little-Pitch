@@ -65,7 +65,7 @@ function openCard(p) {
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
     .join('')}</div>
-  <div class="note" style="margin:6px 0 0">${fm[1]} ${fm[0]} · fitness ${Math.round(p.fit)}${p.inj > 0 ? ` · 🩹 injured, ${p.inj} more days` : ''}</div></div></div>
+  <div class="note" style="margin:6px 0 0">${fm[1]} ${fm[0]} · fitness ${Math.round(p.fit)}${p.inj > 0 ? ` · 🩹 injured, ${p.inj} more days` : ''}${p.ban > 0 ? ` · 🟥 suspended for the next ${p.ban > 1 ? `${p.ban} league matches` : 'league match'}` : ''}${p.yc > 0 ? ` · 🟨 ${p.yc} booking${p.yc > 1 ? 's' : ''} (${BAN_YELLOWS} is a ban)` : ''}</div></div></div>
   ${st.map(([l, v]) => bar(l, v)).join('')}
   <h3>Traits</h3>${
     found.length

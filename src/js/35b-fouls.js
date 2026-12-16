@@ -67,7 +67,13 @@ function foul(m, own, kind, ang) {
   );
   refCall(box ? 'pen' : 'foul', own.x, own.y);
   if (box) M.refEv.px = gx - dir(ti) * 11;
-  if (R() < yc) card(m, through);
+  /* a rare straight red: denying a clear chance, or a reckless lunge from behind */
+  const F = PREF.foul,
+    rc =
+      ((through && down ? F.redThrough : 0) + (kind === 'slide' && ang < -0.3 && down ? F.redReckless : 0)) *
+      (1 - F.redTemper / 2 + F.redTemper * ps.tmp);
+  if (rc > 0 && !m.gk && R() < rc) card(m, through, true);
+  else if (R() < yc) card(m, through);
   const x = clamp(own.x, 1, PW - 1),
     y = clamp(own.y, 1, PH - 1);
   if (box) setRestart('pen', ti, gx - dir(ti) * 11, PH / 2, setTaker(ti, 'pen'), 3);
@@ -83,14 +89,22 @@ function foul(m, own, kind, ang) {
     if (direct) fkWall(ti, x, y);
   }
 }
-function card(m, through) {
+function card(m, through, straight = false) {
   M.cards = M.cards || [];
-  const second = m.yel && !m.gk;
+  const second = straight || (m.yel && !m.gk);
   m.yel = true;
-  M.cards.push({ ti: m.ti, name: m.p.name, c: clock(), red: second });
+  M.cards.push({ ti: m.ti, name: m.p.name, id: m.p.id, c: clock(), red: second, straight });
   M.card = { m, t: M.t + 3.6, red: second };
   emit('card', { m, red: second });
-  if (second) {
+  if (straight) {
+    say(
+      through
+        ? `Straight red! ${m.p.name} brings him down when he was through. Off he goes.`
+        : `Straight red for ${m.p.name}! That was from behind, and late.`,
+      '🟥'
+    );
+    sendOff(m);
+  } else if (second) {
     say(`Second yellow! ${m.p.name} is sent off!`, '🟥');
     sendOff(m);
   } else

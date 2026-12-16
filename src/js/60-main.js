@@ -57,6 +57,7 @@ window.__lp = {
   endReplay,
   newSeason,
   ensureMarket,
+  renderHub,
   freshGame() {
     G = newGame();
     for (const T of G.teams) for (const p of T.squad) persona(p);

@@ -35,7 +35,12 @@ const benchOf = ti => {
     on = new Set(M.ms.map(m => m.p)),
     off = new Set((M.subOff || []).map(s => s.p));
   return T.squad.filter(
-    p => !on.has(p) && !off.has(p) && !(p.inj > 0) && !(M.sent || []).some(s => s.p === p)
+    p =>
+      !on.has(p) &&
+      !off.has(p) &&
+      !(p.inj > 0) &&
+      !(!M.friendly && p.ban > 0) &&
+      !(M.sent || []).some(s => s.p === p)
   );
 };
 /* the other bench: tired or limping players make way from the hour mark, the best fit for the slot comes on */

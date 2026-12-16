@@ -201,6 +201,9 @@ const PREF = {
     cleanBeat: 2.5, // per point of skill gap, the foul chance shrinks by this much...
     cleanMin: 0.3, // ...down to this share
     hothead: 0.7, // temper above this still lunges
-    advFrom: 0.62 // advantage from this far up the pitch (share of its length)
+    advFrom: 0.62, // advantage from this far up the pitch (share of its length)
+    redThrough: 0.4, // a foul that puts down a man through on goal: chance of a straight red...
+    redReckless: 0.15, // ...and for a slide from behind that puts him down
+    redTemper: 0.8 // a hothead's chance grows with his temper by up to this share
   }
 };

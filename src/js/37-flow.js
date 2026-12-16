@@ -467,6 +467,10 @@ function fulltime() {
     record(x, y, gx, gy);
     res.push([x, y, gx, gy]);
   }
+  leagueCards(
+    (M.cards || []).filter(c => c.id),
+    G.fix[G.week].filter(([x, y]) => x && y).flatMap(([x, y]) => [G.teams[x], G.teams[y]])
+  );
   const us = M.score[0],
     th = M.score[1],
     w = us > th ? 'win' : us < th ? 'loss' : 'draw';

@@ -257,16 +257,18 @@ function settleInjuries() {
       if (m.ti === 0) (M.disc2 = M.disc2 || []).push(`🩹 ${nm(m.p)} is out for ${m.p.inj} days.`);
     }
 }
-/* before kick-off: an injured player can't start; the best fit from the bench takes his place */
-function benchInjured(T) {
-  const sl = FORM[T.tactic.form];
+/* before kick-off: an injured player can't start, nor a suspended one in the league;
+   the best fit from the bench takes his place */
+function benchInjured(T, league = true) {
+  const sl = FORM[T.tactic.form],
+    out = p => p.inj > 0 || (league && p.ban > 0);
   for (let i = 0; i < 11; i++) {
-    if (!(T.squad[i].inj > 0)) continue;
+    if (!out(T.squad[i])) continue;
     let bj = -1,
       bv = -1;
     for (let j = 11; j < T.squad.length; j++) {
       const q = T.squad[j];
-      if (q.inj > 0) continue;
+      if (out(q)) continue;
       const v = rateAt(q, sl[i]) * (1 + 2 * comfort(npFit(q.np, sl[i])));
       if (v > bv) {
         bv = v;
@@ -275,6 +277,51 @@ function benchInjured(T) {
     }
     if (bj >= 0) [T.squad[i], T.squad[bj]] = [T.squad[bj], T.squad[i]];
   }
+}
+
+/* ---------- suspensions: a red card means missing the next league match, a straight red two;
+   a third league booking means one, and the count starts again. Friendlies don't count ---------- */
+const BAN_YELLOWS = 3,
+  BAN_RED = 1,
+  BAN_STRAIGHT = 2,
+  /* the other matches are only results: their cards are rolled per player in the XI */
+  AI_YELLOW = 0.055,
+  AI_RED = 0.012;
+function pById(id) {
+  for (const T of G.teams) {
+    const p = T.squad.find(q => q.id === id);
+    if (p) return p;
+  }
+  return null;
+}
+function booked(p, red, straight, notes) {
+  if (!p) return;
+  if (red) {
+    p.ban = (p.ban || 0) + (straight ? BAN_STRAIGHT : BAN_RED);
+    notes && notes.push(`🟥 ${nm(p)} is suspended for the next ${p.ban > 1 ? `${p.ban} matches` : 'match'}.`);
+    return;
+  }
+  p.yc = (p.yc || 0) + 1;
+  if (p.yc >= BAN_YELLOWS) {
+    p.yc = 0;
+    p.ban = (p.ban || 0) + 1;
+    notes && notes.push(`🟨 That's a third booking for ${nm(p)}. He misses the next match.`);
+  }
+}
+/* after a league round: everyone banned has now sat out a match, then this round's cards are counted */
+function leagueCards(cards, others) {
+  for (const T of G.teams) for (const p of T.squad) if (p.ban > 0) p.ban--;
+  const reds = new Set(cards.filter(c => c.red).map(c => c.id));
+  for (const c of cards) {
+    if (!c.red && reds.has(c.id)) continue; /* his yellows that led to a red don't add up */
+    const p = pById(c.id);
+    booked(p, c.red, c.straight, US().squad.includes(p) ? (M.disc2 = M.disc2 || []) : null);
+  }
+  for (const T of others)
+    for (const p of T.squad.slice(0, 11)) {
+      if (R() < AI_RED) booked(p, true, R() < 0.4);
+      else if (R() < AI_YELLOW) booked(p, false);
+    }
 }
 
 /* ---------- season's end: everyone a year older; the other clubs' players grow, the old ones fade ---------- */

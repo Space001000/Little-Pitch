@@ -396,6 +396,22 @@ const POINTERS = [
     go: 'club:mkt'
   },
   {
+    k: 'yellows',
+    who: 'asst',
+    when: () =>
+      G.pre === 0 &&
+      US()
+        .squad.slice(0, 11)
+        .some(p => p.yc === BAN_YELLOWS - 1 && !(p.ban > 0)),
+    t: () => {
+      const p = US()
+        .squad.slice(0, 11)
+        .find(q => q.yc === BAN_YELLOWS - 1);
+      return `${p.name} is on two yellows. One more and he misses a game.`;
+    },
+    go: 'squad'
+  },
+  {
     k: 'medic',
     who: 'chair',
     when: () => US().squad.filter(p => p.inj > 0).length >= 3 && fl('med') < 2,

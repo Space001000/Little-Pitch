@@ -3954,6 +3954,10 @@ function mkSquad(lvl) {
   s.forEach((p, i) => (p.num = i + 1));
   return s;
 }
+/* fit to play a league match: not injured, not suspended */
+function avail(p) {
+  return !(p.inj > 0) && !(p.ban > 0);
+}
 function autoPick(T) {
   const sl = FORM[T.tactic.form],
     pool = [...T.squad],
@@ -3965,7 +3969,7 @@ function autoPick(T) {
     pool.forEach((p, j) => {
       const v =
         rateAt(p, sl[i]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100) -
-        (p.inj > 0 ? 1000 : 0);
+        (avail(p) ? 0 : 1000);
       if (v > bv) {
         bv = v;
         bi = j;
@@ -3974,7 +3978,7 @@ function autoPick(T) {
     xi[i] = pool.splice(bi, 1)[0];
   }
   /* the bench: the best fit player of each line first, then the rest */
-  const ok = p => (p.inj > 0 ? 0 : ovrNP(p, p.np)),
+  const ok = p => (avail(p) ? ovrNP(p, p.np) : 0),
     bench = [];
   for (const r of ['GK', 'DF', 'MF', 'FW']) {
     const c = pool.filter(p => p.pos === r).sort((a, b) => ok(b) - ok(a))[0];
@@ -5171,11 +5175,17 @@ function renderNext() {
     ru = rating(US());
   const pos = table().findIndex(x => x.i !== 0 && x.t === opp) + 1;
   const tag = opp === champOf() ? "Last season's champions. " : opp === rivalOf() ? 'Your rivals. ' : '';
-  const inj = US().squad.filter(p => p.inj > 0).length;
-  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
+  const inj = US().squad.filter(p => p.inj > 0).length,
+    ban = US().squad.filter(p => p.ban > 0).length,
+    /* one of their regulars sitting this one out */
+    oppBan = [...opp.squad]
+      .sort((a, b) => best(b) - best(a))
+      .slice(0, 11)
+      .find(p => p.ban > 0);
+  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${[inj ? `🩹 ${inj} injured` : '', ban ? `🟥 ${ban} suspended` : ''].filter(Boolean).join(' · ')}</span></div>
  <div class="vs">${badgeH(opp)}<h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
- <p class="note" style="margin:0 0 6px">${tag}${clubLine(opp, null)}</p>${oppStory(opp)}
+ <p class="note" style="margin:0 0 6px">${tag}${clubLine(opp, null)}</p>${oppStory(opp)}${oppBan ? `<p class="note" style="margin:0 0 6px">🟥 ${esc(oppBan.name)} is suspended for them.</p>` : ''}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
  <div class="rowl"><span>Plan: ${US().tactic.form}, ${STYLES[US().tactic.style].name}</span><span>Familiarity ${Math.round(US().fam[US().tactic.style])}</span></div>
@@ -5298,6 +5308,11 @@ function renderSquad() {
          i < 11 ? `<span class="tg">${sl[i][2]}</span>` : '<span class="tg mute">bench</span>',
          nf === 0 ? '<span class="tg bad">off position</span>' : '',
          p.inj > 0 ? `<span class="tg bad">injured ${p.inj}d</span>` : '',
+         p.ban > 0
+           ? `<span class="tg bad">suspended</span>`
+           : p.yc === BAN_YELLOWS - 1
+             ? '<span class="tg warn">on 2 yellows</span>'
+             : '',
          p.con <= 1 && p.renew !== 'yes' && !p.lastYr ? '<span class="tg warn">contract ends</span>' : '',
          ...(p.tr || [])
            .filter(t => t.found)
@@ -6779,6 +6794,22 @@ const POINTERS = [
     go: 'club:mkt'
   },
   {
+    k: 'yellows',
+    who: 'asst',
+    when: () =>
+      G.pre === 0 &&
+      US()
+        .squad.slice(0, 11)
+        .some(p => p.yc === BAN_YELLOWS - 1 && !(p.ban > 0)),
+    t: () => {
+      const p = US()
+        .squad.slice(0, 11)
+        .find(q => q.yc === BAN_YELLOWS - 1);
+      return `${p.name} is on two yellows. One more and he misses a game.`;
+    },
+    go: 'squad'
+  },
+  {
     k: 'medic',
     who: 'chair',
     when: () => US().squad.filter(p => p.inj > 0).length >= 3 && fl('med') < 2,
@@ -6853,7 +6884,7 @@ function startMatch(fr) {
     T.fam = T.fam || {};
     for (const k in STYLES) if (!(T.fam[k] >= 0)) T.fam[k] = 40;
   }
-  benchInjured(US());
+  benchInjured(US(), !fr);
   const home = h === 0 ? US() : opp,
     kits = new Map(
       wornKits(home, home === opp ? US() : opp).map((k, i) => [i ? (home === opp ? US() : opp) : home, k])
@@ -8432,7 +8463,10 @@ const PREF = {
     cleanBeat: 2.5, // per point of skill gap, the foul chance shrinks by this much...
     cleanMin: 0.3, // ...down to this share
     hothead: 0.7, // temper above this still lunges
-    advFrom: 0.62 // advantage from this far up the pitch (share of its length)
+    advFrom: 0.62, // advantage from this far up the pitch (share of its length)
+    redThrough: 0.4, // a foul that puts down a man through on goal: chance of a straight red...
+    redReckless: 0.15, // ...and for a slide from behind that puts him down
+    redTemper: 0.8 // a hothead's chance grows with his temper by up to this share
   }
 };
 
@@ -10826,7 +10860,13 @@ function foul(m, own, kind, ang) {
   );
   refCall(box ? 'pen' : 'foul', own.x, own.y);
   if (box) M.refEv.px = gx - dir(ti) * 11;
-  if (R() < yc) card(m, through);
+  /* a rare straight red: denying a clear chance, or a reckless lunge from behind */
+  const F = PREF.foul,
+    rc =
+      ((through && down ? F.redThrough : 0) + (kind === 'slide' && ang < -0.3 && down ? F.redReckless : 0)) *
+      (1 - F.redTemper / 2 + F.redTemper * ps.tmp);
+  if (rc > 0 && !m.gk && R() < rc) card(m, through, true);
+  else if (R() < yc) card(m, through);
   const x = clamp(own.x, 1, PW - 1),
     y = clamp(own.y, 1, PH - 1);
   if (box) setRestart('pen', ti, gx - dir(ti) * 11, PH / 2, setTaker(ti, 'pen'), 3);
@@ -10842,14 +10882,22 @@ function foul(m, own, kind, ang) {
     if (direct) fkWall(ti, x, y);
   }
 }
-function card(m, through) {
+function card(m, through, straight = false) {
   M.cards = M.cards || [];
-  const second = m.yel && !m.gk;
+  const second = straight || (m.yel && !m.gk);
   m.yel = true;
-  M.cards.push({ ti: m.ti, name: m.p.name, c: clock(), red: second });
+  M.cards.push({ ti: m.ti, name: m.p.name, id: m.p.id, c: clock(), red: second, straight });
   M.card = { m, t: M.t + 3.6, red: second };
   emit('card', { m, red: second });
-  if (second) {
+  if (straight) {
+    say(
+      through
+        ? `Straight red! ${m.p.name} brings him down when he was through. Off he goes.`
+        : `Straight red for ${m.p.name}! That was from behind, and late.`,
+      '🟥'
+    );
+    sendOff(m);
+  } else if (second) {
     say(`Second yellow! ${m.p.name} is sent off!`, '🟥');
     sendOff(m);
   } else
@@ -11768,6 +11816,10 @@ function fulltime() {
     record(x, y, gx, gy);
     res.push([x, y, gx, gy]);
   }
+  leagueCards(
+    (M.cards || []).filter(c => c.id),
+    G.fix[G.week].filter(([x, y]) => x && y).flatMap(([x, y]) => [G.teams[x], G.teams[y]])
+  );
   const us = M.score[0],
     th = M.score[1],
     w = us > th ? 'win' : us < th ? 'loss' : 'draw';
@@ -12183,7 +12235,12 @@ const benchOf = ti => {
     on = new Set(M.ms.map(m => m.p)),
     off = new Set((M.subOff || []).map(s => s.p));
   return T.squad.filter(
-    p => !on.has(p) && !off.has(p) && !(p.inj > 0) && !(M.sent || []).some(s => s.p === p)
+    p =>
+      !on.has(p) &&
+      !off.has(p) &&
+      !(p.inj > 0) &&
+      !(!M.friendly && p.ban > 0) &&
+      !(M.sent || []).some(s => s.p === p)
   );
 };
 /* the other bench: tired or limping players make way from the hour mark, the best fit for the slot comes on */
@@ -12878,7 +12935,7 @@ function openCard(p) {
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
     .join('')}</div>
-  <div class="note" style="margin:6px 0 0">${fm[1]} ${fm[0]} · fitness ${Math.round(p.fit)}${p.inj > 0 ? ` · 🩹 injured, ${p.inj} more days` : ''}</div></div></div>
+  <div class="note" style="margin:6px 0 0">${fm[1]} ${fm[0]} · fitness ${Math.round(p.fit)}${p.inj > 0 ? ` · 🩹 injured, ${p.inj} more days` : ''}${p.ban > 0 ? ` · 🟥 suspended for the next ${p.ban > 1 ? `${p.ban} league matches` : 'league match'}` : ''}${p.yc > 0 ? ` · 🟨 ${p.yc} booking${p.yc > 1 ? 's' : ''} (${BAN_YELLOWS} is a ban)` : ''}</div></div></div>
   ${st.map(([l, v]) => bar(l, v)).join('')}
   <h3>Traits</h3>${
     found.length
@@ -13289,16 +13346,18 @@ function settleInjuries() {
       if (m.ti === 0) (M.disc2 = M.disc2 || []).push(`🩹 ${nm(m.p)} is out for ${m.p.inj} days.`);
     }
 }
-/* before kick-off: an injured player can't start; the best fit from the bench takes his place */
-function benchInjured(T) {
-  const sl = FORM[T.tactic.form];
+/* before kick-off: an injured player can't start, nor a suspended one in the league;
+   the best fit from the bench takes his place */
+function benchInjured(T, league = true) {
+  const sl = FORM[T.tactic.form],
+    out = p => p.inj > 0 || (league && p.ban > 0);
   for (let i = 0; i < 11; i++) {
-    if (!(T.squad[i].inj > 0)) continue;
+    if (!out(T.squad[i])) continue;
     let bj = -1,
       bv = -1;
     for (let j = 11; j < T.squad.length; j++) {
       const q = T.squad[j];
-      if (q.inj > 0) continue;
+      if (out(q)) continue;
       const v = rateAt(q, sl[i]) * (1 + 2 * comfort(npFit(q.np, sl[i])));
       if (v > bv) {
         bv = v;
@@ -13307,6 +13366,51 @@ function benchInjured(T) {
     }
     if (bj >= 0) [T.squad[i], T.squad[bj]] = [T.squad[bj], T.squad[i]];
   }
+}
+
+/* ---------- suspensions: a red card means missing the next league match, a straight red two;
+   a third league booking means one, and the count starts again. Friendlies don't count ---------- */
+const BAN_YELLOWS = 3,
+  BAN_RED = 1,
+  BAN_STRAIGHT = 2,
+  /* the other matches are only results: their cards are rolled per player in the XI */
+  AI_YELLOW = 0.055,
+  AI_RED = 0.012;
+function pById(id) {
+  for (const T of G.teams) {
+    const p = T.squad.find(q => q.id === id);
+    if (p) return p;
+  }
+  return null;
+}
+function booked(p, red, straight, notes) {
+  if (!p) return;
+  if (red) {
+    p.ban = (p.ban || 0) + (straight ? BAN_STRAIGHT : BAN_RED);
+    notes && notes.push(`🟥 ${nm(p)} is suspended for the next ${p.ban > 1 ? `${p.ban} matches` : 'match'}.`);
+    return;
+  }
+  p.yc = (p.yc || 0) + 1;
+  if (p.yc >= BAN_YELLOWS) {
+    p.yc = 0;
+    p.ban = (p.ban || 0) + 1;
+    notes && notes.push(`🟨 That's a third booking for ${nm(p)}. He misses the next match.`);
+  }
+}
+/* after a league round: everyone banned has now sat out a match, then this round's cards are counted */
+function leagueCards(cards, others) {
+  for (const T of G.teams) for (const p of T.squad) if (p.ban > 0) p.ban--;
+  const reds = new Set(cards.filter(c => c.red).map(c => c.id));
+  for (const c of cards) {
+    if (!c.red && reds.has(c.id)) continue; /* his yellows that led to a red don't add up */
+    const p = pById(c.id);
+    booked(p, c.red, c.straight, US().squad.includes(p) ? (M.disc2 = M.disc2 || []) : null);
+  }
+  for (const T of others)
+    for (const p of T.squad.slice(0, 11)) {
+      if (R() < AI_RED) booked(p, true, R() < 0.4);
+      else if (R() < AI_YELLOW) booked(p, false);
+    }
 }
 
 /* ---------- season's end: everyone a year older; the other clubs' players grow, the old ones fade ---------- */
@@ -13758,6 +13862,11 @@ function attention() {
   const inj = T.squad.filter(p => p.inj > 0);
   if (inj.length)
     out.push(['bad', '🩹', `Injured: ${inj.map(p => `${esc(p.name)} (${p.inj}d)`).join(', ')}`, 'squad']);
+  const ban = T.squad.filter(p => p.ban > 0),
+    edge = T.squad.filter(p => p.yc === BAN_YELLOWS - 1 && !(p.ban > 0));
+  if (ban.length) out.push(['bad', '🟥', `Suspended: ${ban.map(p => esc(p.name)).join(', ')}`, 'squad']);
+  if (edge.length)
+    out.push(['warn', '🟨', `One booking from a ban: ${edge.map(p => esc(p.name)).join(', ')}`, 'squad']);
   const bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length;
   if (bids) out.push(['ok', '📨', `${bids} bid${bids > 1 ? 's' : ''} for your players`, 'club:mkt']);
   else if (winOpen()) out.push(['ok', '🔁', 'The transfer window is open', 'club:mkt']);
@@ -14661,6 +14770,12 @@ function summerSign(X, p, from, news, how) {
 }
 
 function leagueSummer() {
+  /* a new season wipes the slate: bookings and bans don't carry over */
+  for (const X of G.teams)
+    for (const p of X.squad) {
+      delete p.yc;
+      delete p.ban;
+    }
   const us = US(),
     news = { s: G.season, ret: [], last: [], moves: [], youth: [], rel: [] },
     pool = [],
@@ -15431,6 +15546,7 @@ window.__lp = {
   endReplay,
   newSeason,
   ensureMarket,
+  renderHub,
   freshGame() {
     G = newGame();
     for (const T of G.teams) for (const p of T.squad) persona(p);

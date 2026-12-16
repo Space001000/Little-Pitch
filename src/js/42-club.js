@@ -352,6 +352,11 @@ function attention() {
   const inj = T.squad.filter(p => p.inj > 0);
   if (inj.length)
     out.push(['bad', '🩹', `Injured: ${inj.map(p => `${esc(p.name)} (${p.inj}d)`).join(', ')}`, 'squad']);
+  const ban = T.squad.filter(p => p.ban > 0),
+    edge = T.squad.filter(p => p.yc === BAN_YELLOWS - 1 && !(p.ban > 0));
+  if (ban.length) out.push(['bad', '🟥', `Suspended: ${ban.map(p => esc(p.name)).join(', ')}`, 'squad']);
+  if (edge.length)
+    out.push(['warn', '🟨', `One booking from a ban: ${edge.map(p => esc(p.name)).join(', ')}`, 'squad']);
   const bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length;
   if (bids) out.push(['ok', '📨', `${bids} bid${bids > 1 ? 's' : ''} for your players`, 'club:mkt']);
   else if (winOpen()) out.push(['ok', '🔁', 'The transfer window is open', 'club:mkt']);

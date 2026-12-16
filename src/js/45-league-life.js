@@ -25,6 +25,12 @@ function summerSign(X, p, from, news, how) {
 }
 
 function leagueSummer() {
+  /* a new season wipes the slate: bookings and bans don't carry over */
+  for (const X of G.teams)
+    for (const p of X.squad) {
+      delete p.yc;
+      delete p.ban;
+    }
   const us = US(),
     news = { s: G.season, ret: [], last: [], moves: [], youth: [], rel: [] },
     pool = [],

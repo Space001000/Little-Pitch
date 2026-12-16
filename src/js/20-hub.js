@@ -96,11 +96,17 @@ function renderNext() {
     ru = rating(US());
   const pos = table().findIndex(x => x.i !== 0 && x.t === opp) + 1;
   const tag = opp === champOf() ? "Last season's champions. " : opp === rivalOf() ? 'Your rivals. ' : '';
-  const inj = US().squad.filter(p => p.inj > 0).length;
-  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${inj ? `🩹 ${inj} injured` : ''}</span></div>
+  const inj = US().squad.filter(p => p.inj > 0).length,
+    ban = US().squad.filter(p => p.ban > 0).length,
+    /* one of their regulars sitting this one out */
+    oppBan = [...opp.squad]
+      .sort((a, b) => best(b) - best(a))
+      .slice(0, 11)
+      .find(p => p.ban > 0);
+  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${[inj ? `🩹 ${inj} injured` : '', ban ? `🟥 ${ban} suspended` : ''].filter(Boolean).join(' · ')}</span></div>
  <div class="vs">${badgeH(opp)}<h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
- <p class="note" style="margin:0 0 6px">${tag}${clubLine(opp, null)}</p>${oppStory(opp)}
+ <p class="note" style="margin:0 0 6px">${tag}${clubLine(opp, null)}</p>${oppStory(opp)}${oppBan ? `<p class="note" style="margin:0 0 6px">🟥 ${esc(oppBan.name)} is suspended for them.</p>` : ''}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
  <div class="rowl"><span>Plan: ${US().tactic.form}, ${STYLES[US().tactic.style].name}</span><span>Familiarity ${Math.round(US().fam[US().tactic.style])}</span></div>
@@ -223,6 +229,11 @@ function renderSquad() {
          i < 11 ? `<span class="tg">${sl[i][2]}</span>` : '<span class="tg mute">bench</span>',
          nf === 0 ? '<span class="tg bad">off position</span>' : '',
          p.inj > 0 ? `<span class="tg bad">injured ${p.inj}d</span>` : '',
+         p.ban > 0
+           ? `<span class="tg bad">suspended</span>`
+           : p.yc === BAN_YELLOWS - 1
+             ? '<span class="tg warn">on 2 yellows</span>'
+             : '',
          p.con <= 1 && p.renew !== 'yes' && !p.lastYr ? '<span class="tg warn">contract ends</span>' : '',
          ...(p.tr || [])
            .filter(t => t.found)
