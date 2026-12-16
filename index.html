@@ -4018,7 +4018,7 @@ const STORIES = {
     cash: 2000,
     stars: 3,
     d: 'Somewhere between fifth and seventh for years now. A settled squad, and a board that would like to see some progress.',
-    wish: 'style'
+    wish: 'crowd'
   },
   giant: {
     n: 'Fallen giants',
@@ -5864,7 +5864,7 @@ const GROUNDS = [
 ];
 const WISHES = {
   youth: ['Play our youngsters', "We'd also like to see some of the academy lads get games this year."],
-  style: ['Play good football', "We'd like the team to keep the ball on the floor and play a bit."],
+  crowd: ['Entertain the crowd', 'The fans want goals. Give them something to shout about.'],
   books: ['Bring the wages down', "The wage bill worries me. If we can bring it down, I'd be grateful."]
 };
 const JOBS = [
@@ -6041,11 +6041,11 @@ function onbBoard() {
   const C = G.club,
     B = G.board,
     st = G.story || 'mid',
-    tgt = ord(C.target);
+    tgt = targetTxt(C.target);
   const first = {
-    under: `"We know the squad is young. Finishing ${tgt} or better would be a good season for us."`,
-    mid: `"We've been in mid-table for a while now. ${tgt[0].toUpperCase() + tgt.slice(1)} or better and we'd call it progress."`,
-    giant: `"People here remember the title years. They'll expect us to be up there again, ${tgt} at the least."`
+    under: `"We know the squad is young. ${Cap(tgt)} would be a good season for us."`,
+    mid: `"We've been in mid-table for a while now. ${Cap(tgt)} and we'd call it progress."`,
+    giant: `"People here remember the title years. They'll expect ${tgt} at the least."`
   }[st];
   const money =
     st === 'giant'
@@ -6055,7 +6055,7 @@ function onbBoard() {
   <div class="ocols"><div class="ocard"><div class="ochair"><img src="${chairURL()}" alt=""><div><b>${esc(B.name)}</b><span>Chairman. ${esc(B.job)}</span></div></div>
   <p class="oq">${first}</p><p class="oq">${money}</p><p class="oq">"${esc(WISHES[B.wish][1].replace(/^"|"$/g, ''))}"</p></div>
   <div class="ocard oside"><p class="olab">In small print</p><div class="ogrid">
-  <div><small>Target</small><b>${tgt} or better</b></div><div><small>Transfer budget</small><b>${money_(C.budget)}</b></div>
+  <div><small>Target</small><b>${Cap(tgt)}</b></div><div><small>Transfer budget</small><b>${money_(C.budget)}</b></div>
   <div><small>Wage limit</small><b>${money_(C.wageCap)} a week</b></div><div><small>Their wish</small><b>${WISHES[B.wish][0]}</b></div></div>
   <p class="onote">If you miss the target, the budget will be smaller next summer. If you beat it, there will be more to spend.</p></div></div>
   <div class="ofoot"><button class="go" data-o="next">Meet the squad</button></div>`;
@@ -13408,19 +13408,33 @@ const wages = T => T.squad.reduce((a, p) => a + (p.wage || 0), 0);
 const rankOf = T => [...G.teams].sort((a, b) => rating(b) - rating(a)).indexOf(T) + 1;
 const ord = n => n + (['th', 'st', 'nd', 'rd'][n % 10 > 3 || Math.floor(n / 10) === 1 ? 0 : n % 10] || 'th');
 
-/* a new board target and budgets, from how strong the squad is next to the rest */
+/* the board's aim, in the words a chairman would use */
+const TARGET_TXT = {
+  1: 'the title',
+  2: 'a top-two finish',
+  3: 'a top-three finish',
+  4: 'a top-half finish',
+  6: 'a finish above the bottom two',
+  7: 'a finish off the bottom'
+};
+const targetTxt = t => TARGET_TXT[t] || `${ord(t)} or better`;
+/* a new board target and budgets, from how strong the squad is next to the rest: a place of slack in the top half
+   (the strongest squad aims for the top two), a fallen giant expected higher and underdogs given more room */
 function boardTarget() {
   const T = US(),
     rk = rankOf(T),
     C = G.club;
-  C.target = clamp(rk, 1, 7);
+  const t = clamp(rk + (rk <= 4 ? 1 : 0) + ({ giant: -1, under: 1 }[G.story] || 0), 1, 7);
+  C.target = t === 5 ? 6 : t;
   C.budget = Math.round((350 + (8 - C.target) * 90) * (C.mood || 1));
   C.wageCap = Math.round((wages(T) * 1.25) / 5) * 5;
 }
 /* first time a save sees the club: wages, contracts, cash. Old saves are filled in too */
 function clubInit() {
+  if (G.board && G.board.wish === 'style') G.board.wish = 'crowd';
   if (G.club) {
     facInit();
+    wishT();
     return;
   }
   const fresh = G.week === 0 && G.day === 0 && G.season === 1 && !G.last;
@@ -13433,7 +13447,79 @@ function clubInit() {
   G.pre = fresh ? PRE_WEEKS : 0;
   facInit();
   boardTarget();
+  wishT();
   save();
+}
+/* ----- the chairman's wish, followed through the season ----- */
+function wishT() {
+  const C = G.club;
+  if (!C.wt || C.wt.s !== G.season) C.wt = { s: G.season, acad: 0, gf: 0, hw: 0, w0: wages(US()) };
+  return C.wt;
+}
+const WISH_NEED = { youth: 15, crowd: 21 };
+function wishState() {
+  const B = G.board;
+  if (!B || !WISHES[B.wish]) return null;
+  const wt = wishT(),
+    w = wages(US());
+  if (B.wish === 'youth')
+    return {
+      ok: wt.acad >= WISH_NEED.youth,
+      prog: `${wt.acad} games for academy lads so far. He hopes for ${WISH_NEED.youth}.`
+    };
+  if (B.wish === 'crowd')
+    return {
+      ok: wt.gf >= WISH_NEED.crowd,
+      prog: `${wt.gf} league goals and ${wt.hw} home win${wt.hw === 1 ? '' : 's'} so far. He hopes for ${WISH_NEED.crowd} goals.`
+    };
+  return { ok: w < wt.w0, prog: `Wages ${money(w)} a week. The season started at ${money(wt.w0)}.` };
+}
+const WISH_SAY = {
+  youth: [
+    'It was good to see the academy lads get a game. Thank you.',
+    "I'd hoped to see more of the academy lads this year."
+  ],
+  crowd: [
+    'The crowd had plenty to shout about this year. Well done.',
+    'The fans wanted more goals than that.'
+  ],
+  books: [
+    'The wage bill came down. That helps us a great deal.',
+    'The wage bill is still where it was. That worries me.'
+  ]
+};
+/* ----- money trouble: four weeks in the red and the chairman steps in once a season; after that the board sells ----- */
+const RED_WEEKS = 4;
+function boardDebt(notes) {
+  const C = G.club;
+  if (C.cash >= 0) {
+    C.redWk = 0;
+    return;
+  }
+  C.redWk = (C.redWk || 0) + 1;
+  if (C.redWk < RED_WEEKS) return;
+  const chair = G.board ? G.board.name : 'The chairman',
+    T = US();
+  C.redWk = 0;
+  if (C.bail !== G.season) {
+    C.bail = G.season;
+    C.mood = (C.mood || 1) * 0.85;
+    const amt = -C.cash + 100;
+    book(`${chair} covers the debt`, amt);
+    C.bnote = {
+      s: G.season,
+      t: `${chair} has put in ${money(amt)} of his own money to clear the debt. The board won't forget it, and next season's budget will be smaller.`
+    };
+  } else if (!T.squad.some(p => p.list)) {
+    const p = [...T.squad].sort((a, b) => b.wage - a.wage)[0];
+    p.list = true;
+    C.mood = (C.mood || 1) * 0.9;
+    C.bnote = {
+      s: G.season,
+      t: `Still in the red. The board has put ${p.name} up for sale. You can take him off the list if you sell someone else instead.`
+    };
+  } else return;
+  notes.push(C.bnote.t);
 }
 function book(txt, amt) {
   const C = G.club;
@@ -13466,7 +13552,16 @@ function clubWeek(home, us, them, opp) {
   /* a goal from one of your own academy lads: the fans love it */
   for (const s of (M && M.scorers) || [])
     if (s.ti === 0 && US().squad.some(p => p.acad && p.name === s.name)) C.sup = Math.round(C.sup * 1.01);
+  /* the chairman's wish: goals, home wins and academy lads who played */
+  const wt = wishT();
+  wt.gf += us;
+  if (home && us > them) wt.hw++;
+  if (M && M.ms) {
+    const on = new Set([...M.ms, ...(M.subOff || [])].filter(m => m.ti === 0).map(m => m.p));
+    wt.acad += US().squad.filter(p => p.acad && on.has(p)).length;
+  }
   const notes = facWeek(us, them, true);
+  boardDebt(notes);
   return { gate, att, w, notes };
 }
 /* season end: prize money and the board's verdict */
@@ -13477,7 +13572,8 @@ function clubSeasonEnd(pos) {
   const prize = 3000 - (pos - 1) * 300;
   if (C.sup) C.sup = Math.round(C.sup * (pos <= 3 ? 1.05 : pos >= 7 ? 0.96 : 1));
   book(`Prize money (${ord(pos)})`, prize);
-  const d = pos - C.target;
+  const d = pos - C.target,
+    ws = wishState();
   const [face, txt, m] =
     d <= -2
       ? ['😄', 'The board are delighted. More money to spend next season.', 1.4]
@@ -13486,10 +13582,11 @@ function clubSeasonEnd(pos) {
         : d <= 2
           ? ['😐', 'The board are disappointed. The budget will be tighter.', 0.8]
           : ['😠', 'The board are furious. Expect a much smaller budget.', 0.6];
-  C.mood = m;
-  C.verdict = `${face} Target: ${ord(C.target)}. You finished ${ord(pos)}. ${txt}`;
+  C.mood = m * (ws ? (ws.ok ? 1.1 : 0.92) : 1);
+  C.verdict = `${face} The aim was ${targetTxt(C.target)}. You finished ${ord(pos)}. ${txt}`;
+  const wl = ws && G.board ? `${G.board.name}: "${WISH_SAY[G.board.wish][ws.ok ? 0 : 1]}"` : '';
   save();
-  return `<div class="res"><b>Prize money: ${money(prize)}</b><div>${C.verdict}</div></div>`;
+  return `<div class="res"><b>Prize money: ${money(prize)}</b><div>${C.verdict}</div>${wl ? `<div>${esc(wl)}</div>` : ''}</div>`;
 }
 /* the start of a new season: contracts run down, those not renewed leave, a new target */
 function clubNewSeason() {
@@ -13526,6 +13623,7 @@ function clubNewSeason() {
   autoPick(T);
   G.pre = PRE_WEEKS;
   boardTarget();
+  wishT();
 }
 /* contract talks: what he asks for a new deal */
 function askWage(p) {
@@ -13534,8 +13632,18 @@ function askWage(p) {
     Math.round(fairWage(p) * (1 + 0.25 * p.ps.ego + 0.25 * (p.form || 0)) * (p.trial ? 0.8 : 1))
   );
 }
+const renewWage = (p, yrs) => Math.round(askWage(p) * (yrs === 3 ? 1.1 : yrs === 1 ? 0.95 : 1));
+/* the board's say: not over the wage limit, and in the red not a penny more than he earns now */
+function renewBlock(p, yrs) {
+  const C = G.club,
+    w = renewWage(p, yrs);
+  if (C.cash < 0 && w > p.wage) return 'In the red: the board only allows his current wage or less.';
+  if (wages(US()) - p.wage + w > C.wageCap)
+    return `That would take the wages over the limit (${money(C.wageCap)}/wk).`;
+  return '';
+}
 function renew(p, yrs) {
-  p.wage = Math.round(askWage(p) * (yrs === 3 ? 1.1 : 1));
+  p.wage = renewWage(p, yrs);
   p.con = yrs + 1;
   p.renew = 'yes';
   p.trial = false;
@@ -13579,6 +13687,7 @@ function preOver(played) {
   } else for (const p of T.squad) p.fit = Math.min(100, p.fit + 12);
   book('Wages', -wages(T));
   facWeek(0, 0, false);
+  boardDebt([]);
   otherClubsTrain();
   passDays(2);
   G.pre--;
@@ -13689,9 +13798,10 @@ function clubOverview() {
  <div class="kpi"><span>Wages / week</span><b>${money(w)}</b><div class="bar"><i style="width:${clamp((w / C.wageCap) * 100, 0, 100)}%;${w > C.wageCap ? 'background:var(--bad)' : ''}"></i></div><small>limit ${money(C.wageCap)}${w > C.wageCap ? ' · over!' : ''}</small></div>
  <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>${winOpen() ? 'window open' : 'window closed'}</small></div>
  <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · stadium ${capNow().toLocaleString('en-GB')}</small></div>
- <div class="kpi"><span>The board</span><b>${pos && US().row.p ? ord(pos) : '–'} <small>target ${ord(C.target)}</small></b><small>${C.verdict ? esc(C.verdict) : !US().row.p ? 'No matches yet.' : pos <= C.target ? 'On track.' : 'Below target so far.'}</small></div>
+ <div class="kpi"><span>The board</span><b>${pos && US().row.p ? ord(pos) : '–'}</b><small>Aim: ${targetTxt(C.target)}. ${!US().row.p ? (C.verdict ? esc(C.verdict) : 'No matches yet.') : pos <= C.target ? 'On track.' : 'Below it so far.'}</small></div>
  </div>
- ${B ? `<div class="res">${esc(B.name)}, chairman: "${esc(WISHES[B.wish][1])}"</div>` : ''}
+ ${B ? `<div class="res">${esc(B.name)}, chairman: "${esc(WISHES[B.wish][1])}"${(ws => (ws ? `<br><small>${esc(ws.prog)}</small>` : ''))(wishState())}</div>` : ''}
+ ${C.bnote && C.bnote.s === G.season ? `<div class="res bad">${esc(C.bnote.t)}</div>` : ''}
  ${b ? `<button class="att warn" data-cs="fac"><i>🏗️</i><span>Building ${b.n} level ${fl(b.k) + 1}: ${C.build.left} week${C.build.left > 1 ? 's' : ''} left. ${b.bd}</span><em>›</em></button>` : ''}
  ${ending.length ? `<button class="att warn" data-cs="con"><i>📝</i><span>Last season of contract: ${ending.map(p => esc(p.name)).join(', ')}. Renew them or they leave at season end.</span><em>›</em></button>` : ''}
  <div class="orow" style="margin-top:12px"><button class="opt" data-o="edit">Edit club name, colours and badge</button></div>`;
@@ -13703,14 +13813,18 @@ function clubContracts() {
     last.length
       ? `<p class="note">These players are in the last season of their contract. Agree a new deal or they leave when the season ends.</p>${last
           .map(p => {
-            const a = askWage(p);
+            const opt = y => {
+                const why = renewBlock(p, y);
+                return `<button class="opt" data-ren="${p.id}" data-y="${y}"${why ? ` disabled title="${esc(why)}"` : ''}>${y} yr${y > 1 ? 's' : ''} · ${money(renewWage(p, y))}/wk</button>`;
+              },
+              why = [1, 2, 3].every(y => renewBlock(p, y)) ? renewBlock(p, 1) : '';
             return `<div class="ctr"><span><b>${pName(p)}</b> ${p.np} · age ${p.age} · Ovr ${best(p)} · now ${money(p.wage)}/wk${p.trial ? ' · trialist' : ''}</span>${
               p.renew === 'yes'
                 ? `<span class="ok">✓ Signed, ${money(p.wage)}/wk</span>`
                 : p.renew === 'no'
                   ? `<span class="no">Leaving <button class="lnk" data-ren="${p.id}" data-y="0">undo</button></span>`
-                  : `<span class="cbtn"><button class="opt" data-ren="${p.id}" data-y="2">2 yrs · ${money(a)}/wk</button><button class="opt" data-ren="${p.id}" data-y="3">3 yrs · ${money(Math.round(a * 1.1))}/wk</button><button class="opt" data-ren="${p.id}" data-y="-1">Let go</button></span>`
-            }</div>`;
+                  : `<span class="cbtn">${opt(1)}${opt(2)}${opt(3)}<button class="opt" data-ren="${p.id}" data-y="-1">Let go</button></span>`
+            }${why ? `<small class="neg">${esc(why)}</small>` : ''}</div>`;
           })
           .join('')}`
       : '<p class="note">Nobody is in the last season of his contract.</p>'
@@ -13755,8 +13869,10 @@ function clubClick(e) {
   const p = US().squad.find(q => q.id === b.dataset.ren),
     y = +b.dataset.y;
   if (!p) return true;
-  if (y > 0) renew(p, y);
-  else if (y < 0) p.renew = 'no';
+  if (y > 0) {
+    if (renewBlock(p, y)) return true;
+    renew(p, y);
+  } else if (y < 0) p.renew = 'no';
   else delete p.renew;
   save();
   renderPanel();

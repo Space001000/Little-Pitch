@@ -76,7 +76,7 @@ const STORIES = {
     cash: 2000,
     stars: 3,
     d: 'Somewhere between fifth and seventh for years now. A settled squad, and a board that would like to see some progress.',
-    wish: 'style'
+    wish: 'crowd'
   },
   giant: {
     n: 'Fallen giants',

@@ -40,7 +40,7 @@ const GROUNDS = [
 ];
 const WISHES = {
   youth: ['Play our youngsters', "We'd also like to see some of the academy lads get games this year."],
-  style: ['Play good football', "We'd like the team to keep the ball on the floor and play a bit."],
+  crowd: ['Entertain the crowd', 'The fans want goals. Give them something to shout about.'],
   books: ['Bring the wages down', "The wage bill worries me. If we can bring it down, I'd be grateful."]
 };
 const JOBS = [
@@ -217,11 +217,11 @@ function onbBoard() {
   const C = G.club,
     B = G.board,
     st = G.story || 'mid',
-    tgt = ord(C.target);
+    tgt = targetTxt(C.target);
   const first = {
-    under: `"We know the squad is young. Finishing ${tgt} or better would be a good season for us."`,
-    mid: `"We've been in mid-table for a while now. ${tgt[0].toUpperCase() + tgt.slice(1)} or better and we'd call it progress."`,
-    giant: `"People here remember the title years. They'll expect us to be up there again, ${tgt} at the least."`
+    under: `"We know the squad is young. ${Cap(tgt)} would be a good season for us."`,
+    mid: `"We've been in mid-table for a while now. ${Cap(tgt)} and we'd call it progress."`,
+    giant: `"People here remember the title years. They'll expect ${tgt} at the least."`
   }[st];
   const money =
     st === 'giant'
@@ -231,7 +231,7 @@ function onbBoard() {
   <div class="ocols"><div class="ocard"><div class="ochair"><img src="${chairURL()}" alt=""><div><b>${esc(B.name)}</b><span>Chairman. ${esc(B.job)}</span></div></div>
   <p class="oq">${first}</p><p class="oq">${money}</p><p class="oq">"${esc(WISHES[B.wish][1].replace(/^"|"$/g, ''))}"</p></div>
   <div class="ocard oside"><p class="olab">In small print</p><div class="ogrid">
-  <div><small>Target</small><b>${tgt} or better</b></div><div><small>Transfer budget</small><b>${money_(C.budget)}</b></div>
+  <div><small>Target</small><b>${Cap(tgt)}</b></div><div><small>Transfer budget</small><b>${money_(C.budget)}</b></div>
   <div><small>Wage limit</small><b>${money_(C.wageCap)} a week</b></div><div><small>Their wish</small><b>${WISHES[B.wish][0]}</b></div></div>
   <p class="onote">If you miss the target, the budget will be smaller next summer. If you beat it, there will be more to spend.</p></div></div>
   <div class="ofoot"><button class="go" data-o="next">Meet the squad</button></div>`;

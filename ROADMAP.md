@@ -8,9 +8,13 @@ Reviewed on 15 December 2026, after the engine upkeep. In order:
 1. ✅ **A first session that isn't overwhelming.** First outside feedback (a colleague, 15 December): "the menu is
    overwhelming, but the footballers are amazing". Built as a guided tour by people at the club (screens unchanged),
    the ? explaining the screen you're on, and daily pointers on Today. See Done.
-2. **Money and the board:** renewals respect the wage limit and red cash; debt has a real but gentle consequence;
-   a target that makes sense for the squad; the board's wish (shown since founding a club) judged at season end;
-   a ten-season money test in the repo.
+2. ✅ **Money and the board:** renewals respect the wage limit (and in the red only at his current wage or less),
+   with a cheaper one-year deal; four weeks in the red and the chairman clears the debt once a season, after that the
+   board lists the highest earner, and either way next season's budget shrinks; the target is the squad's rank with a
+   place of slack in the top half, worded as a chairman would ("a top-half finish"); the wish ("Entertain the crowd"
+   replaced "Play good football") is followed on the Overview and judged at season end; `npm run money`.
+   Open: the fallen giant goes into the red in its first season unless wages come down, and without spending, cash
+   grows by about £0.5–1m a season.
 3. **A living league:** AI clubs renew, release, buy cheaply and promote youth; players retire (ours too).
 4. **Suspensions:** a red card, or a fifth yellow, means missing the next match.
 5. **A cup** alongside the league (midweek ties); friendlies on cup days once you're out.
