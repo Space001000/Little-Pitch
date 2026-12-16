@@ -34,6 +34,7 @@ const FAM_MATCH = 2,
 const PF_STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'tec', 'str', 'sta'];
 const MAX_INJ = 3;
 
+const GK_WORK = 0.14;
 const trainPlan = T => (T.plan = T.plan || { focus: 'pass', int: 'normal', style: T.tactic.style, pf: [] });
 const injured = T => T.squad.filter(p => p.inj > 0).length;
 
@@ -104,9 +105,10 @@ function runSession() {
           ? PT_MENTOR
           : 1);
     if (p.pos === 'GK') {
-      /* keeper work: shot-stopping every session; distribution comes with passing drills */
+      /* keeper work: shot-stopping every session, at the pace an outfield player's main stats get from a mix of
+         drills; distribution comes with passing drills */
       for (const k of ['ref', 'rch', 'hnd']) {
-        grow(p, k, base * 0.6 * GR[p.pot[k]], pops);
+        grow(p, k, base * GK_WORK * GR[p.pot[k]], pops);
         study(p, k, 1, notes);
       }
       if (fo.st.pas) {
