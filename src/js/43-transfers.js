@@ -54,6 +54,7 @@ function genMarket() {
     }
   });
   const fa = [];
+  /* players the league's clubs let go this summer come first */
   for (let k = 0; k < 7; k++) {
     /* nobody snapped them up: mostly older, and a good few levels below your squad */
     const p = mkPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW']), r - FA_GAP + ri(-4, 3), used);
@@ -109,6 +110,24 @@ function genMarket() {
     G.mkt.tip = { id: tip.e.id, need, short: short.length > 0 };
     learn(tip.e.id, 0.35);
   }
+}
+/* the pre-season market is drawn up before the summer; players the league's clubs let go
+   this summer take the places of the first few unknown free agents */
+function marketReleased() {
+  if (!G.mkt || G.mkt.key !== `${G.season}-pre` || !G.released || G.released.s !== G.season) return;
+  const rel = G.released.list.filter(p => !G.mkt.list.some(e => e.id === p.id)).slice(0, 4);
+  const spots = G.mkt.list.filter(
+    e => e.club < 0 && !e.p.gem && !e.p.relFrom && (!G.mkt.tip || G.mkt.tip.id !== e.id)
+  );
+  rel.forEach((p, i) => {
+    if (!spots[i]) return;
+    p.wage = fairWage(p);
+    p.con = 2;
+    const e = spots[i];
+    e.id = p.id;
+    e.p = p;
+    e.ask = Math.round(buyWage(p, { club: -1 }) * 4);
+  });
 }
 const mktPlayer = e =>
   e.club < 0 ? e.p : (G.teams[e.club] && G.teams[e.club].squad.find(p => p.id === e.id)) || null;
@@ -251,6 +270,7 @@ function buy(e, fee) {
   p.num = Math.max(0, ...T.squad.map(q => q.num || 0)) + 1;
   p.inj = 0;
   p.list = false;
+  delete p.relFrom;
   /* what your scout saw is now known for sure */
   if (seen(p, e) >= 0.85) for (const t of p.tr || []) t.found = true;
   (G.kn = G.kn || {})[p.id] = 1;
@@ -373,7 +393,7 @@ function renderTransfers() {
              w = (G.watch || []).includes(p.id),
              club = e.club < 0 ? null : G.teams[e.club],
              ok = affordable(e, p);
-           return `<div class="mrow${mktSel === p.id ? ' sel' : ''}"><button class="mmain" data-mk="${p.id}"><img src="${sprURL(club || FREE_KIT, p)}" alt=""><span class="mnm"><b>${pName(p)}${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</b><small>${p.np} · age ${p.age}</small></span><span class="mcl">${club ? esc(club.name) : '<i>Free agent</i>'}</span><span class="mov"><b>${rangeTxt(ovrRange(p, kn))}</b><small class="fit" title="Scouted ${Math.round(kn * 100)}%"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></small></span><span class="mfee${ok ? '' : ' neg'}">${club ? money(e.ask) : `${money(e.ask)}<small> to sign</small>`}</span></button>${w ? '<span class="mwat">🔭</span>' : `<button class="opt" data-wat="${p.id}">Scout</button>`}${mktSel === p.id ? `<div class="mdet">${detailHTML(e, p)}</div>` : ''}</div>`;
+           return `<div class="mrow${mktSel === p.id ? ' sel' : ''}"><button class="mmain" data-mk="${p.id}"><img src="${sprURL(club || FREE_KIT, p)}" alt=""><span class="mnm"><b>${pName(p)}${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</b><small>${p.np} · age ${p.age}</small></span><span class="mcl">${club ? esc(club.name) : p.relFrom ? `<i>Released by ${esc(p.relFrom)}</i>` : '<i>Free agent</i>'}</span><span class="mov"><b>${rangeTxt(ovrRange(p, kn))}</b><small class="fit" title="Scouted ${Math.round(kn * 100)}%"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></small></span><span class="mfee${ok ? '' : ' neg'}">${club ? money(e.ask) : `${money(e.ask)}<small> to sign</small>`}</span></button>${w ? '<span class="mwat">🔭</span>' : `<button class="opt" data-wat="${p.id}">Scout</button>`}${mktSel === p.id ? `<div class="mdet">${detailHTML(e, p)}</div>` : ''}</div>`;
          })
          .join('')
      : '<p class="note">Nobody on the market fits these filters.</p>'

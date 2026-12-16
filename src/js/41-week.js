@@ -279,14 +279,16 @@ function benchInjured(T) {
 
 /* ---------- season's end: everyone a year older; the other clubs' players grow, the old ones fade ---------- */
 function ageSquads() {
-  G.teams.forEach((T, i) =>
+  G.teams.forEach((T, i) => {
+    /* a club already above its level grows less: the league keeps its shape over the years */
+    const slow = i && T.lvl ? clamp(1 - (rating(T) - aimOf(T)) * 0.25, 0.3, 1.2) : 1;
     T.squad.forEach(p => {
       addGrowth(p);
       p.age++;
       if (i)
         for (const k of STATS) {
           if (GK_STATS.includes(k) && p.pos !== 'GK') continue;
-          grow(p, k, 1.6 * GR[p.pot[k]] * ageF(p.age) * (0.6 + 0.8 * R()));
+          grow(p, k, 1.6 * slow * GR[p.pot[k]] * ageF(p.age) * (0.6 + 0.8 * R()));
         }
       /* a veteran's legs go faster than most */
       if (p.ptype === 'vet') {
@@ -300,8 +302,8 @@ function ageSquads() {
         for (const k of ['sho', 'pas', 'tac', 'drb', 'str'])
           if (R() < 0.12 * f) p[k] = Math.max(10, p[k] - 1);
       }
-    })
-  );
+    });
+  });
 }
 
 /* ---------- the hub: the week strip and today's moment ---------- */

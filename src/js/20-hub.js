@@ -223,7 +223,7 @@ function renderSquad() {
          i < 11 ? `<span class="tg">${sl[i][2]}</span>` : '<span class="tg mute">bench</span>',
          nf === 0 ? '<span class="tg bad">off position</span>' : '',
          p.inj > 0 ? `<span class="tg bad">injured ${p.inj}d</span>` : '',
-         p.con <= 1 && p.renew !== 'yes' ? '<span class="tg warn">contract ends</span>' : '',
+         p.con <= 1 && p.renew !== 'yes' && !p.lastYr ? '<span class="tg warn">contract ends</span>' : '',
          ...(p.tr || [])
            .filter(t => t.found)
            .map(

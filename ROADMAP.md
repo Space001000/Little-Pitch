@@ -16,7 +16,7 @@ Reviewed on 15 December 2026, after the engine upkeep. In order:
    The fallen giant starts with £1.8m and 8,500 supporters, so its first season is tight but usually stays out of
    the red. Open: without spending, cash
    grows by about £0.5–1m a season.
-3. **A living league:** AI clubs renew, release, buy cheaply and promote youth; players retire (ours too).
+3. ✅ **A living league:** each summer players retire from 33 (keepers 35); yours tell you a season ahead. AI clubs let go one or two spare players, bring up academy youngsters, fill gaps from the released players or from outside, and now and then a bigger club buys a smaller club's best young player. Clubs drift back towards their level (signings when weak, players leaving for higher up when strong, slower growth above their level). An "Over the summer" card tells the news, and up to four released players join the pre-season market. `npm run league` checks ten seasons: squads 15–20, every line filled, level within reach, average age 22–30.
 4. **Suspensions:** a red card, or a fifth yellow, means missing the next match.
 5. **A cup** alongside the league (midweek ties); friendlies on cup days once you're out.
 6. **Promotion and relegation** across a few divisions (needs 3).

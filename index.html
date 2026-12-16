@@ -5298,7 +5298,7 @@ function renderSquad() {
          i < 11 ? `<span class="tg">${sl[i][2]}</span>` : '<span class="tg mute">bench</span>',
          nf === 0 ? '<span class="tg bad">off position</span>' : '',
          p.inj > 0 ? `<span class="tg bad">injured ${p.inj}d</span>` : '',
-         p.con <= 1 && p.renew !== 'yes' ? '<span class="tg warn">contract ends</span>' : '',
+         p.con <= 1 && p.renew !== 'yes' && !p.lastYr ? '<span class="tg warn">contract ends</span>' : '',
          ...(p.tr || [])
            .filter(t => t.found)
            .map(
@@ -12874,7 +12874,7 @@ function openCard(p) {
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
   <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}${p.tall ? ' · tall' : ''}</span><span>Ovr ${best(p)}</span></div>
-  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
+  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.lastYr ? '<p class="note" style="margin:0 0 6px">This is his last season. He retires in the summer.</p>' : ''}${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
     .join('')}</div>
@@ -12901,6 +12901,10 @@ function openCard(p) {
 }
 const closeModal = () => $('#modal').classList.remove('on');
 $('#mcard').addEventListener('click', e => {
+  if (e.target.closest('#sumX')) {
+    closeModal();
+    return;
+  }
   if (e.target.closest('#cardX')) {
     closeModal();
     return;
@@ -12993,7 +12997,7 @@ function seasonEnd() {
   if (!G.history.find(h => h.s === G.season)) G.history.push({ s: G.season, pos, pts: r.pts });
   G.champ = table()[0].i;
   save();
-  const leaving = US().squad.filter(p => p.con <= 1 && p.renew !== 'yes');
+  const leaving = US().squad.filter(p => p.con <= 1 && p.renew !== 'yes' && !p.lastYr);
   openModal(`<div class="big">${pos === 1 ? '🏆' : pos + (['th', 'st', 'nd', 'rd'][pos] || 'th')}</div><h2 style="text-align:center">${pos === 1 ? 'Champions!' : pos <= 3 ? 'A fine season' : 'Season over'}</h2>
  <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p>${clubSeasonEnd(pos)}${gotyHTML(5, 'season')}${leaving.length ? `<div class="res bad">📝 Contracts not renewed: <b>${leaving.map(p => esc(p.name)).join(', ')}</b> will leave when the new season starts.</div><button id="nsRev">Review contracts first</button>` : ''}<button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
 }
@@ -13015,9 +13019,12 @@ function newSeason() {
       p.inj = 0;
     });
   });
+  const news = leagueSummer();
   clubNewSeason();
+  marketReleased();
   save();
   renderHub();
+  openModal(summerHTML(news));
 }
 const styleChip = () =>
   `${M.teams[0].tactic.form} · ${STYLES[M.teams[0].tactic.style].name} · ${MENT[M.teams[0].tactic.ment]}`;
@@ -13304,14 +13311,16 @@ function benchInjured(T) {
 
 /* ---------- season's end: everyone a year older; the other clubs' players grow, the old ones fade ---------- */
 function ageSquads() {
-  G.teams.forEach((T, i) =>
+  G.teams.forEach((T, i) => {
+    /* a club already above its level grows less: the league keeps its shape over the years */
+    const slow = i && T.lvl ? clamp(1 - (rating(T) - aimOf(T)) * 0.25, 0.3, 1.2) : 1;
     T.squad.forEach(p => {
       addGrowth(p);
       p.age++;
       if (i)
         for (const k of STATS) {
           if (GK_STATS.includes(k) && p.pos !== 'GK') continue;
-          grow(p, k, 1.6 * GR[p.pot[k]] * ageF(p.age) * (0.6 + 0.8 * R()));
+          grow(p, k, 1.6 * slow * GR[p.pot[k]] * ageF(p.age) * (0.6 + 0.8 * R()));
         }
       /* a veteran's legs go faster than most */
       if (p.ptype === 'vet') {
@@ -13325,8 +13334,8 @@ function ageSquads() {
         for (const k of ['sho', 'pas', 'tac', 'drb', 'str'])
           if (R() < 0.12 * f) p[k] = Math.max(10, p[k] - 1);
       }
-    })
-  );
+    });
+  });
 }
 
 /* ---------- the hub: the week strip and today's moment ---------- */
@@ -13735,7 +13744,7 @@ function attention() {
     ]);
   if (!winOpen() && nextWinKey() && !(G.mkt && G.mkt.key === nextWinKey() && G.watch && G.watch.length))
     out.push(['', '🔭', 'The scout has names for the next transfer window', 'club:mkt']);
-  const ending = T.squad.filter(p => p.con <= 1 && !p.renew);
+  const ending = T.squad.filter(p => p.con <= 1 && !p.renew && !p.lastYr);
   if (ending.length && (G.week >= 8 || G.week >= WEEKS))
     out.push([
       'warn',
@@ -13786,7 +13795,7 @@ function spark(pts) {
 function renderClubTabs() {
   const T = US(),
     bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length,
-    ending = T.squad.filter(p => p.con <= 1 && !p.renew).length,
+    ending = T.squad.filter(p => p.con <= 1 && !p.renew && !p.lastYr).length,
     badge = { mkt: bids || (winOpen() ? '•' : 0), con: G.week >= 8 ? ending : 0 };
   return `<div class="subtabs">${CLUB_SUBS.map(([k, n]) => `<button data-cs="${k}" aria-pressed="${clubSub === k}">${n}${badge[k] ? `<sup>${badge[k]}</sup>` : ''}</button>`).join('')}</div>`;
 }
@@ -13799,7 +13808,7 @@ function clubOverview() {
     runway = perWk < 0 && C.cash > 0 ? Math.round(C.cash / -perWk) : null,
     pos = table().findIndex(x => x.i === 0) + 1,
     b = C.build && FAC.find(f => f.k === C.build.k),
-    ending = T.squad.filter(p => p.con <= 1 && !p.renew);
+    ending = T.squad.filter(p => p.con <= 1 && !p.renew && !p.lastYr);
   return `${C.cash < 0 ? `<div class="res bad">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
  ${C.left && C.left.length && G.pre > 0 ? `<div class="res">👋 Left when their contracts ran out: ${C.left.map(esc).join(', ')}.</div>` : ''}
  <div class="cashc"><div><span class="lbl">Cash</span><b class="px">${money(C.cash)}</b>
@@ -13818,7 +13827,10 @@ function clubOverview() {
 }
 function clubContracts() {
   const T = US(),
-    last = T.squad.filter(p => p.con <= 1 || p.renew === 'yes').sort((a, b) => best(b) - best(a));
+    last = T.squad
+      .filter(p => !p.lastYr && (p.con <= 1 || p.renew === 'yes'))
+      .sort((a, b) => best(b) - best(a)),
+    retiring = T.squad.filter(p => p.lastYr);
   return `${
     last.length
       ? `<p class="note">These players are in the last season of their contract. Agree a new deal or they leave when the season ends.</p>${last
@@ -13838,7 +13850,7 @@ function clubContracts() {
           })
           .join('')}`
       : '<p class="note">Nobody is in the last season of his contract.</p>'
-  }
+  }${retiring.length ? `<p class="note">Retiring when the season ends: ${retiring.map(p => pName(p)).join(', ')}.</p>` : ''}
  <h3>Squad wages</h3><div class="wl">${[...T.squad]
    .sort((a, b) => b.wage - a.wage)
    .map(
@@ -13946,6 +13958,7 @@ function genMarket() {
     }
   });
   const fa = [];
+  /* players the league's clubs let go this summer come first */
   for (let k = 0; k < 7; k++) {
     /* nobody snapped them up: mostly older, and a good few levels below your squad */
     const p = mkPlayer(pick(['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW']), r - FA_GAP + ri(-4, 3), used);
@@ -14001,6 +14014,24 @@ function genMarket() {
     G.mkt.tip = { id: tip.e.id, need, short: short.length > 0 };
     learn(tip.e.id, 0.35);
   }
+}
+/* the pre-season market is drawn up before the summer; players the league's clubs let go
+   this summer take the places of the first few unknown free agents */
+function marketReleased() {
+  if (!G.mkt || G.mkt.key !== `${G.season}-pre` || !G.released || G.released.s !== G.season) return;
+  const rel = G.released.list.filter(p => !G.mkt.list.some(e => e.id === p.id)).slice(0, 4);
+  const spots = G.mkt.list.filter(
+    e => e.club < 0 && !e.p.gem && !e.p.relFrom && (!G.mkt.tip || G.mkt.tip.id !== e.id)
+  );
+  rel.forEach((p, i) => {
+    if (!spots[i]) return;
+    p.wage = fairWage(p);
+    p.con = 2;
+    const e = spots[i];
+    e.id = p.id;
+    e.p = p;
+    e.ask = Math.round(buyWage(p, { club: -1 }) * 4);
+  });
 }
 const mktPlayer = e =>
   e.club < 0 ? e.p : (G.teams[e.club] && G.teams[e.club].squad.find(p => p.id === e.id)) || null;
@@ -14143,6 +14174,7 @@ function buy(e, fee) {
   p.num = Math.max(0, ...T.squad.map(q => q.num || 0)) + 1;
   p.inj = 0;
   p.list = false;
+  delete p.relFrom;
   /* what your scout saw is now known for sure */
   if (seen(p, e) >= 0.85) for (const t of p.tr || []) t.found = true;
   (G.kn = G.kn || {})[p.id] = 1;
@@ -14265,7 +14297,7 @@ function renderTransfers() {
              w = (G.watch || []).includes(p.id),
              club = e.club < 0 ? null : G.teams[e.club],
              ok = affordable(e, p);
-           return `<div class="mrow${mktSel === p.id ? ' sel' : ''}"><button class="mmain" data-mk="${p.id}"><img src="${sprURL(club || FREE_KIT, p)}" alt=""><span class="mnm"><b>${pName(p)}${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</b><small>${p.np} · age ${p.age}</small></span><span class="mcl">${club ? esc(club.name) : '<i>Free agent</i>'}</span><span class="mov"><b>${rangeTxt(ovrRange(p, kn))}</b><small class="fit" title="Scouted ${Math.round(kn * 100)}%"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></small></span><span class="mfee${ok ? '' : ' neg'}">${club ? money(e.ask) : `${money(e.ask)}<small> to sign</small>`}</span></button>${w ? '<span class="mwat">🔭</span>' : `<button class="opt" data-wat="${p.id}">Scout</button>`}${mktSel === p.id ? `<div class="mdet">${detailHTML(e, p)}</div>` : ''}</div>`;
+           return `<div class="mrow${mktSel === p.id ? ' sel' : ''}"><button class="mmain" data-mk="${p.id}"><img src="${sprURL(club || FREE_KIT, p)}" alt=""><span class="mnm"><b>${pName(p)}${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</b><small>${p.np} · age ${p.age}</small></span><span class="mcl">${club ? esc(club.name) : p.relFrom ? `<i>Released by ${esc(p.relFrom)}</i>` : '<i>Free agent</i>'}</span><span class="mov"><b>${rangeTxt(ovrRange(p, kn))}</b><small class="fit" title="Scouted ${Math.round(kn * 100)}%"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></small></span><span class="mfee${ok ? '' : ' neg'}">${club ? money(e.ask) : `${money(e.ask)}<small> to sign</small>`}</span></button>${w ? '<span class="mwat">🔭</span>' : `<button class="opt" data-wat="${p.id}">Scout</button>`}${mktSel === p.id ? `<div class="mdet">${detailHTML(e, p)}</div>` : ''}</div>`;
          })
          .join('')
      : '<p class="note">Nobody on the market fits these filters.</p>'
@@ -14599,6 +14631,174 @@ function standoutClick(e) {
   save();
   renderPanel();
   return true;
+}
+
+/* ===== 45-league-life.js ===== */
+/* ---------- the league over the summer: players retire, clubs let players go, bring up youngsters and sign ---------- */
+/* from 33 the chance of stopping rises each year; keepers go on a little longer */
+const retireChance = p => clamp((p.age - (p.pos === 'GK' ? 34 : 32)) * 0.24, 0, 0.95);
+/* the shape every club keeps: two keepers, and enough in each line */
+const LINE_MIN = { GK: 2, DF: 5, MF: 5, FW: 3 },
+  SQ_MIN = 15,
+  SQ_MAX = 20,
+  /* a club's squad rating sits about this far above the level it was built at; that's what it aims to stay near */
+  AIM_OFF = 10,
+  aimOf = X => X.lvl + AIM_OFF;
+/* how much a club still wants a player: his rating, less for the years catching up with him */
+const keepScore = p => best(p) - Math.max(0, p.age - 29) * 2.5 + (p.age <= 20 ? 4 : 0);
+const lineOf = p => p.pos;
+/* a player the club can spare without a line going short */
+const spare = (X, p) => X.squad.filter(o => o.pos === p.pos).length > LINE_MIN[p.pos];
+
+function summerSign(X, p, from, news, how) {
+  p.num = Math.max(0, ...X.squad.map(q => q.num || 0)) + 1;
+  p.wage = fairWage(p);
+  p.con = 2 + Math.floor(hashN(p.id + 'sc') * 2);
+  p.list = false;
+  delete p.relFrom;
+  X.squad.push(p);
+  news.moves.push({ p: nm(p), to: X.name, from, how });
+}
+
+function leagueSummer() {
+  const us = US(),
+    news = { s: G.season, ret: [], last: [], moves: [], youth: [], rel: [] },
+    pool = [],
+    used = new Set(G.teams.flatMap(T => T.squad.map(p => p.name)));
+  /* our players who told us last summer that it would be their last season */
+  const going = us.squad.filter(p => p.lastYr);
+  us.squad = us.squad.filter(p => !p.lastYr);
+  for (const p of going)
+    news.ret.push({ p: nm(p), club: us.name, ours: true, legend: p.ptype === 'legend', apps: p.apps });
+  /* and those who decide now that this coming season is their last */
+  for (const p of us.squad)
+    if (R() < retireChance(p)) {
+      p.lastYr = G.season;
+      news.last.push(nm(p));
+    }
+  G.teams.forEach((X, i) => {
+    if (!i) return;
+    /* retirements */
+    for (const p of [...X.squad])
+      if (R() < retireChance(p)) {
+        X.squad = X.squad.filter(q => q !== p);
+        news.ret.push({ p: nm(p), club: X.name });
+      }
+    /* let go: the one or two they want least, while the squad stays big enough */
+    const n = X.squad.length > SQ_MIN ? 1 + (R() < 0.5 ? 1 : 0) : 0;
+    for (let k = 0; k < n; k++) {
+      const p = [...X.squad].filter(q => spare(X, q)).sort((a, b) => keepScore(a) - keepScore(b))[0];
+      if (!p || X.squad.length <= SQ_MIN - 2) break;
+      X.squad = X.squad.filter(q => q !== p);
+      p.relFrom = X.name;
+      pool.push(p);
+      news.rel.push({ p: nm(p), club: X.name });
+    }
+  });
+  G.teams.forEach((X, i) => {
+    if (!i) return;
+    /* one or two youngsters from their own academy; now and then a real prospect */
+    for (let k = 1 + (R() < 0.4 ? 1 : 0); k > 0 && X.squad.length < SQ_MAX; k--) {
+      const ln = ['GK', 'DF', 'MF', 'FW'].sort(
+        (a, b) =>
+          X.squad.filter(p => p.pos === a).length / LINE_MIN[a] -
+          X.squad.filter(p => p.pos === b).length / LINE_MIN[b]
+      )[0];
+      const p = mkPlayer(ln, X.lvl - 10 + ri(-3, 3), used);
+      persona(p);
+      p.age = ri(17, 18);
+      if (R() < 0.15) {
+        const ks = shuffle(STATS.filter(k => !GK_STATS.includes(k))).slice(0, 2);
+        for (const s of ks) p.pot[s] = R() < 0.4 ? 'SS' : 'S';
+        markProdigy(p);
+      }
+      p.wage = fairWage(p);
+      p.con = 3;
+      p.num = Math.max(0, ...X.squad.map(q => q.num || 0)) + 1;
+      X.squad.push(p);
+      news.youth.push({ p: nm(p), club: X.name, prod: p.ptype === 'prod' });
+    }
+  });
+  /* now and then a bigger club takes the best player from a smaller one */
+  if (R() < 0.45) {
+    const ai = G.teams.slice(1),
+      buyer = [...ai].sort((a, b) => b.lvl - a.lvl)[ri(0, 2)],
+      sellers = ai.filter(X => X.lvl < buyer.lvl - 3 && X.squad.length > SQ_MIN);
+    if (sellers.length) {
+      const S = sellers[ri(0, sellers.length - 1)],
+        p = [...S.squad]
+          .filter(q => q.pos !== 'GK' && q.age <= 29 && spare(S, q))
+          .sort((a, b) => best(b) - best(a))[0];
+      if (p) {
+        S.squad = S.squad.filter(q => q !== p);
+        summerSign(buyer, p, S.name, news, 'fee');
+      }
+    }
+  }
+  /* fill gaps: free agents released elsewhere if they're good enough, otherwise a player from outside the league.
+     A club that has fallen below its level signs someone better */
+  G.teams.forEach((X, i) => {
+    if (!i) return;
+    let guard = 0;
+    const short = () =>
+      ['GK', 'DF', 'MF', 'FW'].find(k => X.squad.filter(p => p.pos === k).length < LINE_MIN[k]) ||
+      (X.squad.length < SQ_MIN ? pick(['DF', 'MF', 'FW']) : null);
+    let ln;
+    while ((ln = short()) && guard++ < 10) {
+      const k = pool
+        .filter(p => p.pos === ln && p.relFrom !== X.name && best(p) >= X.lvl - 8)
+        .sort((a, b) => best(b) - best(a))[0];
+      if (k) {
+        pool.splice(pool.indexOf(k), 1);
+        summerSign(X, k, k.relFrom, news, 'free');
+      } else {
+        const p = mkPlayer(ln, X.lvl - 2 + ri(-3, 3), used);
+        persona(p);
+        p.age = ri(21, 29);
+        summerSign(X, p, null, news, 'new');
+      }
+    }
+    /* fallen below its level: a better player from outside the league */
+    for (let k = 0; k < 2 && rating(X) < aimOf(X) - 2 && X.squad.length < SQ_MAX; k++) {
+      const p = mkPlayer(pick(['DF', 'MF', 'FW']), X.lvl + ri(4, 9), used);
+      persona(p);
+      p.age = ri(23, 29);
+      summerSign(X, p, null, news, 'new');
+    }
+    /* grown above it: a club higher up comes for its best player */
+    for (let k = 0; k < 2 && rating(X) > aimOf(X) + 1.5 && X.squad.length > SQ_MIN && R() < 0.75; k++) {
+      const p = [...X.squad]
+        .filter(q => q.pos !== 'GK' && q.age <= 30 && spare(X, q))
+        .sort((a, b) => best(b) - best(a))[0];
+      if (!p) break;
+      X.squad = X.squad.filter(q => q !== p);
+      news.moves.push({ p: nm(p), to: null, from: X.name, how: 'up' });
+    }
+    autoPick(X);
+  });
+  /* who's left over goes on the market as a free agent this summer */
+  G.released = { s: G.season, list: pool };
+  G.summer = news;
+  return news;
+}
+
+/* the summer news, as a card at the start of pre-season */
+function summerHTML(n) {
+  const li = (a, f) => a.map(f).join('');
+  const ours = n.ret.filter(r => r.ours),
+    theirs = n.ret.filter(r => !r.ours),
+    moves = n.moves.filter(m => m.how !== 'new'),
+    newc = n.moves.filter(m => m.how === 'new'),
+    prods = n.youth.filter(y => y.prod);
+  return `<h2 style="text-align:center">Over the summer</h2>
+ ${ours.length ? `<h3>Retired from ${esc(US().name)}</h3>${li(ours, r => `<div class="res">${r.legend ? '🏅 ' : ''}<b>${esc(r.p)}</b> has hung up his boots${r.apps ? ` after ${r.apps} games for the club` : ''}.</div>`)}` : ''}
+ ${n.last.length ? `<div class="res">${n.last.map(esc).join(', ')} ${n.last.length > 1 ? 'have' : 'has'} told you this season will be ${n.last.length > 1 ? 'their' : 'his'} last.</div>` : ''}
+ ${moves.length ? `<h3>Signings</h3>${li(moves, m => (m.how === 'up' ? `<div class="rowl"><span><b>${esc(m.p)}</b> leaves ${esc(m.from)}</span><span>for a club higher up</span></div>` : `<div class="rowl"><span><b>${esc(m.p)}</b> to ${esc(m.to)}</span><span>${m.how === 'fee' ? `from ${esc(m.from)}, for a fee` : `free, released by ${esc(m.from)}`}</span></div>`))}` : ''}
+ ${newc.length ? `<p class="note">${newc.length} more player${newc.length > 1 ? 's' : ''} joined clubs from outside the league.</p>` : ''}
+ ${theirs.length ? `<h3>Retired</h3><p class="note">${theirs.map(r => `${esc(r.p)} (${esc(r.club)})`).join(', ')}</p>` : ''}
+ ${n.rel.length ? `<h3>Released</h3><p class="note">${n.rel.map(r => `${esc(r.p)} (${esc(r.club)})`).join(', ')}. Some of them are on the market now.</p>` : ''}
+ ${n.youth.length ? `<h3>Coming through</h3><p class="note">${n.youth.length} youngsters came up from the clubs' academies.${prods.length ? ` People are talking about ${prods.map(y => `${esc(y.p)} at ${esc(y.club)}`).join(' and ')}.` : ''}</p>` : ''}
+ <button class="go" id="sumX">On to pre-season</button>`;
 }
 
 /* ===== 46-goty.js ===== */
@@ -15229,6 +15429,8 @@ window.__lp = {
   },
   seedRng,
   endReplay,
+  newSeason,
+  ensureMarket,
   freshGame() {
     G = newGame();
     for (const T of G.teams) for (const p of T.squad) persona(p);

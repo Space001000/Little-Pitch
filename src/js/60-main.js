@@ -55,6 +55,8 @@ window.__lp = {
   },
   seedRng,
   endReplay,
+  newSeason,
+  ensureMarket,
   freshGame() {
     G = newGame();
     for (const T of G.teams) for (const p of T.squad) persona(p);

@@ -338,7 +338,7 @@ function attention() {
     ]);
   if (!winOpen() && nextWinKey() && !(G.mkt && G.mkt.key === nextWinKey() && G.watch && G.watch.length))
     out.push(['', '🔭', 'The scout has names for the next transfer window', 'club:mkt']);
-  const ending = T.squad.filter(p => p.con <= 1 && !p.renew);
+  const ending = T.squad.filter(p => p.con <= 1 && !p.renew && !p.lastYr);
   if (ending.length && (G.week >= 8 || G.week >= WEEKS))
     out.push([
       'warn',
@@ -389,7 +389,7 @@ function spark(pts) {
 function renderClubTabs() {
   const T = US(),
     bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length,
-    ending = T.squad.filter(p => p.con <= 1 && !p.renew).length,
+    ending = T.squad.filter(p => p.con <= 1 && !p.renew && !p.lastYr).length,
     badge = { mkt: bids || (winOpen() ? '•' : 0), con: G.week >= 8 ? ending : 0 };
   return `<div class="subtabs">${CLUB_SUBS.map(([k, n]) => `<button data-cs="${k}" aria-pressed="${clubSub === k}">${n}${badge[k] ? `<sup>${badge[k]}</sup>` : ''}</button>`).join('')}</div>`;
 }
@@ -402,7 +402,7 @@ function clubOverview() {
     runway = perWk < 0 && C.cash > 0 ? Math.round(C.cash / -perWk) : null,
     pos = table().findIndex(x => x.i === 0) + 1,
     b = C.build && FAC.find(f => f.k === C.build.k),
-    ending = T.squad.filter(p => p.con <= 1 && !p.renew);
+    ending = T.squad.filter(p => p.con <= 1 && !p.renew && !p.lastYr);
   return `${C.cash < 0 ? `<div class="res bad">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
  ${C.left && C.left.length && G.pre > 0 ? `<div class="res">👋 Left when their contracts ran out: ${C.left.map(esc).join(', ')}.</div>` : ''}
  <div class="cashc"><div><span class="lbl">Cash</span><b class="px">${money(C.cash)}</b>
@@ -421,7 +421,10 @@ function clubOverview() {
 }
 function clubContracts() {
   const T = US(),
-    last = T.squad.filter(p => p.con <= 1 || p.renew === 'yes').sort((a, b) => best(b) - best(a));
+    last = T.squad
+      .filter(p => !p.lastYr && (p.con <= 1 || p.renew === 'yes'))
+      .sort((a, b) => best(b) - best(a)),
+    retiring = T.squad.filter(p => p.lastYr);
   return `${
     last.length
       ? `<p class="note">These players are in the last season of their contract. Agree a new deal or they leave when the season ends.</p>${last
@@ -441,7 +444,7 @@ function clubContracts() {
           })
           .join('')}`
       : '<p class="note">Nobody is in the last season of his contract.</p>'
-  }
+  }${retiring.length ? `<p class="note">Retiring when the season ends: ${retiring.map(p => pName(p)).join(', ')}.</p>` : ''}
  <h3>Squad wages</h3><div class="wl">${[...T.squad]
    .sort((a, b) => b.wage - a.wage)
    .map(

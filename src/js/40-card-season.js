@@ -61,7 +61,7 @@ function openCard(p) {
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
   <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}${p.tall ? ' · tall' : ''}</span><span>Ovr ${best(p)}</span></div>
-  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
+  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.lastYr ? '<p class="note" style="margin:0 0 6px">This is his last season. He retires in the summer.</p>' : ''}${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
     .join('')}</div>
@@ -88,6 +88,10 @@ function openCard(p) {
 }
 const closeModal = () => $('#modal').classList.remove('on');
 $('#mcard').addEventListener('click', e => {
+  if (e.target.closest('#sumX')) {
+    closeModal();
+    return;
+  }
   if (e.target.closest('#cardX')) {
     closeModal();
     return;
@@ -180,7 +184,7 @@ function seasonEnd() {
   if (!G.history.find(h => h.s === G.season)) G.history.push({ s: G.season, pos, pts: r.pts });
   G.champ = table()[0].i;
   save();
-  const leaving = US().squad.filter(p => p.con <= 1 && p.renew !== 'yes');
+  const leaving = US().squad.filter(p => p.con <= 1 && p.renew !== 'yes' && !p.lastYr);
   openModal(`<div class="big">${pos === 1 ? '🏆' : pos + (['th', 'st', 'nd', 'rd'][pos] || 'th')}</div><h2 style="text-align:center">${pos === 1 ? 'Champions!' : pos <= 3 ? 'A fine season' : 'Season over'}</h2>
  <p style="text-align:center">${esc(US().name)} finished ${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} with ${r.pts} points (${r.w}W ${r.d}D ${r.l}L).</p>${clubSeasonEnd(pos)}${gotyHTML(5, 'season')}${leaving.length ? `<div class="res bad">📝 Contracts not renewed: <b>${leaving.map(p => esc(p.name)).join(', ')}</b> will leave when the new season starts.</div><button id="nsRev">Review contracts first</button>` : ''}<button class="go" id="nsGo">Start season ${G.season + 1}</button>`);
 }
@@ -202,9 +206,12 @@ function newSeason() {
       p.inj = 0;
     });
   });
+  const news = leagueSummer();
   clubNewSeason();
+  marketReleased();
   save();
   renderHub();
+  openModal(summerHTML(news));
 }
 const styleChip = () =>
   `${M.teams[0].tactic.form} · ${STYLES[M.teams[0].tactic.style].name} · ${MENT[M.teams[0].tactic.ment]}`;

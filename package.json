@@ -9,7 +9,8 @@
     "lab": "node tools/match-lab/lab.mjs",
     "browser-check": "node tools/sim/browser-check.cjs",
     "ui": "node build.mjs && node tools/ui/smoke.cjs",
-    "money": "node tools/sim/money.mjs"
+    "money": "node tools/sim/money.mjs",
+    "league": "node tools/sim/league.mjs"
   },
   "devDependencies": {
     "prettier": "^3.3.0"

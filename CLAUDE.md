@@ -29,6 +29,7 @@ npm run check        # build, then replay 30 seeded matches and compare with too
 npm run lab          # 3 seasons (36 matches) with statistics; args: seasons, formation or -, first seed
 npm run browser-check  # same seeded matches in Chromium; must equal the Node baseline
 npm run money        # ten seasons of club money per founding story, from quick results; args: seasons, runs
+npm run league       # ten seasons of the AI clubs: squad shape, level and age stay within bounds
 npm run ui           # UI smoke test, phone and desktop: every tab and Club section, a swap, a match; fails on page errors or overflow
 ```
 
