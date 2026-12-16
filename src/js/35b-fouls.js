@@ -1,9 +1,18 @@
 /* ---------- fouls, cards, free kicks and penalties ---------- */
 /* a tackle that missed the ball may have caught the man: rash, from behind, hot-headed. A booked player is careful */
-function fouled(m, own, kind, ang) {
-  const ps = m.p.ps;
+function fouled(m, own, kind, ang, skill = 0) {
+  const ps = m.p.ps,
+    F = PREF.foul;
   let c = (kind === 'slide' ? 0.2 : 0.03) + (ang < -0.3 ? 0.08 : 0) + ps.tmp * 0.05 + (1 - ps.cmp) * 0.03;
   if (m.yel) c *= 0.5;
+  /* beaten cleanly by a much better dribbler he is simply left behind; a lunge from behind, as the last man
+     or from a hothead still catches the man */
+  const gxo = ownGX(m.ti),
+    lastMan = !M.ms.some(
+      q => q.ti === m.ti && !q.gk && q !== m && Math.abs(q.x - gxo) < Math.abs(own.x - gxo) - 1
+    ),
+    desperate = ang < -0.3 || lastMan || ps.tmp > F.hothead;
+  if (!desperate && skill < 0) c *= Math.max(F.cleanMin, 1 + F.cleanBeat * skill);
   if (R() >= c) return false;
   foul(m, own, kind, ang);
   return true;
@@ -14,24 +23,37 @@ function foul(m, own, kind, ang) {
   emit('foul', { m, own, kind });
   M.fouls = M.fouls || [0, 0];
   M.fouls[m.ti]++;
-  /* a clip or a tug often only makes him stumble; a lunge puts him down */
-  knock(own, rnd(0.6, 1.2), R() < (kind === 'slide' ? 0.8 : 0.35));
-  const b = M.ball;
+  const b = M.ball,
+    gx = oppGX(ti),
+    /* stopping a player who was through on goal is a booking almost every time */
+    through =
+      fx(own.x, ti) > PW * 0.62 &&
+      M.ms.filter(q => q.ti === m.ti && !q.gk && Math.abs(q.x - gx) < Math.abs(own.x - gx)).length === 0,
+    yc = clamp(
+      (kind === 'slide' ? 0.13 : 0.04) + (ang < -0.3 ? 0.1 : 0) + ps.tmp * 0.08 + (through ? 0.55 : 0),
+      0,
+      0.95
+    ),
+    box = inBox(own, m.ti),
+    /* a clip or a tug often only makes him stumble; a lunge puts him down */
+    down = R() < (kind === 'slide' ? 0.8 : 0.35);
+  /* advantage: he stayed on his feet with the ball and is going somewhere, so the referee waves play on.
+     A booking waits for the next stoppage */
+  if (!down && !box && b.owner === own && (through || fx(own.x, ti) > PW * PREF.foul.advFrom)) {
+    knock(own, rnd(0.2, 0.4), false);
+    own.cd = Math.min(own.cd, 0.15);
+    emit('advantage', { m, own });
+    refCall('adv', own.x, own.y);
+    M.refEv.px = own.x + dir(ti) * 15;
+    if (R() < yc) M.lateCard = { m, through };
+    say(pick([`${m.p.name} catches ${own.p.name}, but the referee plays on.`, 'Advantage played!']));
+    return;
+  }
+  knock(own, rnd(0.6, 1.2), down);
   b.owner = null;
   b.vx = b.vy = 0;
   b.recv = null;
   b.kid++;
-  /* stopping a player who was through on goal is a booking almost every time */
-  const gx = oppGX(ti),
-    through =
-      fx(own.x, ti) > PW * 0.62 &&
-      M.ms.filter(q => q.ti === m.ti && !q.gk && Math.abs(q.x - gx) < Math.abs(own.x - gx)).length === 0;
-  const yc = clamp(
-    (kind === 'slide' ? 0.13 : 0.04) + (ang < -0.3 ? 0.1 : 0) + ps.tmp * 0.08 + (through ? 0.55 : 0),
-    0,
-    0.95
-  );
-  const box = inBox(own, m.ti);
   say(
     pick(
       box

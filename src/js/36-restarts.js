@@ -2,6 +2,12 @@
 const inBox = (m, ti) => Math.abs(m.x - ownGX(ti)) < 16.5 && Math.abs(m.y - PH / 2) < 20.2;
 function setRestart(type, ti, x, y, taker, min) {
   const b = M.ball;
+  /* the booking held back while advantage was played */
+  if (M.lateCard) {
+    const lc = M.lateCard;
+    M.lateCard = null;
+    if (M.ms.includes(lc.m)) card(lc.m, lc.through);
+  }
   M.possTi = ti;
   M.counter = null;
   Object.assign(b, {

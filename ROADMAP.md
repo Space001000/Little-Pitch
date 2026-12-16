@@ -117,3 +117,4 @@ shots are few (5–6 a match) and go in often (about 40%).
   transfer market with filters and sorting; full-time card with team columns.
 - Published as a claude.ai artifact and on GitHub Pages.
 - ✅ Tour covers each screen properly (2–5 steps): bench, intensity, extra work, mentality, player instructions, set pieces, club money, scout's tip, selling.
+- ✅ Advantage: a foul on a player who keeps the ball high up the pitch is waved on, with any booking at the next stoppage. A better dribbler beating his man cleanly is fouled less often, unless the defender lunges from behind, is the last man or is a hothead (PREF.foul).

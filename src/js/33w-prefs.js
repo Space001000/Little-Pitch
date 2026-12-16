@@ -195,5 +195,12 @@ const PREF = {
   /* headers to a team-mate and throw-ins: their own worth (0 to about 1) × this, to sit beside open-play options */
   side: { scale: 0.3 },
   /* goal kicks: the chance of going long, before familiarity and pressing are counted */
-  goalKick: { short: 0.12, wing: 0.4, direct: 0.7, shoot: 0.5, other: 0.35, pressed: 0.2 }
+  goalKick: { short: 0.12, wing: 0.4, direct: 0.7, shoot: 0.5, other: 0.35, pressed: 0.2 },
+  /* fouls on a missed tackle: how clean a beat by a better dribbler is, and when the referee plays advantage */
+  foul: {
+    cleanBeat: 2.5, // per point of skill gap, the foul chance shrinks by this much...
+    cleanMin: 0.3, // ...down to this share
+    hothead: 0.7, // temper above this still lunges
+    advFrom: 0.62 // advantage from this far up the pitch (share of its length)
+  }
 };

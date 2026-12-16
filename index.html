@@ -8418,7 +8418,14 @@ const PREF = {
   /* headers to a team-mate and throw-ins: their own worth (0 to about 1) × this, to sit beside open-play options */
   side: { scale: 0.3 },
   /* goal kicks: the chance of going long, before familiarity and pressing are counted */
-  goalKick: { short: 0.12, wing: 0.4, direct: 0.7, shoot: 0.5, other: 0.35, pressed: 0.2 }
+  goalKick: { short: 0.12, wing: 0.4, direct: 0.7, shoot: 0.5, other: 0.35, pressed: 0.2 },
+  /* fouls on a missed tackle: how clean a beat by a better dribbler is, and when the referee plays advantage */
+  foul: {
+    cleanBeat: 2.5, // per point of skill gap, the foul chance shrinks by this much...
+    cleanMin: 0.3, // ...down to this share
+    hothead: 0.7, // temper above this still lunges
+    advFrom: 0.62 // advantage from this far up the pitch (share of its length)
+  }
 };
 
 /* ===== 33y-instructions.js ===== */
@@ -10686,7 +10693,7 @@ function duel(m, own) {
       return true;
     }
     emit('tackle', { m, own, result: 'miss', kind: 'slide' });
-    if (fouled(m, own, 'slide', ang)) return true;
+    if (fouled(m, own, 'slide', ang, skill)) return true;
     own.cd = Math.min(own.cd, 0.2);
     if (chat() && R() < 0.4) say(`${p.name} goes to ground and misses.`);
     return true;
@@ -10725,7 +10732,7 @@ function duel(m, own) {
   }
   evid(own, 'show', 0.5);
   emit('tackle', { m, own, result: 'miss', kind: 'stand' });
-  if (fouled(m, own, 'stand', ang)) return true;
+  if (fouled(m, own, 'stand', ang, skill)) return true;
   /* beaten: he turns and has to come again; a big lunge puts him on his backside */
   knock(m, rnd(0.4, 0.8), R() < 0.1 * p.agg);
   own.cd = Math.min(own.cd, 0.2);
@@ -10744,10 +10751,19 @@ function duel(m, own) {
 /* ===== 35b-fouls.js ===== */
 /* ---------- fouls, cards, free kicks and penalties ---------- */
 /* a tackle that missed the ball may have caught the man: rash, from behind, hot-headed. A booked player is careful */
-function fouled(m, own, kind, ang) {
-  const ps = m.p.ps;
+function fouled(m, own, kind, ang, skill = 0) {
+  const ps = m.p.ps,
+    F = PREF.foul;
   let c = (kind === 'slide' ? 0.2 : 0.03) + (ang < -0.3 ? 0.08 : 0) + ps.tmp * 0.05 + (1 - ps.cmp) * 0.03;
   if (m.yel) c *= 0.5;
+  /* beaten cleanly by a much better dribbler he is simply left behind; a lunge from behind, as the last man
+     or from a hothead still catches the man */
+  const gxo = ownGX(m.ti),
+    lastMan = !M.ms.some(
+      q => q.ti === m.ti && !q.gk && q !== m && Math.abs(q.x - gxo) < Math.abs(own.x - gxo) - 1
+    ),
+    desperate = ang < -0.3 || lastMan || ps.tmp > F.hothead;
+  if (!desperate && skill < 0) c *= Math.max(F.cleanMin, 1 + F.cleanBeat * skill);
   if (R() >= c) return false;
   foul(m, own, kind, ang);
   return true;
@@ -10758,24 +10774,37 @@ function foul(m, own, kind, ang) {
   emit('foul', { m, own, kind });
   M.fouls = M.fouls || [0, 0];
   M.fouls[m.ti]++;
-  /* a clip or a tug often only makes him stumble; a lunge puts him down */
-  knock(own, rnd(0.6, 1.2), R() < (kind === 'slide' ? 0.8 : 0.35));
-  const b = M.ball;
+  const b = M.ball,
+    gx = oppGX(ti),
+    /* stopping a player who was through on goal is a booking almost every time */
+    through =
+      fx(own.x, ti) > PW * 0.62 &&
+      M.ms.filter(q => q.ti === m.ti && !q.gk && Math.abs(q.x - gx) < Math.abs(own.x - gx)).length === 0,
+    yc = clamp(
+      (kind === 'slide' ? 0.13 : 0.04) + (ang < -0.3 ? 0.1 : 0) + ps.tmp * 0.08 + (through ? 0.55 : 0),
+      0,
+      0.95
+    ),
+    box = inBox(own, m.ti),
+    /* a clip or a tug often only makes him stumble; a lunge puts him down */
+    down = R() < (kind === 'slide' ? 0.8 : 0.35);
+  /* advantage: he stayed on his feet with the ball and is going somewhere, so the referee waves play on.
+     A booking waits for the next stoppage */
+  if (!down && !box && b.owner === own && (through || fx(own.x, ti) > PW * PREF.foul.advFrom)) {
+    knock(own, rnd(0.2, 0.4), false);
+    own.cd = Math.min(own.cd, 0.15);
+    emit('advantage', { m, own });
+    refCall('adv', own.x, own.y);
+    M.refEv.px = own.x + dir(ti) * 15;
+    if (R() < yc) M.lateCard = { m, through };
+    say(pick([`${m.p.name} catches ${own.p.name}, but the referee plays on.`, 'Advantage played!']));
+    return;
+  }
+  knock(own, rnd(0.6, 1.2), down);
   b.owner = null;
   b.vx = b.vy = 0;
   b.recv = null;
   b.kid++;
-  /* stopping a player who was through on goal is a booking almost every time */
-  const gx = oppGX(ti),
-    through =
-      fx(own.x, ti) > PW * 0.62 &&
-      M.ms.filter(q => q.ti === m.ti && !q.gk && Math.abs(q.x - gx) < Math.abs(own.x - gx)).length === 0;
-  const yc = clamp(
-    (kind === 'slide' ? 0.13 : 0.04) + (ang < -0.3 ? 0.1 : 0) + ps.tmp * 0.08 + (through ? 0.55 : 0),
-    0,
-    0.95
-  );
-  const box = inBox(own, m.ti);
   say(
     pick(
       box
@@ -10904,6 +10933,12 @@ function penShape(ti) {
 const inBox = (m, ti) => Math.abs(m.x - ownGX(ti)) < 16.5 && Math.abs(m.y - PH / 2) < 20.2;
 function setRestart(type, ti, x, y, taker, min) {
   const b = M.ball;
+  /* the booking held back while advantage was played */
+  if (M.lateCard) {
+    const lc = M.lateCard;
+    M.lateCard = null;
+    if (M.ms.includes(lc.m)) card(lc.m, lc.through);
+  }
   M.possTi = ti;
   M.counter = null;
   Object.assign(b, {
@@ -12062,7 +12097,7 @@ function refTick() {
   else r.face = b.x >= r.x ? 1 : -1;
 }
 /* where he points: the penalty spot, or the centre spot after a goal */
-const refPointX = () => (M.refEv && M.refEv.kind === 'pen' ? M.refEv.px : PW / 2);
+const refPointX = () => (M.refEv && (M.refEv.kind === 'pen' || M.refEv.kind === 'adv') ? M.refEv.px : PW / 2);
 function refPose() {
   const r = M.ref,
     e = M.refEv,
@@ -12070,10 +12105,11 @@ function refPose() {
   if (M.card && M.card.t > M.t && M.ms.includes(M.card.m) && hyp(M.card.m.x - r.x, M.card.m.y - r.y) < 4.5)
     return 'p';
   if (e && e.kind === 'pen' && age > 0.7 && age < 3.2) return 'q';
+  if (e && e.kind === 'adv' && age < 1.6) return 'q';
   if (e && e.kind === 'goal' && age > 0.8 && age < 3) return 'q';
   return hyp(r.vx, r.vy) > 0.7 ? 'r' + (Math.floor(r.ph * 0.6) % 4) : 'i';
 }
-const refWhistle = () => M.refEv && M.rt - M.refEv.t0 < 0.9;
+const refWhistle = () => M.refEv && M.refEv.kind !== 'adv' && M.rt - M.refEv.t0 < 0.9;
 /* drawn in the depth-sorted pass with the players */
 function drawRef(c, sx, sy) {
   const fr = refPose();

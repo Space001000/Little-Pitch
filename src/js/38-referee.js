@@ -65,7 +65,7 @@ function refTick() {
   else r.face = b.x >= r.x ? 1 : -1;
 }
 /* where he points: the penalty spot, or the centre spot after a goal */
-const refPointX = () => (M.refEv && M.refEv.kind === 'pen' ? M.refEv.px : PW / 2);
+const refPointX = () => (M.refEv && (M.refEv.kind === 'pen' || M.refEv.kind === 'adv') ? M.refEv.px : PW / 2);
 function refPose() {
   const r = M.ref,
     e = M.refEv,
@@ -73,10 +73,11 @@ function refPose() {
   if (M.card && M.card.t > M.t && M.ms.includes(M.card.m) && hyp(M.card.m.x - r.x, M.card.m.y - r.y) < 4.5)
     return 'p';
   if (e && e.kind === 'pen' && age > 0.7 && age < 3.2) return 'q';
+  if (e && e.kind === 'adv' && age < 1.6) return 'q';
   if (e && e.kind === 'goal' && age > 0.8 && age < 3) return 'q';
   return hyp(r.vx, r.vy) > 0.7 ? 'r' + (Math.floor(r.ph * 0.6) % 4) : 'i';
 }
-const refWhistle = () => M.refEv && M.rt - M.refEv.t0 < 0.9;
+const refWhistle = () => M.refEv && M.refEv.kind !== 'adv' && M.rt - M.refEv.t0 < 0.9;
 /* drawn in the depth-sorted pass with the players */
 function drawRef(c, sx, sy) {
   const fr = refPose();

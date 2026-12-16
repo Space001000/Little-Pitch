@@ -105,7 +105,7 @@ function duel(m, own) {
       return true;
     }
     emit('tackle', { m, own, result: 'miss', kind: 'slide' });
-    if (fouled(m, own, 'slide', ang)) return true;
+    if (fouled(m, own, 'slide', ang, skill)) return true;
     own.cd = Math.min(own.cd, 0.2);
     if (chat() && R() < 0.4) say(`${p.name} goes to ground and misses.`);
     return true;
@@ -144,7 +144,7 @@ function duel(m, own) {
   }
   evid(own, 'show', 0.5);
   emit('tackle', { m, own, result: 'miss', kind: 'stand' });
-  if (fouled(m, own, 'stand', ang)) return true;
+  if (fouled(m, own, 'stand', ang, skill)) return true;
   /* beaten: he turns and has to come again; a big lunge puts him on his backside */
   knock(m, rnd(0.4, 0.8), R() < 0.1 * p.agg);
   own.cd = Math.min(own.cd, 0.2);
