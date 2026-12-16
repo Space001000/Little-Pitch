@@ -81,7 +81,7 @@ const STORIES = {
   giant: {
     n: 'Fallen giants',
     lvl: 57,
-    cash: 1300,
+    cash: 1800,
     stars: 4,
     d: 'Champions not long ago. Most of that side is still here, older now and on big contracts.',
     wish: 'books'

@@ -14,8 +14,7 @@ window.__lp.moneyRun = (story, seasons) => {
   G.div = DIVISION;
   G.board = { name: 'The chairman', job: '', wish: STORIES[story].wish };
   clubInit();
-  G.club.cash = STORIES[story].cash;
-  if (story === 'giant') G.club.wageCap = Math.ceil((wages(US()) * 1.02) / 5) * 5;
+  clubStory(story);
   const out = [];
   for (let s = 0; s < seasons; s++) {
     let red = 0, low = G.club.cash;

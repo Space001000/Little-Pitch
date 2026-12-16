@@ -138,6 +138,16 @@ function onbApply(T) {
   };
   SPR_URL.clear();
 }
+/* the money side of the story: what's in the bank, and a fallen giant's big contracts and big following */
+function clubStory(story) {
+  const C = G.club;
+  C.cash = STORIES[story].cash;
+  if (story === 'giant') {
+    C.wageCap = Math.ceil((wages(US()) * 1.02) / 5) * 5;
+    C.sup = GIANT_SUP;
+  }
+}
+const GIANT_SUP = 8500;
 /* make the new game for the chosen story, with the player's club in it */
 function onbFound() {
   const o = ONB,
@@ -160,9 +170,7 @@ function onbFound() {
     wish: st.wish
   };
   clubInit();
-  const C = G.club;
-  C.cash = st.cash;
-  if (o.story === 'giant') C.wageCap = Math.ceil((wages(T) * 1.02) / 5) * 5;
+  clubStory(o.story);
   save();
 }
 /* a one-line description of a league club from its real data */

@@ -13,7 +13,8 @@ Reviewed on 15 December 2026, after the engine upkeep. In order:
    board lists the highest earner, and either way next season's budget shrinks; the target is the squad's rank with a
    place of slack in the top half, worded as a chairman would ("a top-half finish"); the wish ("Entertain the crowd"
    replaced "Play good football") is followed on the Overview and judged at season end; `npm run money`.
-   Open: the fallen giant goes into the red in its first season unless wages come down, and without spending, cash
+   The fallen giant starts with £1.8m and 8,500 supporters, so its first season is tight but usually stays out of
+   the red. Open: without spending, cash
    grows by about £0.5–1m a season.
 3. **A living league:** AI clubs renew, release, buy cheaply and promote youth; players retire (ours too).
 4. **Suspensions:** a red card, or a fifth yellow, means missing the next match.
