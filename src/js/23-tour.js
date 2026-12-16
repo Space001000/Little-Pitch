@@ -44,7 +44,6 @@ const sayer = (k, text) =>
 /* ----- the tour ----- */
 /* every step belongs to a screen ('club:mkt' is a section of Club). The full tour after founding takes the
    steps marked intro, in order; the ? in the header shows only the steps for the screen you're on. */
-const $last = q => [...document.querySelectorAll(q)].pop();
 const TOUR = [
   /* Today */
   {
@@ -102,7 +101,7 @@ const TOUR = [
     who: 'asst',
     tab: 'train',
     intro: 1,
-    at: () => $last('#panel .phead'),
+    at: () => $('.trows'),
     t: 'Extra work. A few players can spend time on one thing of their own, on top of the drill. The arrows next to a stat show how quickly he picks that up, once we have seen enough of him.'
   },
   /* Tactics */
@@ -167,7 +166,7 @@ const TOUR = [
     who: 'scout',
     tab: 'club:mkt',
     intro: 1,
-    at: () => $('.mfil') || $('#panel'),
+    at: () => $('.mlist') || $('.mfil') || $('#panel'),
     t: 'These are the players I have heard about. Tap Scout next to one and give me a week, and I can tell you a lot more. You can only sign players while the window is open.'
   },
   {
@@ -206,10 +205,14 @@ const TOUR = [
     tab: 'today',
     intro: 2,
     at: () => $('#next'),
-    t: 'That is the place. Play the next day from here when you are ready, and press the ? at the top if you want any screen explained again.'
+    t: () =>
+      wide()
+        ? 'This card stays on the left whatever screen you are on. Play the next day from it when you are ready, and press the ? at the top if you want any screen explained again.'
+        : 'Back on Today. Play the next day from this card when you are ready, and press the ? at the top if you want any screen explained again.'
   }
 ];
-let tourSteps = null,
+let tourShown = '',
+  tourSteps = null,
   tourI = 0,
   tourWalk = false, // the full tour: he walks to each screen himself
   tourEl = null,
@@ -228,6 +231,7 @@ const tourAway = s => !(s.tab === 'today' && wide()) && tourHere() !== s.tab;
 function startTour() {
   tourSteps = TOUR.filter(s => s.intro);
   tourI = 0;
+  tourShown = '';
   tourWalk = true;
   showTour();
 }
@@ -238,6 +242,7 @@ function helpTour() {
   tourSteps = list.length ? list : TOUR.filter(s => s.intro === 1);
   tourI = 0;
   tourWalk = false;
+  tourShown = '';
   showTour();
 }
 function endTour() {
@@ -312,12 +317,13 @@ function showTour() {
   tourBubble(
     s.who,
     placeName(s.tab),
-    s.t,
+    typeof s.t === 'function' ? s.t() : s.t,
     `<span>${n > 1 ? `${tourI + 1} of ${n}` : ''}</span>${tourI < n - 1 ? skip : ''}<button class="opt pri" data-tour="next">${tourI === n - 1 ? 'Done' : 'Next'}</button>`
   );
   /* he arrives at the top of the screen; it then scrolls gently to the part being explained */
   if (el) {
-    scrollTo({ top: 0, behavior: 'instant' });
+    if (tourShown !== tourHere()) scrollTo({ top: 0, behavior: 'instant' });
+    tourShown = tourHere();
     /* a tall part is shown from its top, a small one in the middle of the screen */
     const tall = el.getBoundingClientRect().height > innerHeight * 0.55;
     setTimeout(() => el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: 'smooth' }), 120);
