@@ -145,6 +145,7 @@ function startMatch(fr, cup) {
     });
   });
   M.gks = [M.ms.find(m => m.ti === 0 && m.gk) || M.ms[0], M.ms.find(m => m.ti === 1 && m.gk) || M.ms[11]];
+  giveArmband();
   M.lead = [0, 1].map(ti =>
     clamp((Math.max(...M.ms.filter(m => m.ti === ti).map(m => m.p.ps.ldr)) - 0.62) / 0.38, 0, 1)
   );

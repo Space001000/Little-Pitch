@@ -209,8 +209,9 @@ function mkPlayer(pos, lvl, used) {
     goals: 0,
     apps: 0,
     skin: pick(SKIN),
-    hair: pick(HAIR)
+    hair: R()
   };
+  p.hair = hairFor(p.skin, p.hair);
   const b = (k, d) => (p[k] = clamp(p[k] + d, 8, 95));
   if (pos === 'GK') {
     /* one keeping level, with each part of it a bit stronger or weaker */

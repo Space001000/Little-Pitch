@@ -159,7 +159,7 @@ let sqF = 'all',
 const SPR_URL = new Map();
 function sprURL(T, p) {
   const kit = kitOf(T, p.pos === 'GK' ? { gk: 1, ti: 0 } : null),
-    key = p.id + kit.shirt + kit.shorts;
+    key = p.id + kit.shirt + kit.shorts + greying(p);
   if (!SPR_URL.has(key)) SPR_URL.set(key, sprite(p, kit, 'i').toDataURL());
   return SPR_URL.get(key);
 }

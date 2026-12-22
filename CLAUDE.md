@@ -38,6 +38,7 @@ npm run ui           # UI smoke test, phone and desktop: every tab and Club sect
 - `step()` rounds positions and speeds to single precision (`steady`), because Node and the browsers can differ in the last digit of a sine. Keep it.
 - A new player's name costs one `R()` draw whatever the lists hold (`pickName`), but his strong foot and technique are read from the name, so a longer list still needs a new baseline.
 - Anything visual or cosmetic that must not change a match (looks, animation) uses `RV()`.
+- Looks: `HS` and `FACIAL` are stored on players by number, so add new ones at the end. Boots, sleeves and socks come from the player's id (`wears`).
 - Never sort with a random comparator (`sort(() => R() - .5)` or `R()` inside a comparator): sort order then differs between JS engines. Use `shuffle`, or draw scores first and then pick.
 - Skipping must follow the same simulation path as watching. `M.skip` may only switch off things that don't touch the simulation (recording for the replay).
 - Engine events (`emit(type, data)`) are for tools; a listener must never call `R()`.

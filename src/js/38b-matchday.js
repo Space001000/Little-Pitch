@@ -17,6 +17,7 @@ function makeSub(m, pIn) {
   Object.assign(m, {
     p: pIn,
     on: M.t,
+    cap: false,
     fit: pIn.fit,
     inj: false,
     yel: false,
@@ -29,6 +30,7 @@ function makeSub(m, pIn) {
     cf: comfort(npFit(pIn.np, m.sl)) + (m.ti === M.home ? M.lift || 0 : 0)
   });
   say(`🔁 Substitution: ${pIn.name} comes on for ${pOut.name}.`, m.ti === 0);
+  giveArmband();
 }
 /* who is free to come on: on the bench, not injured, not already used */
 const benchOf = ti => {

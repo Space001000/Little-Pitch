@@ -35,7 +35,12 @@ function staffFace(k) {
   const s = staff(k),
     T = US(),
     c = STAFF_ROLE[k][1] || T.col,
-    kit = { shirt: c, shorts: k === 'asst' || k === 'youth' ? T.col2 : '#2a2f3a', sock: '#2a2f3a' };
+    kit = {
+      shirt: c,
+      shorts: k === 'asst' || k === 'youth' ? T.col2 : '#2a2f3a',
+      sock: '#2a2f3a',
+      plain: true
+    };
   return sprite(s, kit, 'i').toDataURL();
 }
 const sayer = (k, text) =>

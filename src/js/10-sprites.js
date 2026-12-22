@@ -25,6 +25,19 @@ function fitCanvas(cv) {
 const VY = 0.75,
   MG = 9,
   OUT = '#14201a';
+const mixHex = (a, b, f) => {
+  const ch = (h, k) => parseInt(h.slice(k, k + 2), 16);
+  return (
+    '#' +
+    [1, 3, 5]
+      .map(k =>
+        Math.round(ch(a, k) * (1 - f) + ch(b, k) * f)
+          .toString(16)
+          .padStart(2, '0')
+      )
+      .join('')
+  );
+};
 const tint = (hex, f) => {
   const n = parseInt(hex.slice(1), 16),
     t = f < 0 ? 0 : 255,
@@ -32,18 +45,68 @@ const tint = (hex, f) => {
     c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round((t - v) * p + v));
   return `rgb(${c})`;
 };
-const HS = ['short', 'long', 'mohawk', 'bald', 'afro', 'curly', 'band', 'spiky'];
+/* new styles go at the end: a player keeps the number of his */
+const HS = [
+    'short',
+    'long',
+    'mohawk',
+    'bald',
+    'afro',
+    'curly',
+    'band',
+    'spiky',
+    'buzz',
+    'bun',
+    'fringe',
+    'flat',
+    'dreads',
+    'tail',
+    'slick',
+    'reced'
+  ],
+  HS_W = [5, 3, 1, 2, 2, 3, 1, 2, 4, 2, 3, 2, 2, 1, 3, 1],
+  FACIAL = ['', 'beard', 'stubble', 'tache', 'goatee', 'full'],
+  FACIAL_W = [62, 10, 14, 5, 6, 3],
+  DYED = ['#e56aa8', '#4fb3e8', '#f4f0dc', '#e23c3c'],
+  BOOTS = ['#f4f4f4', '#e8362e', '#ffd23a', '#2fc6e8', '#ff6fb5', '#b6f03c', '#ff8a2a'];
+const byWeight = w => {
+  let t = RV() * w.reduce((a, b) => a + b, 0);
+  return Math.max(
+    0,
+    w.findIndex(x => (t -= x) < 0)
+  );
+};
 function looks(p) {
   if (p.hs == null) {
-    p.hs = Math.floor(RV() * HS.length);
-    p.beard = RV() < 0.18;
+    p.hs = byWeight(HS_W);
+    /* hair thins with the years */
+    if (p.age >= 31 && RV() < 0.25) p.hs = HS.indexOf('reced');
+    p.fh = p.age <= 18 ? 0 : byWeight(FACIAL_W);
+    if (RV() < 0.03) p.hair = DYED[Math.floor(RV() * DYED.length)];
     p.build = (p.str ?? p.tac) > p.pac + 8 ? 2 : p.pac > (p.str ?? p.tac) + 10 ? 0 : 1;
     if (p.tall == null) p.tall = RV() < 0.35 ? 1 : 0;
   }
 }
+/* what he wears, read from his id so it never changes: boots, sleeves and socks */
+function wears(p) {
+  const h = t => hashN(p.id + t);
+  return {
+    boots: h('boots') < 0.5 ? '#222' : BOOTS[Math.floor(h('colour') * BOOTS.length)],
+    long: h('sleeves') < 0.25,
+    low: h('socks') < 0.25
+  };
+}
+/* going grey: 0 not yet, 1 greying, 2 grey. Some never do */
+const greying = p =>
+  p.grey != null
+    ? p.grey
+    : p.age >= 32
+      ? Math.min(2, Math.max(0, Math.floor((p.age - 30 - hashN(p.id + 'grey') * 9) / 2) + 1))
+      : 0;
 const SPR = new Map();
 function sprite(p, kit, fr) {
-  const key = p.id + kit.shirt + kit.shorts + fr;
+  const gr = greying(p),
+    key = p.id + kit.shirt + kit.shorts + fr + gr + (kit.cap ? 'C' : '');
   let cv = SPR.get(key);
   if (cv) return cv;
   looks(p);
@@ -63,13 +126,14 @@ function sprite(p, kit, fr) {
     y0 = 19 - (13 + L) + (fr === 'gs' ? 1 : fr === 'gu' ? 2 : fr === 'sit' ? L : 0),
     SK = p.skin,
     SKd = tint(SK, -0.2),
-    HR = p.hair,
+    HR = gr ? mixHex(p.hair, '#b9bcc0', gr * 0.4) : p.hair,
     SH = kit.shirt,
     SHd = tint(SH, -0.28),
     SO = kit.shorts,
     SOd = tint(SO, -0.28),
     SOCK = kit.sock,
-    BO = '#222',
+    w = kit.plain ? { boots: '#222', long: true, low: false } : wears(p),
+    BO = w.boots,
     HAND = kit.gk ? '#f2f2f2' : SK;
   const tx = [4, 3, 3][p.build],
     tw = [5, 6, 7][p.build],
@@ -108,9 +172,71 @@ function sprite(p, kit, fr) {
     rect(3, y0, 6, 1, HR);
     set(3, y0 + 1, HR);
   }
-  if (p.beard) {
+  if (hs === 'buzz') {
+    const bz = mixHex(SK, HR, 0.6);
+    rect(3, y0, 6, 1, bz);
+    set(3, y0 + 1, bz);
+  }
+  if (hs === 'bun') {
+    rect(3, y0, 6, 1, HR);
+    rect(3, y0 + 1, 1, 2, HR);
+    rect(2, y0 - 1, 2, 2, HR);
+  }
+  if (hs === 'fringe') {
+    rect(3, y0 - 1, 6, 1, HR);
+    rect(3, y0, 6, 2, HR);
+    rect(2, y0, 1, 3, HR);
+    set(8, y0 + 1, SK);
+  }
+  if (hs === 'flat') {
+    rect(3, y0 - 1, 6, 2, HR);
+    set(8, y0 + 1, HR);
+    set(3, y0 + 1, tint(SK, -0.12));
+  }
+  if (hs === 'dreads') {
+    rect(3, y0 - 1, 5, 1, HR);
+    rect(2, y0, 7, 1, HR);
+    rect(2, y0 + 1, 2, 1, HR);
+    rect(1, y0 + 2, 1, 4, HR);
+    rect(3, y0 + 2, 1, 2, HR);
+    rect(2, y0 + 2, 1, 5, tint(HR, 0.12));
+  }
+  if (hs === 'tail') {
+    rect(3, y0, 6, 1, HR);
+    rect(3, y0 + 1, 2, 1, HR);
+    rect(1, y0 + 1, 2, 1, HR);
+    rect(1, y0 + 2, 1, 3, HR);
+  }
+  if (hs === 'slick') {
+    rect(4, y0 - 1, 5, 1, HR);
+    rect(3, y0, 5, 1, HR);
+    rect(2, y0, 1, 3, HR);
+    set(3, y0 + 1, HR);
+  }
+  if (hs === 'reced') {
+    rect(3, y0, 2, 1, HR);
+    rect(3, y0 + 1, 1, 2, HR);
+    set(6, y0, tint(SK, 0.25));
+  }
+  const fh = FACIAL[p.fh] || (p.beard ? 'beard' : '');
+  if (fh === 'beard' || fh === 'full') {
     rect(5, y0 + 4, 3, 1, HR);
     rect(4, y0 + 5, 4, 1, HR);
+  }
+  if (fh === 'full') {
+    rect(4, y0 + 4, 5, 1, HR);
+    set(4, y0 + 3, HR);
+  }
+  if (fh === 'stubble') {
+    const sb = mixHex(SK, HR, 0.32);
+    rect(4, y0 + 4, 5, 1, sb);
+    set(4, y0 + 3, sb);
+  }
+  if (fh === 'tache') rect(5, y0 + 3, 4, 1, HR);
+  if (fh === 'goatee') {
+    set(7, y0 + 4, HR);
+    set(6, y0 + 4, HR);
+    rect(6, y0 + 5, 2, 1, HR);
   }
   ox = 0;
   /* body */
@@ -118,6 +244,7 @@ function sprite(p, kit, fr) {
   rect(tx + tw - 1, y0 + 6, 1, 5, SHd);
   rect(tx, y0 + 10, tw, 1, SHd);
   set(6, y0 + 6, SK);
+  const bare = g.map(r => r.slice());
   if (fr === 'dv') {
     /* full stretch: both arms reaching past the head */
     rect(tx - 1, y0 + 1, 1, 6, SHd);
@@ -257,6 +384,25 @@ function sprite(p, kit, fr) {
     rect(tx + tw, y0 + 7, 1, 2, SH);
     set(tx + tw + (sw > 0 ? 1 : 0), y0 + 9 + sw * 0, HAND);
   }
+  /* the arms just drawn: bare forearms with short sleeves, and the captain's armband */
+  const arm = [],
+    hand = [];
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (g[y][x] !== bare[y][x]) (g[y][x] === SH || g[y][x] === SHd ? arm : hand).push([x, y]);
+  const near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+  /* the hand sits at the end of the arm, a step or a corner away */
+  if (!w.long && !kit.gk)
+    for (const h of hand)
+      if (g[h[1]][h[0]] === HAND) {
+        const e = arm.filter(a => near(a, h) <= 2).sort((a, b) => near(a, h) - near(b, h))[0];
+        if (e) g[e[1]][e[0]] = g[e[1]][e[0]] === SHd ? SKd : SK;
+      }
+  if (kit.cap) {
+    const sh = [tx + tw + 1, y0 + 7],
+      a = arm.filter(q => q[0] > tx + tw).sort((p, q) => near(p, sh) - near(q, sh))[0];
+    if (a) g[a[1]][a[0]] = capBand(SH);
+  }
   /* shorts */
   rect(tx, y0 + 11, tw, 2, SO);
   rect(tx + tw - 1, y0 + 11, 1, 2, SOd);
@@ -268,6 +414,7 @@ function sprite(p, kit, fr) {
     set(x, ly, SK);
     set(x + 1, ly, SK);
     rect(x, ly + 1, 2, L - 1 - lift, SOCK);
+    if (w.low && L - 1 - lift > 1) rect(x, ly + 1, 2, 1, SK);
     rect(x + (fwd ? 0 : -1), ly + L - lift, 3, 1, BO);
   };
   /* a leg angled up and forward from the hip: n steps, each one across and one up */
@@ -540,7 +687,29 @@ function pixFrame(m, M2) {
   const sp = hyp(m.vx, m.vy);
   return sp > 0.7 ? 'r' + (Math.floor(m.ph * 0.6) % 4) : 'i';
 }
-const kitOf = (T, m) =>
+/* an armband that shows up on the shirt */
+const capBand = shirt => {
+  const lum = [1, 3, 5].reduce(
+      (a, k, i) => a + parseInt(shirt.slice(k, k + 2), 16) * [0.3, 0.59, 0.11][i],
+      0
+    ),
+    yellow = parseInt(shirt.slice(1, 3), 16) > 200 && parseInt(shirt.slice(5, 7), 16) < 110 && lum > 120;
+  return yellow ? '#1c2b6b' : lum > 170 ? '#d62839' : '#ffe14a';
+};
+/* the best leader of those picked wears it */
+const captainOf = ps => ps.reduce((a, p) => (!a || p.ps.ldr > a.ps.ldr ? p : a), null);
+/* at kick-off, and when the captain goes off, the armband finds an arm */
+function giveArmband() {
+  for (const ti of [0, 1]) {
+    const on = M.ms.filter(m => m.ti === ti);
+    if (on.some(m => m.cap)) continue;
+    const c = captainOf(on.map(m => m.p)),
+      m = on.find(q => q.p === c);
+    if (m) m.cap = true;
+  }
+}
+const kitOf = (T, m) => (m && m.cap ? { ...kitBase(T, m), cap: true } : kitBase(T, m));
+const kitBase = (T, m) =>
   m && m.gk
     ? { shirt: m.ti ? '#e0457b' : '#6c5ce7', shorts: '#1d1d2b', sock: m.ti ? '#e0457b' : '#6c5ce7', gk: true }
     : { shirt: T.col, shorts: T.col2, sock: T.col };

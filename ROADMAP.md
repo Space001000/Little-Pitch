@@ -28,7 +28,8 @@ Reviewed on 15 December 2026, after the engine upkeep. In order:
    - ✅ **Game time:** growth, form and games go by the minutes played; the full-time card says who grew. A good player
      left out for about four matches asks for games; three more and he is unhappy: his form drops and he won't renew.
      Two matches of at least a half settle it (`37c-minutes.js`).
-   - 📋 **Sprite variety:** hairstyles, moustaches and stubble, boots, sleeves, socks, a captain's armband, grey hair.
+   - ✅ **Sprite variety:** 16 hairstyles, five kinds of facial hair, hair that suits the skin tone, dyed hair now and
+     then, grey from 32 on, coloured boots, long or short sleeves, low socks, and an armband for the best leader.
    - 📋 **Reaction animations:** hands on the head after a miss, keepers catching and smothering, appeals, linked arms in
      a shoot-out.
 7. **Promotion and relegation** across a few divisions (needs 3), with a stadium that grows on screen.

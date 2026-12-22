@@ -125,6 +125,7 @@ function sendOff(m) {
   M.sent = M.sent || [];
   m.off = M.t;
   M.sent.push(m);
+  giveArmband();
 }
 /* who steps up: the best striker of a dead ball, specialists first */
 /* the manager's chosen taker, if he is on the pitch and on his feet */

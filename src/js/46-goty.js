@@ -54,12 +54,15 @@ function packClip(clip) {
     ms: clip.ms.map(m => ({
       ti: m.ti,
       gk: !!m.gk,
+      cap: !!m.cap,
       p: {
         id: m.p.id,
         name: m.p.name,
         first: m.p.first,
         hs: m.p.hs,
         beard: m.p.beard,
+        fh: m.p.fh,
+        grey: greying(m.p),
         build: m.p.build,
         tall: m.p.tall,
         skin: m.p.skin,

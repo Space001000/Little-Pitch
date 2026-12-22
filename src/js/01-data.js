@@ -263,8 +263,24 @@ const NATIONS = [
     )
   }
 ];
-const SKIN = ['#f1c7a3', '#e0ac85', '#c68863', '#a1663f', '#7a4a2b', '#f6d5b8'];
-const HAIR = ['#2b1d14', '#5a3a22', '#c58b3c', '#e8d27a', '#1a1a1a', '#8a3b1f', '#d9d9d9'];
+const SKIN = ['#f1c7a3', '#e0ac85', '#c68863', '#a1663f', '#7a4a2b', '#f6d5b8', '#b87a4e', '#5c3822'];
+/* dark tones first: hairFor() gives darker skin darker hair, with now and then an exception */
+const HAIR = [
+  '#1a1a1a',
+  '#1f1714',
+  '#2b1d14',
+  '#3b2618',
+  '#5a3a22',
+  '#7a4e2a',
+  '#8a3b1f',
+  '#a87b45',
+  '#c58b3c',
+  '#c4622d',
+  '#e8d27a'
+];
+const FAIR = ['#f1c7a3', '#e0ac85', '#f6d5b8'];
+const hairFor = (skin, r) =>
+  HAIR[Math.floor(Math.pow(r, FAIR.includes(skin) ? 1 : 2.4) * (FAIR.includes(skin) ? HAIR.length : 7))];
 const CLUBS = [
   { name: 'Mossbank Rovers', col: '#f2a93b', col2: '#1d2a44' },
   { name: 'Harbour Gulls', col: '#eef3f7', col2: '#2b6cb0' },

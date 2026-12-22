@@ -1,7 +1,7 @@
 /* ---------- the referee: purely visual. He follows play, whistles, shows cards and points to the spot.
    Nothing in the match reads his state and he never calls R(), so seeded matches are unchanged. ---------- */
 const REF_P = { id: 'ref', skin: '#e2b98f', hair: '#3a2a1e', hs: 0, beard: false, build: 1, tall: 1 };
-const REF_KIT = { shirt: '#d4ee3a', shorts: '#17191e', sock: '#17191e' };
+const REF_KIT = { shirt: '#d4ee3a', shorts: '#17191e', sock: '#17191e', plain: true };
 /* something the referee reacts to: a foul, a penalty, a goal, offside, half- or full-time */
 function refCall(kind, x, y) {
   M.refEv = { kind, x, y, t0: M.rt || 0 };
