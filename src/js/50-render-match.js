@@ -76,15 +76,20 @@ function draw() {
     bx = sp(bx0),
     byg = sp(byg0),
     bh = Math.round(bH * CAM_UP * ppm * bs);
-  c.fillStyle = 'rgba(10,30,15,.4)';
-  c.fillRect(bx - 1, byg, 3, 1);
+  if (!(b.owner && BALL_FR.has(pixFrame(b.owner, M).split('|')[0]))) {
+    c.fillStyle = 'rgba(10,30,15,.4)';
+    c.fillRect(bx - 1, byg, 3, 1);
+  }
   /* how the ball moves on screen: a squash as it lands, a streak behind a rocket */
   const bv = M._bp && dt > 0 ? hyp(bX - M._bp[0], bY - M._bp[1]) / dt : 0,
     bsx = M._bp ? bX - M._bp[0] : 0,
     bsy = M._bp ? bY - M._bp[1] : 0;
   if (M._bp && M._bp[2] > 0.35 && bH < 0.15) M._sq = 2;
   M._bp = [bX, bY, bH];
+  /* in a keeper's hands: his pose draws it */
+  const inHands = b.owner && BALL_FR.has(pixFrame(b.owner, M).split('|')[0]);
   const drawBall = () => {
+    if (inHands) return;
     const y = byg - bh - 2;
     if (bv > 16 && bv < 80 && !(M.pause > 0 && !M.replay)) {
       const n = hyp(bsx, bsy) || 1;
@@ -143,7 +148,7 @@ function draw() {
     }
     const T = M.teams[m.ti];
     const fr = pixFrame(m, M);
-    let mode = m.stun > 0 && !(m.stag > 0) && fr !== 'gu' && fr !== 'sit' ? 'fall' : 0,
+    let mode = m.stun > 0 && !(m.stag > 0) && !/^(gu|sit|sl|lb|cb)/.test(fr) ? 'fall' : 0,
       hop = 0,
       flip = 1;
     if (m.gk && m.dive > 0) {

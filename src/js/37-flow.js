@@ -178,6 +178,8 @@ function applyReplay() {
     m.rBurst = c[8] || 0;
     m.rGlint = c[9] == null ? -1 : c[9];
     m.rAn = c[10] || null;
+    /* clips saved before the slide was drawn flat had it tipped over */
+    if (m.rf === 'sl' && m.rAn) m.rAn = [0, ...m.rAn.slice(1)];
   });
   const b = M.ball;
   b.px = f0.b[0];
@@ -408,6 +410,7 @@ function fulltime() {
     M.ftWalked = true;
     say('Full-time!', '⏱️');
     walkOff('FULL-TIME', fulltime);
+    whistleLooks();
     return;
   }
   M.state = 'ft';

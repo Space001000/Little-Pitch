@@ -1,7 +1,7 @@
 /* ---------- a penalty shoot-out: a level cup tie goes straight to penalties. Five each, then sudden death.
    Every kick is taken at the same goal, by the same rules as a penalty in the match (penPlan) ---------- */
 const SO_BEST = 5,
-  SO_LINE = PW - 32; /* where the two teams stand and watch */
+  SO_LINE = PW - 22; /* where the two teams stand and watch */
 const soScore = ti => M.so.kicks[ti].filter(Boolean).length;
 /* who has won it, or -1 while it can still go either way */
 function soWinner() {
@@ -32,7 +32,7 @@ function soSetup() {
   const n = [0, 0];
   for (const m of M.ms) {
     Object.assign(m, { stun: 0, dive: 0, diveIn: 0, vx: 0, vy: 0, run: 0, mark: null, head: false, spd: 0 });
-    /* two lines, one either side of the middle */
+    /* two lines, one either side of the middle, shoulder to shoulder */
     const side = m.ti ? 1 : -1;
     if (m.gk) {
       /* the keepers wait beside the goal */
@@ -40,8 +40,8 @@ function soSetup() {
       m.soY = PH / 2 + side * 13;
     } else {
       const i = n[m.ti]++;
-      m.soX = SO_LINE - (i % 2) * 1.6;
-      m.soY = PH / 2 + side * (5 + i * 2.6);
+      m.soX = SO_LINE - i * 1.7;
+      m.soY = PH / 2 + side * 7;
     }
     [m.x, m.y] = [m.soX, m.soY];
     m.px = m.x;

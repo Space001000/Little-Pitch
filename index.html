@@ -4498,18 +4498,28 @@ const greying = p =>
       ? Math.min(2, Math.max(0, Math.floor((p.age - 30 - hashN(p.id + 'grey') * 9) / 2) + 1))
       : 0;
 const SPR = new Map();
-function sprite(p, kit, fr) {
+/* a frame is a pose, or 'arms|legs' to mix two: 'hh|r2' runs with his hands on his head */
+const PADX = 6,
+  PADY = 5; /* room around the 14 x 21 figure for thrown-out arms and legs; the standing pose stays 14 x 21 */
+/* frames where he has the ball in his hands: they draw it themselves */
+const BALL_FR = new Set(['h', 'gt', 'lb', 'cb', 'ca', 'tw0']);
+function sprite(p, kit, frame) {
   const gr = greying(p),
-    key = p.id + kit.shirt + kit.shorts + fr + gr + (kit.cap ? 'C' : '');
+    key = p.id + kit.shirt + kit.shorts + frame + gr + (kit.cap ? 'C' : '');
   let cv = SPR.get(key);
   if (cv) return cv;
   looks(p);
-  const W = 14,
-    H = 21,
+  const [fr, lf = fr] = frame.split('|'),
+    px = frame === 'i' ? 0 : PADX,
+    py = frame === 'i' ? 0 : PADY,
+    W = 14 + 2 * px,
+    H = 21 + py,
     g = Array.from({ length: H }, () => Array(W).fill(null));
-  let ox = 0;
+  let ox = 0,
+    oy = 0;
   const set = (x, y, c) => {
-      x += 1 + ox;
+      x += 1 + ox + px;
+      y += oy + py;
       if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = c;
     },
     rect = (x, y, w, h, c) => {
@@ -4517,7 +4527,7 @@ function sprite(p, kit, fr) {
     };
   const L = 3 + p.tall,
     /* crouching, kneeling and sitting poses draw the body lower */
-    y0 = 19 - (13 + L) + (fr === 'gs' ? 1 : fr === 'gu' ? 2 : fr === 'sit' ? L : 0),
+    y0 = 19 - (13 + L) + ({ gs: 1, gt: 1, gu: L - 1, cb: L - 1, kn: L - 1, sit: L }[lf] || 0),
     SK = p.skin,
     SKd = tint(SK, -0.2),
     HR = gr ? mixHex(p.hair, '#b9bcc0', gr * 0.4) : p.hair,
@@ -4531,10 +4541,17 @@ function sprite(p, kit, fr) {
     HAND = kit.gk ? '#f2f2f2' : SK;
   const tx = [4, 3, 3][p.build],
     tw = [5, 6, 7][p.build],
-    run = /^r\d$/.test(fr) ? +fr[1] : -1,
-    cheer = fr[0] === 'c' || fr === 'd' || fr === 'ti0';
+    run = /^r\d$/.test(lf) ? +lf[1] : -1,
+    walk = /^w\d$/.test(lf) ? +lf[1] : -1,
+    swingArms = fr === lf ? (run >= 0 ? run : walk) : -1,
+    low = fr === 'sl' || fr === 'lb',
+    cheer = fr === 'c0' || fr === 'c1' || fr === 'd';
   /* head (nodding forward on a header) */
-  ox = fr === 'hd' ? 1 : 0;
+  ox = fr === 'hd' || fr === 'dn' || fr === 'hk' || run >= 0 ? 1 : 0;
+  oy = fr === 'dn' || fr === 'hk' || fr === 'gt' ? 1 : 0;
+  /* flat out on the grass, or sliding: the head comes down with the body */
+  if (fr === 'sl') [ox, oy] = [-6, 8 - y0];
+  if (fr === 'lb') [ox, oy] = [6, 12 - y0];
   rect(3, y0, 6, 5, SK);
   rect(4, y0 + 5, 4, 1, SKd);
   set(7, y0 + 2, '#1a1a1a');
@@ -4632,19 +4649,115 @@ function sprite(p, kit, fr) {
     set(6, y0 + 4, HR);
     rect(6, y0 + 5, 2, 1, HR);
   }
-  ox = 0;
+  ox = oy = 0;
   /* body */
-  rect(tx, y0 + 6, tw, 5, SH);
-  rect(tx + tw - 1, y0 + 6, 1, 5, SHd);
-  rect(tx, y0 + 10, tw, 1, SHd);
-  set(6, y0 + 6, SK);
+  if (!low) {
+    rect(tx, y0 + 6, tw, 5, SH);
+    rect(tx + tw - 1, y0 + 6, 1, 5, SHd);
+    rect(tx, y0 + 10, tw, 1, SHd);
+    set(6, y0 + 6, SK);
+  }
   const bare = g.map(r => r.slice());
-  if (fr === 'dv') {
+  /* both arms, each a list of steps from the shoulder: mirrored left and right of the body */
+  const both = (steps, hands = HAND) => {
+    steps.forEach(([d, y], i) => {
+      const end = i === steps.length - 1;
+      set(tx - 1 - d, y0 + y, end ? hands : SHd);
+      set(tx + tw + d, y0 + y, end ? hands : SH);
+    });
+  };
+  const ballAt = (x, y) => {
+    rect(x, y, 3, 3, '#ffffff');
+    set(x + 1, y + 1, '#3a3a3a');
+  };
+  if (low) {
+    /* drawn whole, further down */
+  } else if (fr === 'dv') {
     /* full stretch: both arms reaching past the head */
-    rect(tx - 1, y0 + 1, 1, 6, SHd);
-    set(tx - 1, y0, HAND);
-    rect(tx + tw, y0 + 1, 1, 6, SH);
-    set(tx + tw, y0, HAND);
+    rect(tx - 1, y0 - 1, 1, 8, SHd);
+    rect(tx - 1, y0 - 3, 2, 2, HAND);
+    rect(tx + tw, y0 - 1, 1, 8, SH);
+    rect(tx + tw - 1, y0 - 3, 2, 2, HAND);
+  } else if (fr === 'ca') {
+    /* claiming a high ball: both hands on it above his head */
+    both([
+      [0, 6],
+      [0, 5],
+      [0, 4],
+      [0, 3],
+      [0, 2],
+      [0, 1],
+      [0, 0]
+    ]);
+    rect(4, y0 - 2, 1, 2, HAND);
+    rect(8, y0 - 2, 1, 2, HAND);
+    ballAt(5, y0 - 3);
+  } else if (fr === 'gt' || fr === 'cb' || fr === 'h') {
+    /* the ball hugged to his chest */
+    ballAt(6, y0 + 7);
+    rect(tx - 1, y0 + 7, 1, 2, SHd);
+    rect(tx, y0 + 9, 3, 1, SHd);
+    set(tx + 2, y0 + 8, HAND);
+    set(tx + 3, y0 + 10, HAND);
+    rect(tx + tw, y0 + 7, 1, 2, SH);
+    set(9, y0 + 9, SH);
+    set(9, y0 + 8, HAND);
+  } else if (fr === 'hh') {
+    /* hands on his head */
+    both([
+      [0, 6],
+      [1, 5],
+      [1, 4],
+      [1, 3],
+      [0, 2]
+    ]);
+    rect(2, y0, 2, 2, HAND);
+    rect(8, y0, 2, 2, HAND);
+  } else if (fr === 'od') {
+    /* arms out, palms up: "what have I done?" */
+    both([
+      [0, 7],
+      [0, 8],
+      [1, 8],
+      [2, 8],
+      [3, 7]
+    ]);
+  } else if (fr === 'hk') {
+    /* bent over, hands on his knees */
+    rect(tx, y0 + 7, 1, 4, SHd);
+    set(tx, y0 + 11, HAND);
+    rect(tx + tw, y0 + 7, 1, 4, SH);
+    set(tx + tw, y0 + 11, HAND);
+  } else if (fr === 'dn') {
+    /* head down, arms hanging */
+    rect(tx - 1, y0 + 7, 1, 3, SHd);
+    set(tx - 1, y0 + 10, HAND);
+    rect(tx + tw, y0 + 7, 1, 3, SH);
+    set(tx + tw, y0 + 10, HAND);
+  } else if (fr === 'lk') {
+    /* arms round the shoulders of the men next to him */
+    rect(tx - 3, y0 + 6, 3, 1, SHd);
+    rect(tx + tw, y0 + 6, 3, 1, SH);
+  } else if (fr === 'ti0') {
+    /* throw-in: both hands up over his head, the ball between them */
+    both([
+      [0, 6],
+      [0, 5],
+      [0, 4],
+      [0, 3],
+      [0, 2],
+      [0, 1],
+      [0, 0]
+    ]);
+    set(3, y0 - 1, HAND);
+    set(8, y0 - 1, HAND);
+  } else if (fr === 'ly') {
+    /* flat out: one arm flung up past his head, one by his side */
+    rect(tx - 1, y0 + 7, 1, 3, SHd);
+    set(tx - 2, y0 + 10, HAND);
+    set(tx + tw, y0 + 6, SH);
+    rect(tx + tw + 1, y0 + 3, 1, 3, SH);
+    set(tx + tw + 1, y0 + 2, HAND);
   } else if (fr === 'pu') {
     /* punch: the front arm thrown up and forward */
     rect(tx - 1, y0 + 7, 1, 2, SHd);
@@ -4657,8 +4770,8 @@ function sprite(p, kit, fr) {
     rect(tx - 1, y0 + 4, 1, 3, SHd);
     rect(tx - 3, y0 + 2, 2, 2, '#ffffff');
     set(tx - 1, y0 + 3, HAND);
-    rect(tx + tw, y0 + 7, 1, 2, SH);
-    set(tx + tw, y0 + 9, HAND);
+    rect(tx + tw, y0 + 6, 2, 1, SH);
+    set(tx + tw + 2, y0 + 5, HAND);
   } else if (fr === 'tw1' || fr === 'ti1') {
     /* ...and released: the arm comes over the top */
     rect(tx - 1, y0 + 7, 1, 2, SHd);
@@ -4672,7 +4785,7 @@ function sprite(p, kit, fr) {
     set(tx - 1, y0 + 9, HAND);
     rect(tx + tw, y0 + 7, 1, 4, SH);
     set(tx + tw + 1, y0 + 11, HAND);
-  } else if (fr === 'kf' || fr === 'kv' || fr === 'hd' || fr === 'gu' || fr === 'sl' || fr === 'tk') {
+  } else if (fr === 'kf' || fr === 'kv' || fr === 'hd' || fr === 'k' || fr === 'kc' || fr === 'tk') {
     /* balance: arms flung out */
     rect(tx - 2, y0 + 6, 2, 1, SHd);
     set(tx - 3, y0 + 5, HAND);
@@ -4701,16 +4814,18 @@ function sprite(p, kit, fr) {
     set(tx - 2, y0 + 8, HAND);
     rect(tx + tw, y0 + 7, 2, 1, SH);
     set(tx + tw + 1, y0 + 8, HAND);
-  } else if (fr === 'h') {
-    rect(tx + tw, y0 + 7, 2, 1, SH);
-    rect(tx + tw + 1, y0 + 8, 2, 2, '#ffffff');
-    set(tx + tw + 3, y0 + 8, HAND);
-    set(tx + tw, y0 + 9, HAND);
+  } else if (fr === 'gu') {
+    /* pushing himself up: one hand on the knee, one on the grass */
+    rect(tx - 1, y0 + 7, 1, 4, SHd);
+    set(tx - 2, y0 + 11, HAND);
+    rect(tx + tw, y0 + 8, 1, 3, SH);
+    set(tx + tw + 1, y0 + 11, HAND);
   } else if (fr === 'p') {
     rect(tx - 1, y0 + 7, 1, 2, SHd);
     set(tx - 1, y0 + 9, HAND);
-    rect(tx + tw, y0 + 3, 1, 4, SH);
-    set(tx + tw, y0 + 2, HAND);
+    set(tx + tw, y0 + 6, SH);
+    rect(tx + tw + 1, y0 + 1, 1, 5, SH);
+    rect(tx + tw + 1, y0 - 1, 1, 2, HAND);
   } else if (fr === 'q') {
     rect(tx - 1, y0 + 7, 1, 2, SHd);
     set(tx - 1, y0 + 9, HAND);
@@ -4728,8 +4843,10 @@ function sprite(p, kit, fr) {
     /* a hand cupped to the ear (or waving by the head) */
     rect(tx - 1, y0 + 7, 1, 2, SHd);
     set(tx - 1, y0 + 9, HAND);
-    rect(tx + tw, y0 + 4, 1, 3, SH);
-    set(tx + tw, y0 + 3, HAND);
+    set(tx + tw, y0 + 6, SH);
+    rect(tx + tw + 2, y0 + 4, 1, 2, SH);
+    set(tx + tw + 1, y0 + 5, SH);
+    rect(tx + tw + 1, y0 + 2, 1, 2, HAND);
   } else if (fr === 'xs') {
     /* finger to the lips */
     rect(tx - 1, y0 + 7, 1, 2, SHd);
@@ -4766,17 +4883,48 @@ function sprite(p, kit, fr) {
       set(tx + tw, y0 + 3, HAND);
     }
   } else if (cheer) {
-    const u = fr[1] === '1' ? 1 : 0;
-    rect(tx - 1, y0 + 3 + u, 1, 4, SH);
-    set(tx - 1, y0 + 2 + u, HAND);
-    rect(tx + tw, y0 + 3 + u, 1, 4, SH);
-    set(tx + tw, y0 + 2 + u, HAND);
+    /* arms thrown up in a V, clear of the head */
+    const u = fr === 'c1' ? 1 : 0;
+    both([
+      [0, 6],
+      [1, 5],
+      [1, 4],
+      [2, 3],
+      [2, 2 + u],
+      [3, 1 + u],
+      [3, u]
+    ]);
   } else {
-    const sw = run < 0 ? 0 : run % 2 ? 0 : run === 0 ? 1 : -1;
-    rect(tx - 1, y0 + 7, 1, 2, SHd);
-    set(tx - 1, y0 + 9 - sw, HAND);
-    rect(tx + tw, y0 + 7, 1, 2, SH);
-    set(tx + tw + (sw > 0 ? 1 : 0), y0 + 9 + sw * 0, HAND);
+    if (run >= 0) {
+      /* pumping: elbows bent, one forward as the other goes back */
+      const k = run % 3 === 2 ? 0 : run < 3 ? 1 : 2;
+      set(tx - 1, y0 + 7, SHd);
+      set(tx + tw, y0 + 7, SH);
+      if (k === 0) {
+        set(tx - 1, y0 + 8, SHd);
+        set(tx - 1, y0 + 9, HAND);
+        set(tx + tw, y0 + 8, SH);
+        set(tx + tw + 1, y0 + 9, HAND);
+      } else if (k === 1) {
+        set(tx - 2, y0 + 8, SHd);
+        set(tx - 3, y0 + 9, HAND);
+        set(tx + tw + 1, y0 + 8, SH);
+        set(tx + tw + 2, y0 + 7, HAND);
+      } else {
+        set(tx - 1, y0 + 8, SHd);
+        set(tx - 2, y0 + 9, HAND);
+        set(tx + tw - 2, y0 + 8, SHd);
+        set(tx + tw - 1, y0 + 9, SHd);
+        set(tx + tw, y0 + 9, SH);
+        set(tx + tw + 1, y0 + 8, HAND);
+      }
+    } else {
+      const sw = swingArms < 0 || swingArms % 2 ? 0 : swingArms === 0 ? 1 : -1;
+      rect(tx - 1, y0 + 7, 1, 2, SHd);
+      set(tx - 1 - (sw < 0 ? 1 : 0), y0 + 9, HAND);
+      rect(tx + tw, y0 + 7, 1, 2, SH);
+      set(tx + tw + (sw > 0 ? 1 : 0), y0 + 9, HAND);
+    }
   }
   /* the arms just drawn: bare forearms with short sleeves, and the captain's armband */
   const arm = [],
@@ -4793,13 +4941,15 @@ function sprite(p, kit, fr) {
         if (e) g[e[1]][e[0]] = g[e[1]][e[0]] === SHd ? SKd : SK;
       }
   if (kit.cap) {
-    const sh = [tx + tw + 1, y0 + 7],
-      a = arm.filter(q => q[0] > tx + tw).sort((p, q) => near(p, sh) - near(q, sh))[0];
+    const sh = [tx + tw + 1 + px, y0 + 7 + py],
+      a = arm.filter(q => q[0] > tx + tw + px).sort((p, q) => near(p, sh) - near(q, sh))[0];
     if (a) g[a[1]][a[0]] = capBand(SH);
   }
   /* shorts */
-  rect(tx, y0 + 11, tw, 2, SO);
-  rect(tx + tw - 1, y0 + 11, 1, 2, SOd);
+  if (!low) {
+    rect(tx, y0 + 11, tw, 2, SO);
+    rect(tx + tw - 1, y0 + 11, 1, 2, SOd);
+  }
   /* legs: back leg then front leg */
   const bl = tx + 1,
     fl = tx + tw - 3,
@@ -4818,98 +4968,190 @@ function sprite(p, kit, fr) {
     for (let i = 1; i <= n; i++) rect(x + 1 + i, ly - i * up, 2, 1, SOCK);
     rect(x + 2 + n, ly - n * up - up, 2, 1, BO);
   };
+  const SOCKd = tint(SOCK, -0.22),
+    BOd = BO === '#222' ? BO : tint(BO, -0.22);
+  /* one leg of the running stride; the far leg is a shade darker */
+  const stride = (x, how, far) => {
+    const S = far ? SOCKd : SOCK,
+      B = far ? BOd : BO,
+      K = far ? SKd : SK;
+    if (how === 'reach') {
+      rect(x, ly, 2, 1, K);
+      rect(x + 1, ly + 1, 2, 1, S);
+      rect(x + 2, ly + 2, 2, L - 2, S);
+      rect(x + 3, ly + L - 1, 1, 1, S);
+      rect(x + 3, ly + L, 3, 1, B);
+      set(x + 5, ly + L - 1, B);
+    } else if (how === 'push') {
+      rect(x, ly, 2, 1, K);
+      rect(x - 1, ly + 1, 2, 1, S);
+      rect(x - 2, ly + 2, 2, L - 2, S);
+      rect(x - 4, ly + L - 1, 2, 2, B);
+    } else if (how === 'tuck') {
+      rect(x, ly, 2, 1, K);
+      rect(x - 1, ly + 1, 2, 1, S);
+      rect(x - 3, ly + 1, 2, 1, S);
+      rect(x - 4, ly, 1, 2, B);
+    } else if (how === 'knee') {
+      rect(x + 1, ly, 3, 1, K);
+      rect(x + 2, ly + 1, 2, L - 2, S);
+      rect(x + 2, ly + L - 1, 3, 1, B);
+    } else {
+      rect(x, ly, 2, 1, K);
+      rect(x, ly + 1, 2, L - 1, S);
+      rect(x, ly + L, 3, 1, B);
+    }
+  };
   if (fr === 'sl') {
-    /* slide: the tackling leg straight out along the grass, the other folded */
-    leg(bl - 1, 2, 0);
-    rect(fl + 1, ly, 2, 1, SK);
-    rect(fl + 3, ly, L, 1, SOCK);
-    rect(fl + 3 + L, ly - 1, 2, 2, BO);
-  } else if (fr === 'tk') {
+    /* slide tackle: leaning back on a hand, one leg straight out along the grass, the other folded under */
+    rect(-3, 13, 5, 1, SH);
+    rect(-3, 14, 6, 1, SH);
+    rect(-2, 15, 6, 1, SH);
+    rect(-1, 16, 5, 1, SHd);
+    set(-4, 14, SHd);
+    set(-4, 15, SHd);
+    rect(-5, 16, 1, 2, SK);
+    set(-5, 18, HAND);
+    set(3, 13, SH);
+    set(4, 12, SH);
+    set(5, 11, HAND);
+    rect(1, 16, 5, 1, SO);
+    rect(0, 17, 6, 2, SO);
+    rect(6, 17, 2, 2, SK);
+    rect(8, 17, 4, 2, SOCK);
+    rect(12, 15, 2, 4, BO);
+    rect(3, 19, 3, 1, SKd);
+    rect(6, 19, 2, 1, SOCKd);
+    rect(8, 19, 2, 1, BOd);
+  } else if (fr === 'lb') {
+    /* keeper down on the ball, curled round it */
+    ox = 2;
+    rect(-1, 14, 9, 4, SH);
+    rect(-1, 18, 9, 1, SHd);
+    rect(-5, 15, 5, 4, SO);
+    rect(-8, 16, 3, 2, SOCK);
+    rect(-9, 15, 2, 3, BO);
+    rect(-7, 18, 3, 1, SOCKd);
+    rect(-9, 18, 2, 1, BOd);
+    ballAt(3, 15);
+    rect(1, 14, 5, 1, SHd);
+    set(6, 14, HAND);
+    set(6, 15, HAND);
+    rect(1, 18, 4, 1, SHd);
+    rect(5, 18, 2, 1, HAND);
+    ox = 0;
+  } else if (run >= 0) {
+    const [A, B] = [
+      ['reach', 'push'],
+      ['plant', 'tuck'],
+      ['push', 'knee'],
+      ['push', 'reach'],
+      ['tuck', 'plant'],
+      ['knee', 'push']
+    ][run];
+    stride(run % 3 === 1 ? bl + 1 : bl, B, 1);
+    stride(run % 3 === 1 ? fl : fl - 1, A, 0);
+  } else if (lf === 'kn') {
+    /* on his knees */
+    rect(bl - 1, ly, tw - 1, 1, SK);
+    rect(bl - 2, ly + 1, tw - 1, 1, SOCK);
+    rect(bl - 4, ly + 1, 2, 1, BO);
+    rect(fl + 1, ly + 1, 1, 1, SK);
+  } else if (lf === 'gu' || lf === 'cb') {
+    /* on one knee, the other foot planted */
+    rect(bl - 1, ly, 2, 1, SKd);
+    rect(bl - 3, ly + 1, 3, 1, SOCKd);
+    rect(bl - 5, ly + 1, 2, 1, BOd);
+    rect(fl, ly, 3, 1, SK);
+    set(fl + 2, ly, SOCK);
+    rect(fl + 1, ly + 1, 3, 1, BO);
+  } else if (lf === 'tk') {
     /* standing tackle: a long leg stuck in at the ball */
     leg(bl - 1, 0, 1);
     leg(fl + 4, 1, 1);
-  } else if (fr === 'ti0' || fr === 'ti1') {
+  } else if (lf === 'ti0' || lf === 'ti1') {
     /* throw-in: feet planted, one in front */
     leg(bl - 1, 0, 1);
     leg(fl + 1, 0, 1);
-  } else if (fr === 'kp' || fr === 'sn') {
+  } else if (lf === 'kp' || lf === 'sn') {
     /* a pass: a short, low swing of the front foot */
     leg(bl, 0, 1);
-    leg(fl + (fr === 'sn' ? 3 : 2), 1, 1);
-  } else if (fr === 'kf') {
+    leg(fl + (lf === 'sn' ? 3 : 2), 1, 1);
+  } else if (lf === 'kf') {
     /* follow-through: the kicking leg carries on high */
     leg(bl, 0, 1);
     swing(fl, L, 1);
-  } else if (fr === 'kc') {
-    /* chip: the foot slides under the ball, toe up */
+  } else if (lf === 'kc') {
+    /* chip: a stab under the ball, toe up */
     leg(bl - 1, 0, 1);
-    set(fl + 1, ly, SK);
-    set(fl + 2, ly, SK);
-    rect(fl + 2, ly + 1, 3, 1, SOCK);
-    rect(fl + 4, ly + 2, 1, 1, SOCK);
-    rect(fl + 5, ly + 1, 1, 2, BO);
-  } else if (fr === 'kv') {
+    rect(fl + 1, ly, 2, 1, SK);
+    rect(fl + 2, ly + 1, 2, 1, SOCK);
+    rect(fl + 3, ly + 2, 3, 1, SOCK);
+    rect(fl + 6, ly, 2, 2, BO);
+  } else if (lf === 'ly') {
+    leg(bl - 1, 0, 1);
+    leg(fl + 1, 1, 1);
+  } else if (lf === 'kv') {
     /* volley: side-on, the leg whipped through at waist height */
     leg(bl - 1, 0, 1);
     swing(fl, 2, 0);
-  } else if (fr === 'st' || fr === 'sd0') {
+  } else if (lf === 'st' || lf === 'sd0') {
     /* sole on the ball: front foot raised flat */
     leg(bl, 0, 1);
     leg(fl + 2, 2, 1);
-  } else if (fr === 'sd1') {
+  } else if (lf === 'sd1') {
     /* drag-back: the ball rolled back under the body */
     leg(bl - 1, 0, 1);
     leg(fl - 1, 1, 0);
-  } else if (fr === 'hd' || fr === 'hj') {
+  } else if (lf === 'hd' || lf === 'hj') {
     /* in the air: knees tucked, one leg folded back */
     leg(bl - 1, 2, 0);
     leg(fl, 1, 1);
-  } else if (fr === 'dv') {
+  } else if (lf === 'dv') {
     /* a dive: legs straight together */
     leg(bl + 1, 0, 1);
     leg(fl - 1, 0, 1);
-  } else if (fr === 'gs') {
+  } else if (lf === 'gs' || lf === 'gt') {
     /* set: knees bent, feet wide */
     leg(bl - 1, 1, 1);
     leg(fl + 1, 1, 1);
-  } else if (fr === 'gu') {
-    /* getting up: on one knee */
-    leg(bl - 1, 2, 0);
-    leg(fl + 1, 2, 1);
-  } else if (fr === 'sit') {
+  } else if (lf === 'sit') {
     /* sat down, legs out in front along the grass */
     for (const x0 of [bl, fl]) {
       rect(x0, ly, 2, 1, SK);
       rect(x0 + 2, ly, L - 1, 1, SOCK);
       rect(x0 + 1 + L, ly - 1, 1, 2, BO);
     }
-  } else if (fr === 'k') {
+  } else if (lf === 'k') {
     leg(bl, 0, 1);
     rect(fl + 1, ly, 2, 1, SK);
     rect(fl + 3, ly, 3, 1, SOCK);
     rect(fl + 6, ly, 2, 2, BO);
-  } else if (fr === 'g' || fr === 'xh') {
+  } else if (lf === 'g' || lf === 'xh') {
     leg(bl - 1, 0, 1);
     leg(fl + 1, 0, 1);
-  } else if (fr === 's0') {
+  } else if (lf === 's0') {
     /* step-over: the front foot swings out over the ball */
     leg(bl, 0, 1);
     leg(fl + 2, 2, 1);
-  } else if (fr === 's1') {
+  } else if (lf === 's1') {
     leg(bl + 2, 2, 1);
     leg(fl - 1, 0, 1);
-  } else if (run < 0 || cheer || fr === 'h') {
-    leg(bl, 0, 1);
-    leg(fl, 0, 1);
-  } else {
+  } else if (walk >= 0) {
     const o = [
-      [-2, 2, 0, 0],
-      [0, 1, 1, 0],
-      [2, -2, 0, 0],
-      [1, 0, 0, 1]
-    ][run];
+      [-1, 2, 0, 0],
+      [0, 0, 1, 0],
+      [1, -1, 0, 0],
+      [0, 0, 0, 1]
+    ][walk];
     leg(bl + o[0], o[2], 1);
     leg(fl + o[1], o[3], 1);
+  } else if (lf === 'hk' || lf === 'od' || lf === 'lk' || lf === 'hh') {
+    leg(bl - 1, 0, 1);
+    leg(fl + 1, 0, 1);
+  } else {
+    leg(bl, 0, 1);
+    leg(fl, 0, 1);
   }
   /* outline */
   const o2 = g.map(r => r.slice());
@@ -4927,6 +5169,8 @@ function sprite(p, kit, fr) {
         c.fillStyle = o2[y][x];
         c.fillRect(x, y, 1, 1);
       }
+  cv.ox = px;
+  cv.oy = py;
   SPR.set(key, cv);
   return cv;
 }
@@ -4947,7 +5191,7 @@ function drawGuy(c, cv, x, y, face, mode, hop) {
     c.translate(0, 9);
   }
   if (face < 0) c.scale(-1, 1);
-  c.drawImage(cv, -7, -20);
+  c.drawImage(cv, -7 - (cv.ox || 0), -20 - (cv.oy || 0));
   c.restore();
 }
 const PCACHE = new Map();
@@ -5056,9 +5300,37 @@ function drawGoal(c, side, ppm, X, Y) {
   c.fillRect(l, Y(y1) - hp, r - l, 1);
   c.fillRect(l, Y(y2), r - l, 1);
 }
+/* the legs of a moving man: a walk, or the full running stride */
+function legFrame(m) {
+  const sp = hyp(m.vx, m.vy);
+  return sp <= 0.7 ? '' : sp < 2.4 ? 'w' + (Math.floor(m.ph * 0.6) % 4) : 'r' + (Math.floor(m.ph * 0.9) % 6);
+}
+/* poses that are only arms: the legs keep walking or running underneath */
+const ARMS_ONLY = new Set([
+  'c0',
+  'c1',
+  'hh',
+  'od',
+  'dn',
+  'p',
+  'q',
+  'h',
+  'xa',
+  'xe',
+  'xs',
+  'xf',
+  'xh',
+  'ch',
+  'ti1'
+]);
 function pixFrame(m, M2) {
   if (M2 && M2.replay && m.rf) return m.rf;
-  if (M2 && M2.cele && M2.pause > 0 && !M2.replay) {
+  const f = poseFrame(m, M2),
+    l = ARMS_ONLY.has(f) ? legFrame(m) : '';
+  return l ? f + '|' + l : f;
+}
+function poseFrame(m, M2) {
+  if (M2 && M2.cele && M2.pause > 0) {
     const cl = celeLook(m);
     if (cl && cl.fr) return cl.fr;
     if (m.ti === M2.cele.ti) return 'c' + (Math.floor(M2.pause * 4) % 2);
@@ -5067,19 +5339,25 @@ function pixFrame(m, M2) {
   if (al && al.fr) return al.fr;
   if (m.gk && M2) {
     if (m.dive > 0) return 'dv';
+    if (M2.so && m === M2.so.k && /ready|run/.test(M2.so.ph)) return 'gs';
     if (m.stun > 0 && m.stun < 0.22) return 'gu';
-    if (M2.ball.owner === m) return M2.t - (m.kickT || -9) < 0.18 ? 'k' : M2.hands === m ? 'h' : 'i';
+    if (M2.ball.owner === m) {
+      if (M2.t - (m.kickT || -9) < 0.18) return 'k';
+      if (M2.hands === m) return 'h';
+    }
     const o = M2.ball.owner;
     /* set: crouched and still as a shooter comes into range */
     if (o && o.ti !== m.ti && hyp(m.vx, m.vy) <= 1.5 && Math.abs(o.x - ownGX(m.ti)) < 28) return 'gs';
     if (hyp(m.vx, m.vy) <= 0.7 && Math.abs(M2.ball.x - ownGX(m.ti)) < 40)
       return Math.floor(M2.t * 1.5 + m.ph) % 3 ? 'g' : 'i';
   }
+  if (m.stun > 0 && !(m.stag > 0)) return 'ly';
   const sf = M2 && !M2.replay && skillFrame(m);
   if (sf) return sf;
   if (M2 && M2.t - (m.kickT || -9) < 0.18) return 'k';
-  const sp = hyp(m.vx, m.vy);
-  return sp > 0.7 ? 'r' + (Math.floor(m.ph * 0.6) % 4) : 'i';
+  /* in a shoot-out the two lines stand with their arms round each other */
+  if (M2 && M2.so && !M2.so.end && m !== M2.so.m && !m.gk && hyp(m.vx, m.vy) < 0.4) return 'lk';
+  return legFrame(m) || 'i';
 }
 /* an armband that shows up on the shirt */
 const capBand = shirt => {
@@ -10910,7 +11188,8 @@ function ballStep() {
         k.p.hl.tip++;
         evid(k, 'cat', 1);
       }
-      if (!(k.dive > 0)) anim(k, 'pu', 0.4);
+      const dove = k.dive > 0;
+      if (!dove) anim(k, 'pu', 0.4);
       const pace = hyp(b.vx, b.vy),
         out = (s.tip && R() < 0.6) || R() < 0.22;
       if (
@@ -10955,6 +11234,7 @@ function ballStep() {
         k.sv = (k.sv || 0) + 1;
       } else {
         b.owner = k;
+        emit('held', { m: s.m, k, dove });
         k.cd = rnd(1.3, 2.5);
         M.hands = k;
         b.vx = b.vy = 0;
@@ -10991,6 +11271,7 @@ function ballStep() {
         wood = (offY > -0.18 && offY < 0.12 && b.h < BAR + 0.05) || (offY < 0 && Math.abs(b.h - BAR) < 0.12);
       if (s.out === 'miss' && inGoal) M.ont[s.ti]++;
       if (s.out !== 'miss' && !inGoal) M.ont[s.ti]--;
+      if (wood || !inGoal) emit('wide', { m: s.m, D: s.D, wood });
       if (inGoal && !wood) {
         goal(s);
       } else if (wood) {
@@ -12157,6 +12438,8 @@ function applyReplay() {
     m.rBurst = c[8] || 0;
     m.rGlint = c[9] == null ? -1 : c[9];
     m.rAn = c[10] || null;
+    /* clips saved before the slide was drawn flat had it tipped over */
+    if (m.rf === 'sl' && m.rAn) m.rAn = [0, ...m.rAn.slice(1)];
   });
   const b = M.ball;
   b.px = f0.b[0];
@@ -12387,6 +12670,7 @@ function fulltime() {
     M.ftWalked = true;
     say('Full-time!', '⏱️');
     walkOff('FULL-TIME', fulltime);
+    whistleLooks();
     return;
   }
   M.state = 'ft';
@@ -12640,7 +12924,7 @@ function flavour(pt) {
 /* ---------- a penalty shoot-out: a level cup tie goes straight to penalties. Five each, then sudden death.
    Every kick is taken at the same goal, by the same rules as a penalty in the match (penPlan) ---------- */
 const SO_BEST = 5,
-  SO_LINE = PW - 32; /* where the two teams stand and watch */
+  SO_LINE = PW - 22; /* where the two teams stand and watch */
 const soScore = ti => M.so.kicks[ti].filter(Boolean).length;
 /* who has won it, or -1 while it can still go either way */
 function soWinner() {
@@ -12671,7 +12955,7 @@ function soSetup() {
   const n = [0, 0];
   for (const m of M.ms) {
     Object.assign(m, { stun: 0, dive: 0, diveIn: 0, vx: 0, vy: 0, run: 0, mark: null, head: false, spd: 0 });
-    /* two lines, one either side of the middle */
+    /* two lines, one either side of the middle, shoulder to shoulder */
     const side = m.ti ? 1 : -1;
     if (m.gk) {
       /* the keepers wait beside the goal */
@@ -12679,8 +12963,8 @@ function soSetup() {
       m.soY = PH / 2 + side * 13;
     } else {
       const i = n[m.ti]++;
-      m.soX = SO_LINE - (i % 2) * 1.6;
-      m.soY = PH / 2 + side * (5 + i * 2.6);
+      m.soX = SO_LINE - i * 1.7;
+      m.soY = PH / 2 + side * 7;
     }
     [m.x, m.y] = [m.soX, m.soY];
     m.px = m.x;
@@ -13176,7 +13460,7 @@ function refPose() {
   if (e && e.kind === 'pen' && age > 0.7 && age < 3.2) return 'q';
   if (e && e.kind === 'adv' && age < 1.6) return 'q';
   if (e && e.kind === 'goal' && age > 0.8 && age < 3) return 'q';
-  return hyp(r.vx, r.vy) > 0.7 ? 'r' + (Math.floor(r.ph * 0.6) % 4) : 'i';
+  return hyp(r.vx, r.vy) > 0.7 ? legFrame(r) : 'i';
 }
 const refWhistle = () => M.refEv && M.refEv.kind !== 'adv' && M.rt - M.refEv.t0 < 0.9;
 /* drawn in the depth-sorted pass with the players */
@@ -13185,7 +13469,7 @@ function drawRef(c, sx, sy) {
   drawGuy(c, sprite(REF_P, REF_KIT, fr), sx, sy, M.ref.face, 0, 0);
   if (fr === 'p' && M.card) {
     const cx = sx + (M.ref.face > 0 ? 3 : -6),
-      cy = sy - 27;
+      cy = sy - 28;
     c.fillStyle = OUT;
     c.fillRect(cx - 1, cy - 1, 5, 7);
     c.fillStyle = M.card.red ? '#e23b3b' : '#ffd23a';
@@ -13642,10 +13926,17 @@ function celeLook(m) {
     F = (a, b) => clamp((t - a) / (b - a), 0, 1),
     f = m.face || 1;
   if (m === C.k && m.gk && m.ti !== C.ti && t > 0.2 && t < 4.2)
-    return t < 1.5 ? { mode: 'fall', hop: 0 } : { mode: 0, hop: 0, fr: 'sit' };
+    return t < 1.5 ? { mode: 'fall', hop: 0, fr: 'ly' } : { mode: 0, hop: 0, fr: 'sit' };
   if (m !== C.m) {
     if (C.pile && m.ti === C.ti && !m.gk && t > 2.7 && t < 3.9 && d2(m, C.m) < 2.6)
       return { mode: (m.x < C.m.x ? 1 : -1) * 1.15, hop: 3, fr: 'c' + (((t * 4) | 0) % 2) };
+    /* the side that let it in: hands on heads, bent over, or just looking at the grass */
+    if (m.ti !== C.ti && !m.gk && t > 0.4) {
+      const h = hashN(m.p.id + M.score.join());
+      if (h < 0.3 && t < 2.6) return { mode: 0, hop: 0, fr: 'hh' };
+      if (h > 0.75 && hyp(m.vx, m.vy) < 0.7) return { mode: 0, hop: 0, fr: 'hk' };
+      return { mode: 0, hop: 0, fr: 'dn' };
+    }
     return null;
   }
   switch (C.kind) {
@@ -13661,9 +13952,12 @@ function celeLook(m) {
         const q = F(1.3, 1.9);
         return { mode: f * q * 6.283, hop: Math.round(Math.sin(Math.PI * q) * 4), fr: 'xa' };
       }
-      return t >= 1.9 && t < 2.9 ? { mode: 'fall', hop: 0 } : null;
+      return t >= 1.9 && t < 2.9 ? { mode: 'fall', hop: 0, fr: 'ly' } : null;
     case 'slide':
-      return t > 1 && t < 2.4 ? { mode: -f * 0.5, hop: 0 } : null;
+      /* the knee slide: down on both knees, leaning back, arms wide, then up in the air */
+      return t > 1 && t < 2.8
+        ? { mode: t < 1.9 ? -f * 0.22 : 0, hop: 0, fr: t < 1.9 ? 'xa|kn' : 'c0|kn', fx: t < 1.7 ? 2 : 0 }
+        : null;
     case 'dive':
       return t > 1 && t < 2.6 ? { mode: f * 1.45, hop: 0, fr: 'xa' } : null;
     case 'plane':
@@ -13733,6 +14027,7 @@ function anim(m, k, dur, x) {
 }
 listeners.push((type, d) => {
   if (!M || !d || !d.m) return;
+  react(type, d);
   const m = d.m,
     b = M.ball;
   if (type === 'receive') {
@@ -13770,11 +14065,74 @@ listeners.push((type, d) => {
     if (!m.gk) anim(m, 'jp', 0.42);
   }
 });
+/* ----- reactions: what men do when the ball is dead or safe. They run on the clock that never stops (M.rt),
+   and pick with RV, so nothing here touches the match ----- */
+function reactAs(m, fr, dur, wait) {
+  if (!m || !M.ms.includes(m) || (m.stun > 0 && !(m.stag > 0))) return;
+  m.an = { k: 're', fr, r: 1, t: (M.rt || 0) + (wait || 0), dur };
+}
+const nearMen = (o, f, n) =>
+  M.ms
+    .filter(m => m !== o && !m.gk && f(m))
+    .sort((a, b) => d2(a, o) - d2(b, o))
+    .slice(0, n);
+function react(type, d) {
+  const m = d.m;
+  if (type === 'wide') {
+    /* so close: hands on his head, down on his knees for a real sitter, or arms out at nobody */
+    const big = d.D < 13 || d.wood,
+      u = RV();
+    reactAs(m, big && u < 0.35 ? 'hh|kn' : u < 0.75 ? 'hh' : 'od', big ? 2 : 1.5, 0.15);
+    for (const q of nearMen(m, q => q.ti === m.ti, 3))
+      if (big && RV() < 0.6) reactAs(q, 'hh', 1.3, 0.2 + RV() * 0.3);
+  } else if (type === 'held') {
+    anim(d.k, d.dove ? 'sm' : 'gt', d.dove ? 1 : 0.6);
+    if (RV() < 0.7) reactAs(m, RV() < 0.7 ? 'hh' : 'dn', 1.3, 0.2);
+  } else if (type === 'hands') {
+    const high = m.rcvH > 1.1;
+    anim(m, high ? 'cl' : 'gt', high ? 0.65 : 0.5);
+  } else if (type === 'offside') {
+    reactAs(m, 'od', 1.5, 0.2);
+    for (const q of nearMen(m, q => q.ti !== m.ti, 2)) reactAs(q, 'p', 1.5, RV() * 0.2);
+  } else if (type === 'foul') {
+    if (RV() < 0.75) reactAs(m, 'od', 1.5, 0.35);
+    for (const q of nearMen(d.own || m, q => q.ti !== m.ti && q !== d.own, 2))
+      if (RV() < 0.5) reactAs(q, 'od', 1.2, 0.3);
+  } else if (type === 'card') reactAs(m, d.red || RV() < 0.5 ? 'hh' : 'od', d.red ? 2.6 : 1.8, 0.7);
+  else if (type === 'soKick') {
+    const ok = d.res === 'goal';
+    reactAs(m, ok ? 'c' : RV() < 0.5 ? 'hh|kn' : 'hh', 1.6, 0.1);
+    if (!ok) reactAs(d.k, 'c', 1.6, 0.6);
+    else if (d.k.dive > 0) anim(d.k, 'bt', 1.5);
+    for (const q of M.ms)
+      if (q !== m && !q.gk && (q.ti === m.ti) === ok && RV() < 0.8) reactAs(q, 'c', 1.2, RV() * 0.3);
+  }
+}
+/* out of play for a throw: now and then one from each side claims it */
+listeners.push((type, d) => {
+  if (type !== 'restart' || !M || !d || d.type !== 'throw') return;
+  for (const ti of [0, 1]) {
+    const q = nearMen(M.ball, m => m.ti === ti, 1)[0];
+    if (q && d2(q, M.ball) < 9 && RV() < 0.35) reactAs(q, 'p', 1, RV() * 0.2);
+  }
+});
+/* full time: arms up for the winners, heads down for the losers */
+function whistleLooks() {
+  const w = M.score[0] === M.score[1] ? -1 : M.score[0] > M.score[1] ? 0 : 1;
+  for (const m of M.ms) {
+    const u = RV();
+    if (m.ti === w) reactAs(m, 'c', 1.8 + u, u * 0.4);
+    else if (w >= 0 ? u < 0.75 : u < 0.3) reactAs(m, u < 0.25 ? 'hh' : 'dn', 2.2 + u, u * 0.4);
+  }
+}
 /* the pose now: a frame, plus a tilt (mode), a lift (hop) and sometimes a turn (flip) */
 function animLook(m) {
   if (!M || M.replay) return null;
   const a = m.an || { k: '', t: -99, dur: 0 };
-  let t = M.t - a.t;
+  let t = (a.r ? M.rt || 0 : M.t) - a.t;
+  /* a reaction ends when the game wants him again */
+  if (a.r && (M.ball.owner === m || (M.pause <= 0 && !M.dead && !M.rs && !M.hands && !M.so && t > 0.9)))
+    t = -1;
   const f0 = m.face || 1,
     down = m.stun > 0 && !(m.stag > 0) && !m.gk;
   if (t < 0 || t > a.dur || (down && !DOWNK[a.k])) {
@@ -13785,6 +14143,26 @@ function animLook(m) {
     arc = h => Math.round(Math.sin(Math.PI * q) * h),
     f = m.face || 1;
   switch (a.k) {
+    case 're':
+      return {
+        fr: a.fr === 'c' ? 'c' + (Math.floor(t * 5) % 2) : a.fr,
+        mode: 0,
+        hop: a.fr === 'c' ? Math.floor(t * 5) % 2 : 0
+      };
+    case 'sm':
+      /* down on the ball, then up on one knee with it */
+      return { fr: q < 0.6 ? 'lb' : 'cb', mode: 0, hop: 0 };
+    case 'bt':
+      /* beaten: he lies there a moment, then gets up */
+      return q < 0.65 ? { fr: 'ly', mode: 'fall', hop: 0 } : { fr: 'gu', mode: 0, hop: 0 };
+    case 'gt':
+      return { fr: 'gt', mode: 0, hop: 0 };
+    case 'cl':
+      return {
+        fr: q < 0.65 ? 'ca' : 'gt',
+        mode: 0,
+        hop: q < 0.65 ? Math.round(Math.sin((Math.PI * q) / 0.65) * 6) : 0
+      };
     case 'ps':
       return { fr: 'kp', mode: 0, hop: 0 };
     case 'lf':
@@ -13815,7 +14193,7 @@ function animLook(m) {
       return { fr: 'pu', mode: 0, hop: arc(4) };
     case 'sl':
       /* slide tackle: down on the hip, leg out, a spray of grass */
-      return { fr: 'sl', mode: -f * 1.25, hop: 0, fx: t < 0.45 ? 2 : 0 };
+      return t < 0.55 ? { fr: 'sl', mode: 0, hop: 0, fx: t < 0.45 ? 2 : 0 } : { fr: 'gu', mode: 0, hop: 0 };
     case 'tk':
       return { fr: 'tk', mode: f * 0.15, hop: 0 };
     case 'sb':
@@ -13826,7 +14204,7 @@ function animLook(m) {
       if (t < 0.22)
         return { fr: 'xa', mode: f * (t / 0.22) * 1.57, hop: Math.round(Math.sin((t / 0.22) * Math.PI) * 3) };
       if (a.roll && t < 0.5) return { fr: 'i', mode: f * (1.57 + ((t - 0.22) / 0.28) * 6.283), hop: 1 };
-      return { mode: 'fall', hop: 0 };
+      return { fr: 'ly', mode: 'fall', hop: 0 };
     }
     case 'sg':
       return { mode: f * Math.sin(t * 22) * 0.18, hop: 0 };
@@ -13837,7 +14215,7 @@ function animLook(m) {
   }
   return null;
 }
-const DOWNK = { fl: 1, sl: 1 };
+const DOWNK = { fl: 1, sl: 1, sm: 1 };
 /* when nothing else is going on: lean into a sprint, skid on a sharp turn, sway a little standing still */
 function idleLook(m, f) {
   const sp = hyp(m.vx, m.vy);
@@ -13850,7 +14228,9 @@ function idleLook(m, f) {
     if (rs.type === 'throw') return { fr: 'ti0', mode: 0, hop: 0 };
     if (rs.type === 'corner' || rs.type === 'free') return { fr: 'p', mode: 0, hop: 0 };
   }
-  if (sp > 5.6) return { mode: f * 0.14, hop: 0 };
+  /* off the ground at full stride, leaning into a sprint */
+  if (sp >= 2.4)
+    return { mode: sp > 5.6 ? f * 0.14 : 0, hop: Math.floor((m.ph || 0) * 0.9) % 3 === 0 ? 1 : 0 };
   if (sp < 0.3 && !m.gk) {
     const q = (M.t * 0.6 + (m.ph || 0) * 0.37) % 1;
     if (q < 0.25) return { mode: Math.sin(q * 4 * Math.PI) * 0.07 * f, hop: 0 };
@@ -16515,15 +16895,20 @@ function draw() {
     bx = sp(bx0),
     byg = sp(byg0),
     bh = Math.round(bH * CAM_UP * ppm * bs);
-  c.fillStyle = 'rgba(10,30,15,.4)';
-  c.fillRect(bx - 1, byg, 3, 1);
+  if (!(b.owner && BALL_FR.has(pixFrame(b.owner, M).split('|')[0]))) {
+    c.fillStyle = 'rgba(10,30,15,.4)';
+    c.fillRect(bx - 1, byg, 3, 1);
+  }
   /* how the ball moves on screen: a squash as it lands, a streak behind a rocket */
   const bv = M._bp && dt > 0 ? hyp(bX - M._bp[0], bY - M._bp[1]) / dt : 0,
     bsx = M._bp ? bX - M._bp[0] : 0,
     bsy = M._bp ? bY - M._bp[1] : 0;
   if (M._bp && M._bp[2] > 0.35 && bH < 0.15) M._sq = 2;
   M._bp = [bX, bY, bH];
+  /* in a keeper's hands: his pose draws it */
+  const inHands = b.owner && BALL_FR.has(pixFrame(b.owner, M).split('|')[0]);
   const drawBall = () => {
+    if (inHands) return;
     const y = byg - bh - 2;
     if (bv > 16 && bv < 80 && !(M.pause > 0 && !M.replay)) {
       const n = hyp(bsx, bsy) || 1;
@@ -16582,7 +16967,7 @@ function draw() {
     }
     const T = M.teams[m.ti];
     const fr = pixFrame(m, M);
-    let mode = m.stun > 0 && !(m.stag > 0) && fr !== 'gu' && fr !== 'sit' ? 'fall' : 0,
+    let mode = m.stun > 0 && !(m.stag > 0) && !/^(gu|sit|sl|lb|cb)/.test(fr) ? 'fall' : 0,
       hop = 0,
       flip = 1;
     if (m.gk && m.dive > 0) {

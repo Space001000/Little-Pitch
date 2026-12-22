@@ -30,8 +30,10 @@ Reviewed on 15 December 2026, after the engine upkeep. In order:
      Two matches of at least a half settle it (`37c-minutes.js`).
    - ✅ **Sprite variety:** 16 hairstyles, five kinds of facial hair, hair that suits the skin tone, dyed hair now and
      then, grey from 32 on, coloured boots, long or short sleeves, low socks, and an armband for the best leader.
-   - 📋 **Reaction animations:** hands on the head after a miss, keepers catching and smothering, appeals, linked arms in
-     a shoot-out.
+   - ✅ **Animations:** every pose looked at. Redrawn: the run (six frames) and a separate walk, slide tackle, arms in
+     the air, chip, knee slide, lying down and getting up. New: hands on the head or knees after a miss, keepers
+     claiming, holding and smothering the ball, appeals, the conceding side, full time, and linked arms in a
+     shoot-out. A frame can mix arms and legs ('hh|r2'); reactions run on `M.rt` and pick with `RV()`.
 7. **Promotion and relegation** across a few divisions (needs 3), with a stadium that grows on screen.
 8. **Saves that survive updates:** a version number with step-by-step upgrades; export and import. Not urgent
    for the owner; matters once other people keep a club going.

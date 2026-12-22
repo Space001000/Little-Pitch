@@ -245,7 +245,8 @@ function ballStep() {
         k.p.hl.tip++;
         evid(k, 'cat', 1);
       }
-      if (!(k.dive > 0)) anim(k, 'pu', 0.4);
+      const dove = k.dive > 0;
+      if (!dove) anim(k, 'pu', 0.4);
       const pace = hyp(b.vx, b.vy),
         out = (s.tip && R() < 0.6) || R() < 0.22;
       if (
@@ -290,6 +291,7 @@ function ballStep() {
         k.sv = (k.sv || 0) + 1;
       } else {
         b.owner = k;
+        emit('held', { m: s.m, k, dove });
         k.cd = rnd(1.3, 2.5);
         M.hands = k;
         b.vx = b.vy = 0;
@@ -326,6 +328,7 @@ function ballStep() {
         wood = (offY > -0.18 && offY < 0.12 && b.h < BAR + 0.05) || (offY < 0 && Math.abs(b.h - BAR) < 0.12);
       if (s.out === 'miss' && inGoal) M.ont[s.ti]++;
       if (s.out !== 'miss' && !inGoal) M.ont[s.ti]--;
+      if (wood || !inGoal) emit('wide', { m: s.m, D: s.D, wood });
       if (inGoal && !wood) {
         goal(s);
       } else if (wood) {

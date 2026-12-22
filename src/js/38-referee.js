@@ -75,7 +75,7 @@ function refPose() {
   if (e && e.kind === 'pen' && age > 0.7 && age < 3.2) return 'q';
   if (e && e.kind === 'adv' && age < 1.6) return 'q';
   if (e && e.kind === 'goal' && age > 0.8 && age < 3) return 'q';
-  return hyp(r.vx, r.vy) > 0.7 ? 'r' + (Math.floor(r.ph * 0.6) % 4) : 'i';
+  return hyp(r.vx, r.vy) > 0.7 ? legFrame(r) : 'i';
 }
 const refWhistle = () => M.refEv && M.refEv.kind !== 'adv' && M.rt - M.refEv.t0 < 0.9;
 /* drawn in the depth-sorted pass with the players */
@@ -84,7 +84,7 @@ function drawRef(c, sx, sy) {
   drawGuy(c, sprite(REF_P, REF_KIT, fr), sx, sy, M.ref.face, 0, 0);
   if (fr === 'p' && M.card) {
     const cx = sx + (M.ref.face > 0 ? 3 : -6),
-      cy = sy - 27;
+      cy = sy - 28;
     c.fillStyle = OUT;
     c.fillRect(cx - 1, cy - 1, 5, 7);
     c.fillStyle = M.card.red ? '#e23b3b' : '#ffd23a';

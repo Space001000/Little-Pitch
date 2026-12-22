@@ -205,6 +205,8 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
         b = G.teams[0].squad.slice(11).find(q => q.pos !== 'GK' && !(q.inj > 0));
       for (const k of ['pac', 'sho', 'pas', 'tac', 'drb', 'tec', 'str', 'sta']) b[k] = 85;
       Object.assign(b, { age: 24, out: 6, lastYr: false, trial: false });
+      /* every starter available, or he would be put in the team before kick-off */
+      for (const q of G.teams[0].squad.slice(0, 11)) Object.assign(q, { inj: 0, ban: 0, cban: 0 });
       return b.name;
     });
     await p.click('#kickC');
@@ -226,7 +228,14 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.click('#skip');
     await p.waitForSelector('#modal.on #ftGo', { timeout: 60000 });
     if (!(await p.$('.ftp'))) errs.push('no penalties line on the cup full-time card');
-    if (!(await p.textContent('#mcard')).includes('came to see you')) errs.push('the benched man did not ask for games');
+    if (!(await p.textContent('#mcard')).includes('came to see you'))
+      errs.push(
+        'the benched man did not ask for games: ' +
+          (await p.evaluate(n => {
+            const q = __lp.G.teams[0].squad.find(x => x.name === n);
+            return JSON.stringify({ out: q.out, mins: q.mins, inj: q.inj, xi: __lp.G.teams[0].squad.indexOf(q), pos: q.pos });
+          }, benched))
+      );
     if (!(await p.evaluate(() => __lp.G.teams[0].squad.some(q => q.mins >= 90)))) errs.push('no minutes counted');
     await shot('fulltime-cup');
     await overflow('fulltime-cup');
