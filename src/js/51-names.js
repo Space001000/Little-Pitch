@@ -18,7 +18,7 @@ function drawNames(dc, at, k, sx, sy, d, W) {
   dc.textBaseline = 'middle';
   dc.lineJoin = 'round';
   dc.font = `700 ${fs}px Nunito, sans-serif`;
-  const near = M.ms
+  const near = [...M.ms, ...(R_ ? [] : M.side || [])]
     .filter(m => (R_ ? m.p.name === R_.who : m.ti === 0))
     /* a name that's showing holds its place a little longer, so two close together don't take turns */
     .map(m => ({ m, ds: hyp(m.x - b.x, m.y - b.y) - (m._nm > 0.4 ? 4 : 0) }))

@@ -1,18 +1,77 @@
-/* ---------- match day: substitutions, touchline shouts, friendlies ---------- */
+/* ---------- match day: substitutions, friendlies ---------- */
 
 /* ----- substitutions: three in a league match, five in a friendly ----- */
 const subsMax = () => (M.friendly ? 5 : 3);
 const teamOf = ti => (ti === 0 ? US() : M.oppT);
-function makeSub(m, pIn) {
-  const T = teamOf(m.ti),
-    pOut = m.p;
+/* A change is asked for first (M.wait): the new man walks out of the dugout to the near touchline and
+   stands there until the next dead ball, then runs on while the other one walks off. The squad list never
+   changes, so after the match the line-up is what it was at kick-off.
+   Men on the touchline or on their way off (M.side) are only drawn: the match itself doesn't know them. */
+const SUB_Y = PH + 1.6,
+  SUB_OUT = PH + 11,
+  SUB_X = ti => PW / 2 + (ti ? 6 : -6);
+const waiting = ti => (M.wait || []).filter(w => w.ti === ti);
+const subsLeft = ti => subsMax() - M.subs[ti] - waiting(ti).length;
+/* a man beside the pitch: looks like a player, walks where he is sent */
+function sideMan(base, p, x, y, tx, ty, v) {
+  return {
+    ...base,
+    p,
+    x,
+    y,
+    px: x,
+    py: y,
+    vx: 0,
+    vy: 0,
+    tx,
+    ty,
+    v,
+    stun: 0,
+    stag: 0,
+    dive: 0,
+    slide: 0,
+    an: null,
+    spark: null,
+    skill: null,
+    head: false,
+    cap: false
+  };
+}
+function askSub(m, pIn) {
+  if (subsLeft(m.ti) <= 0 || (M.wait || []).some(w => w.m === m || w.p === pIn)) return false;
   persona(pIn);
-  (M.subOff = M.subOff || []).push({ p: pOut, fit: m.fit, ti: m.ti, gk: m.gk, sl: m.sl, on: m.on, off: M.t });
+  const x = SUB_X(m.ti) + (m.ti ? 1 : -1) * 2.2 * waiting(m.ti).length,
+    s = sideMan(m, pIn, x + (m.ti ? 2 : -2), SUB_OUT, x, SUB_Y, 2.6);
+  s.inj = false;
+  (M.wait = M.wait || []).push({ m, p: pIn, ti: m.ti, s });
+  (M.side = M.side || []).push(s);
+  return true;
+}
+/* called back before he got on: he goes and sits down again */
+function dropSub(w) {
+  M.wait.splice(M.wait.indexOf(w), 1);
+  w.s.ty = SUB_OUT;
+  w.s.gone = true;
+}
+function makeSub(m, pIn) {
+  const pOut = m.p,
+    /* goals already on tape keep the man who was there */
+    old = { ...m };
+  for (const g of M.scorers) if (g.clip) g.clip.ms = g.clip.ms.map(q => (q === m ? old : q));
+  M.rec = [];
+  persona(pIn);
+  (M.subOff = M.subOff || []).push({
+    p: pOut,
+    fit: m.fit,
+    ti: m.ti,
+    gk: m.gk,
+    sl: m.sl,
+    on: m.on,
+    off: M.t,
+    inj: m.inj,
+    injAt: m.injAt
+  });
   M.subs[m.ti]++;
-  /* the squad list follows: the new man takes the old one's slot */
-  const i = T.squad.indexOf(pOut),
-    j = T.squad.indexOf(pIn);
-  if (i >= 0 && j >= 0) [T.squad[i], T.squad[j]] = [T.squad[j], T.squad[i]];
   if (M.ball.owner === m) M.ball.owner = null;
   Object.assign(m, {
     p: pIn,
@@ -22,143 +81,115 @@ function makeSub(m, pIn) {
     inj: false,
     yel: false,
     stun: 0,
+    an: null,
     spark: null,
     sparkCD: 0,
     skill: null,
     carry: null,
     run: 0,
+    ins: null,
     cf: comfAt(pIn, m.sl) + (m.ti === M.home ? M.lift || 0 : 0)
   });
-  say(`🔁 Substitution: ${pIn.name} comes on for ${pOut.name}.`, m.ti === 0);
+  say(`${pIn.name} comes on for ${pOut.name}.`, '🔁');
   giveArmband();
+  planSubbed(pOut);
+  return old;
 }
-/* who is free to come on: on the bench, not injured, not already used */
+/* the change itself, on the pitch: one runs on from the line, the other makes his way off */
+function doSub(w) {
+  const m = w.m,
+    old = makeSub(m, w.p),
+    s = w.s;
+  M.wait.splice(M.wait.indexOf(w), 1);
+  M.side.splice(M.side.indexOf(s), 1);
+  const o = sideMan(old, old.p, m.x, m.y, SUB_X(m.ti) + (m.ti ? 3 : -3), SUB_OUT, old.inj ? 3 : 5.2);
+  o.gone = true;
+  M.side.push(o);
+  Object.assign(m, { x: s.x, y: PH + 0.8, px: s.x, py: PH + 0.8, vx: 0, vy: -1 });
+}
+/* every step: the men beside the pitch walk, and at a dead ball the ones who are ready get on */
+function subTick() {
+  const side = M.side;
+  if (!side || !side.length) return;
+  for (let i = side.length - 1; i >= 0; i--) {
+    const s = side[i],
+      d = hyp(s.tx - s.x, s.ty - s.y),
+      v = d < 0.15 ? 0 : Math.min(s.v, d * 4);
+    s.px = s.x;
+    s.py = s.y;
+    s.vx = d ? ((s.tx - s.x) / d) * v : 0;
+    s.vy = d ? ((s.ty - s.y) / d) * v : 0;
+    s.x += s.vx * DT;
+    s.y += s.vy * DT;
+    s.ph += v * DT * 2.4;
+    if (Math.abs(s.vx) > 0.4) s.face = Math.sign(s.vx);
+    if (!s.gone && !s.said && d < 0.4) {
+      s.said = true;
+      say(`${s.p.name} is stripped and ready to come on.`, false, true);
+    }
+    if (s.gone && s.y > SUB_OUT - 0.4) side.splice(i, 1);
+  }
+  const rs = M.rs,
+    open = rs ? rs.type !== 'pen' && rs.t < 1.5 : M.walk && !(M.recTail > 0);
+  for (const w of [...(M.wait || [])]) {
+    if (!M.ms.includes(w.m)) {
+      dropSub(w);
+      continue;
+    }
+    /* he has to be at the line, and nobody goes off while he is taking the dead ball */
+    if (!open || Math.abs(w.s.y - SUB_Y) > 0.4 || (rs && rs.taker === w.m)) continue;
+    doSub(w);
+  }
+  /* play waits a little for the man going off */
+  if (rs && side.some(s => s.gone && s.y < PH)) rs.min = Math.max(rs.min, Math.min(rs.t + 0.1, 6));
+}
+/* in the dressing room everything happens at once */
+function subsAtBreak() {
+  for (const w of [...(M.wait || [])]) if (M.ms.includes(w.m)) makeSub(w.m, w.p);
+  M.wait = [];
+  M.side = [];
+}
+/* who is free to come on: on the bench, not injured, not already used or waiting */
 const benchOf = ti => {
   const T = teamOf(ti),
-    on = new Set(M.ms.map(m => m.p)),
+    on = new Set([...M.ms.map(m => m.p), ...(M.wait || []).map(w => w.p)]),
     off = new Set((M.subOff || []).map(s => s.p));
   return T.squad.filter(
     p =>
       !on.has(p) && !off.has(p) && !(p.inj > 0) && !banned(p, M.comp) && !(M.sent || []).some(s => s.p === p)
   );
 };
-/* the other bench: tired or limping players make way from the hour mark, the best fit for the slot comes on */
-function aiSubs() {
-  const ti = 1,
-    mn = M.t * MPS;
-  if (M.subs[ti] >= subsMax() || mn < 55 || M.state !== 'play' || M.rs || M.cele || M.walk) return;
-  if (M.aiSubT && mn < M.aiSubT) return;
-  let worst = null;
-  for (const m of M.ms) {
-    if (m.ti !== ti || m.gk) continue;
-    const need = m.inj ? 100 : m.fit < 58 ? 60 - m.fit : 0;
-    if (need > 0 && (!worst || need > worst[1])) worst = [m, need];
-  }
-  M.aiSubT = mn + 6;
-  if (!worst) return;
-  const m = worst[0],
-    bench = benchOf(ti);
-  let best = null,
+/* the best man on the bench for a place on the pitch */
+function subFor(m) {
+  let b = null,
     bv = -1;
-  for (const p of bench) {
-    if (p.pos === 'GK') continue;
+  for (const p of benchOf(m.ti)) {
+    if ((p.pos === 'GK') !== !!m.gk) continue;
     const v = rateAt(p, m.sl) * (1 + 2 * comfAt(p, m.sl));
     if (v > bv) {
       bv = v;
-      best = p;
+      b = p;
     }
   }
-  if (best) makeSub(m, best);
+  return b;
 }
-
-/* the subs panel, in a modal: the match waits while you choose */
-let subSel = null;
-function subsHTML() {
-  const left = subsMax() - M.subs[0],
-    on = M.ms.filter(m => m.ti === 0),
-    bench = benchOf(0);
-  const fitTag = f =>
-    `<span class="fit"><i style="width:${f}%;background:${fitCol(f)}"></i></span> ${Math.round(f)}`;
-  return `<h2 style="margin-top:0">Substitutions</h2><p class="note">${left} of ${subsMax()} left. Pick a player on the pitch, then one from the bench.</p>
- <div class="subcols"><div><h3>On the pitch</h3>${on
-   .map(
-     m =>
-       `<button class="opt subp${subSel === m ? ' on' : ''}" data-son="${M.ms.indexOf(m)}" ${left ? '' : 'disabled'}><b>${pName(m.p)}</b><span>${m.sl[2]} · ${m.p.np}${m.inj ? ' · 🩹 limping' : ''}${m.yel ? ' · <span class="crd"></span>' : ''}</span><span>${fitTag(m.fit)}</span></button>`
-   )
-   .join('')}</div><div><h3>Bench</h3>${
-   bench.length
-     ? bench
-         .map(
-           p =>
-             `<button class="opt subp" data-sin="${p.id}" ${left && subSel ? '' : 'disabled'}><b>${pName(p)}</b><span>${p.np} · ${subSel ? showAt(p, subSel.sl) : best(p)} in that slot</span><span>${fitTag(p.fit)}</span></button>`
-         )
-         .join('')
-     : '<p class="note">Nobody left on the bench.</p>'
- }</div></div><button class="go" id="subX" style="margin-top:12px">Back to the match ▶</button>`;
-}
-function openSubs() {
-  if (!M || M.state === 'ft' || M.replay) return;
-  subSel = null;
-  M.paused = true;
-  openModal(subsHTML());
-}
-
-/* ----- touchline shouts: a nudge for about ten minutes ----- */
-const SHOUTS = {
-  push: ['Push up!', 'The lads push up and press higher.'],
-  calm: ['Calm it down', 'Keep the ball, no silly risks.'],
-  wide: ['Get it wide!', 'Look for the wingers and the crosses.'],
-  shoot: ['Shoot more!', "Don't be shy: have a go from range."]
-};
-function shout(k) {
-  if (!M || M.state !== 'play') return;
-  const mn = M.t * MPS;
-  if (M.shout && mn < M.shout.from + 4) return;
-  M.shout = { k, from: mn, until: mn + 10 };
-  /* pushing up is a mentality change; calming down the other way */
-  const base = US().tactic.ment;
-  M.teams[0].tactic.ment = k === 'push' ? Math.min(2, base + 1) : k === 'calm' ? Math.max(0, base - 1) : base;
-  say(`📣 ${SHOUTS[k][0]} ${SHOUTS[k][1]}`, true);
-  shoutUI();
-}
-function shoutTick() {
-  if (M.shout && M.t * MPS >= M.shout.until && !M.shout.done) {
-    M.shout.done = true;
-    M.teams[0].tactic.ment = US().tactic.ment;
-    shoutUI();
-  }
-}
-/* how a shout tilts the choices of our players */
-function shoutBias(m, o, D) {
-  if (m.ti !== 0 || !M.shout || M.shout.done) return 0;
-  const k = M.shout.k;
-  if (k === 'shoot' && o.k === 'shoot') return D < 30 ? 0.016 : 0;
-  if (k === 'wide') {
-    if (o.kind === 'cross') return 0.012;
-    if (o.k === 'pass' && o.t && wideSlot(o.t)) return 0.006;
-  }
-  if (k === 'calm') {
-    if (o.kind === 'through' || o.kind === 'long' || o.kind === 'cross') return -0.01;
-    if (o.k === 'shoot' && D > 20) return -0.008;
-    if (o.k === 'pass') return 0.004;
-  }
-  if (k === 'push' && o.k === 'drib' && Math.cos(o.a) * dir(m.ti) > 0.3) return 0.005;
-  return 0;
-}
-function shoutUI() {
-  const el = $('#shouts');
-  if (!el || !M) return;
-  const mn = M.t * MPS,
-    cool = M.shout && mn < M.shout.from + 4;
-  el.querySelectorAll('[data-sh]').forEach(b => {
-    b.setAttribute('aria-pressed', !!(M.shout && !M.shout.done && M.shout.k === b.dataset.sh));
-    b.disabled = M.state !== 'play' || !!cool || !!M.so;
-  });
-  const sb = $('#subBtn');
-  if (sb) {
-    sb.textContent = `🔁 Subs (${subsMax() - M.subs[0]})`;
-    sb.disabled = M.state === 'ft' || !!M.so || M.subs[0] >= subsMax();
-  }
+/* the other bench: a hurt player comes off right away, tired ones make way from the hour mark */
+function aiSubs() {
+  const ti = 1,
+    mn = M.t * MPS;
+  if (subsLeft(ti) <= 0 || M.state !== 'play' || M.rs || M.cele || M.walk) return;
+  const hurt = M.ms.find(m => m.ti === ti && m.inj && !m.gk && !(M.wait || []).some(w => w.m === m));
+  if (!hurt && (mn < 55 || (M.aiSubT && mn < M.aiSubT))) return;
+  let worst = hurt ? [hurt, 100] : null;
+  if (!worst)
+    for (const m of M.ms) {
+      if (m.ti !== ti || m.gk || (M.wait || []).some(w => w.m === m)) continue;
+      const need = m.fit < 58 ? 60 - m.fit : 0;
+      if (need > 0 && (!worst || need > worst[1])) worst = [m, need];
+    }
+  if (!hurt) M.aiSubT = mn + 6;
+  const best = worst && subFor(worst[0]);
+  if (best) askSub(worst[0], best);
 }
 
 /* ----- friendlies: now and then a local club asks for a game on Wednesday. Once we're out of the cup
@@ -197,7 +228,7 @@ function friendlyDay(el) {
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Wednesday · Friendly</span><span></span></div>
  <div class="vs">${badgeH(frTeam(f))}<h2>${esc(frTeam(f).name)}</h2></div>
  <p class="note" style="margin:6px 0">A local side from outside the league. Pick your eleven under Squad: a good chance to give the bench some minutes. Five substitutions allowed.</p>
- <div class="seg"><button class="go" id="kickF" style="flex:2">Kick off ▶</button><button id="frSkip" style="flex:1">Call it off, rest</button></div>
+ ${planBtn(frTeam(f))}<div class="seg"><button class="go" id="kickF" style="flex:2">Kick off ▶</button><button id="frSkip" style="flex:1">Call it off, rest</button></div>
  ${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }
 /* after a friendly: on to Saturday; a good result lifts the mood */

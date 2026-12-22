@@ -714,43 +714,8 @@ h3 {
   flex: 1;
   min-width: 0;
 }
-.ctl2 {
-  margin: 4px 0 8px;
-  font-size: 12px;
-}
-.ctl2 .shl {
-  opacity: 0.7;
-}
-.ctl2 button.on {
-  outline: 2px solid #ffd84a;
-}
-.ctl2 button:disabled {
-  opacity: 0.45;
-}
-.subcols {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.subcols button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  margin: 2px 0;
-}
-.subp.on {
-  outline: 2px solid #ffd84a;
-}
 .res.fr {
   background: #2d5a3a;
-}
-.subp b {
-  display: block;
-}
-.subp span {
-  font-size: 11px;
-  opacity: 0.8;
-  margin-right: 6px;
 }
 .clubg {
   display: grid;
@@ -1661,22 +1626,6 @@ select {
   .ctl .sp {
     flex: 1;
   }
-  .ctl2 .shl {
-    display: none;
-  }
-  /* subs and shouts: all five fit across the screen, no scrolling */
-  .ctl2 {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    overflow: visible;
-  }
-  .ctl2 button {
-    font-size: 12px;
-    line-height: 1.1;
-    padding: 4px 3px;
-    white-space: normal;
-    min-width: 0;
-  }
 }
 @media (max-width: 600px) {
   #pitchFig {
@@ -1685,8 +1634,8 @@ select {
 }
 
 /* watching a goal of the season: no match controls */
-#match.goty #shouts,
-#match.goty #subBtn {
+#match.goty #planBtn,
+#match.goty aside {
   visibility: hidden;
 }
 
@@ -2964,5 +2913,287 @@ body.onbOn {
   }
   .cpsq section {
     break-inside: avoid;
+  }
+}
+
+/* ---------- the game plan ---------- */
+.mpb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  margin: 8px 0;
+  text-align: left;
+}
+.mpb small {
+  color: var(--mute);
+  font-weight: 600;
+  text-align: right;
+}
+#planBtn {
+  background: var(--selF);
+  color: #fff;
+  margin: 4px 0 8px;
+}
+#planBtn small {
+  color: #fff;
+  opacity: 0.85;
+}
+.atip {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--acc);
+  background: color-mix(in srgb, var(--acc) 14%, var(--panel));
+}
+.atip.hurt {
+  border-color: #d9483b;
+}
+.atip img {
+  width: 28px;
+  height: 42px;
+  image-rendering: pixelated;
+}
+.atip > div {
+  flex: 1;
+  min-width: 0;
+}
+.atip p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.atipb {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.atipb button {
+  flex: 1;
+  min-height: 42px;
+  width: auto;
+  margin: 0;
+  font-size: 14px;
+}
+.gp {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.gp .phead {
+  margin: 0;
+}
+.gp .phead h2 {
+  margin: 0;
+}
+.gp .segs.wide {
+  margin: 0;
+}
+.gp .segs button {
+  min-height: 42px;
+  justify-content: center;
+  align-items: center;
+}
+.lpitch.gpp {
+  aspect-ratio: auto;
+  height: 300px;
+  flex: none;
+}
+.gpp .dot {
+  width: 76px;
+}
+.gpp .dot .nm {
+  font-size: 10.5px;
+  max-width: 76px;
+}
+.gpp .dot.job .nm {
+  outline: 2px solid var(--acc);
+}
+.gpl {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  border-top: 2px dashed rgba(255, 255, 255, 0.3);
+}
+.gpl.on {
+  border-top: 3px dashed #ffd27a;
+}
+.gpf {
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(10, 25, 15, 0.7);
+  overflow: hidden;
+}
+.gpf i {
+  display: block;
+  height: 100%;
+}
+.gpw {
+  position: relative;
+  z-index: 2;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #ffd27a;
+  color: #13261a;
+  white-space: nowrap;
+}
+.gps {
+  display: flex;
+  gap: 6px;
+}
+.gps > * {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 6px;
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.gps > span {
+  border: 2px dashed var(--line);
+  color: var(--mute);
+}
+.gps > button {
+  border: 2px solid var(--acc);
+  background: color-mix(in srgb, var(--acc) 14%, var(--panel));
+}
+.gpr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gpr > span {
+  width: 66px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 800;
+}
+.gpr .segs,
+.gpr select {
+  flex: 1;
+  min-width: 0;
+}
+.gpr .segs button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 2px;
+  font-size: 12.5px;
+}
+.gpnote {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--acc) 14%, var(--panel));
+  font-size: 13px;
+  line-height: 1.35;
+}
+.gpman {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gpman > span {
+  flex: 1;
+  min-width: 0;
+}
+.gpman small,
+.gpa small,
+.gpb small {
+  display: block;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--mute);
+}
+.gpa {
+  text-align: left;
+  min-height: 54px;
+  border: 2px solid var(--line);
+}
+.gpa[aria-pressed='true'] {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 14%, var(--panel));
+}
+.gpq {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.gpb {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.gpb button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 4px 8px;
+  text-align: left;
+  min-width: 0;
+}
+.gpb button > span:last-child {
+  min-width: 0;
+}
+.gpgo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gpgo .go {
+  margin: 0;
+}
+.modal .gpgo {
+  position: sticky;
+  bottom: -14px;
+  padding: 8px 0 14px;
+  margin-bottom: -14px;
+  background: var(--panel);
+}
+.gpas {
+  font-size: 12px;
+  min-height: 36px;
+  color: var(--mute);
+}
+#planSide,
+#tipSide {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .dev:has(#match[style*='block']) {
+    max-width: 1440px;
+  }
+  #match:not(.goty) .mwrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 350px;
+    gap: 20px;
+    align-items: start;
+  }
+  #match:not(.goty) #planSide,
+  #match:not(.goty) #tipSide {
+    display: block;
+  }
+  #match #planBtn {
+    display: none;
+  }
+  .lpitch.gpp {
+    height: 330px;
   }
 }

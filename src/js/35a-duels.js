@@ -46,15 +46,7 @@ function duel(m, own) {
     ang = duelAngle(m, own),
     osp = hyp(own.vx, own.vy),
     msp = hyp(m.vx, m.vy),
-    careful =
-      (m.yel ? 0.55 : 1) *
-      (m.ti === 0 && M.shout && !M.shout.done
-        ? M.shout.k === 'calm'
-          ? 0.75
-          : M.shout.k === 'push'
-            ? 1.15
-            : 1
-        : 1);
+    careful = m.yel ? 0.55 : 1;
   m.tcd = rnd(0.35, 0.8) * (1.4 - p.agg);
   emit('tackle', { m, own, result: 'try' });
   const wall = has(p, 'wall') ? 0.12 : 0,

@@ -212,7 +212,16 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await shot('report');
     await overflow('report');
     await p.click('#dRest');
-    await p.click('#kick');
+    /* the match plan: a dial and a job before kick-off, for this match only */
+    await p.click('[data-gpo]');
+    await p.click('#mcard [data-gpd="line:-1"]');
+    await p.click('#mcard .gpp [data-gpp] >> nth=9');
+    await p.click('#mcard .gpa >> nth=0');
+    if ((await p.locator('#mcard [data-gpj]').count()) !== 1) errs.push('no job after asking a player something');
+    await shot('plan-pre');
+    await overflow('plan-pre');
+    const xi = await p.evaluate(() => __lp.G.teams[0].squad.map(q => q.id).join());
+    await p.click('#mcard [data-gpgo]');
     await p.waitForTimeout(1500);
     await shot('match');
     await overflow('match');
@@ -222,8 +231,22 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.click('#names');
     if (await p.evaluate(() => { const c = document.querySelector('#match .ctl'); return c.scrollWidth > c.clientWidth + 1; }))
       errs.push('match buttons do not fit');
+    /* a substitution waits for the next dead ball; on a phone the plan opens over the match */
+    const pl = tag === 'phone' ? '#mcard' : '#planSide';
+    if (tag === 'phone') await p.click('#planBtn');
+    await p.click(`${pl} [data-gpt="subs"]`);
+    await p.click(`${pl} .gpp [data-gpp] >> nth=8`);
+    await p.click(`${pl} [data-gpin]:not([disabled]) >> nth=0`);
+    if ((await p.evaluate(() => __lp.M.wait.length + '/' + __lp.M.subs[0])) !== '1/0')
+      errs.push('the substitute is not waiting on the touchline');
+    await shot('plan-subs');
+    await overflow('plan-subs');
+    if (tag === 'phone') await p.click('#mcard [data-gpgo]');
     await p.click('#skip');
     await p.waitForSelector('#modal.on #ftGo', { timeout: 60000 });
+    if ((await p.evaluate(() => __lp.M.subs[0])) < 1) errs.push('the substitute never came on');
+    if ((await p.evaluate(() => __lp.G.teams[0].squad.map(q => q.id).join())) !== xi)
+      errs.push('the line-up changed after the match');
     await shot('fulltime');
     await p.click('#ftGo');
     /* week 2: the first round of the cup on Wednesday, forced level so it goes to penalties */

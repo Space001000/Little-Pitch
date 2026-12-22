@@ -106,6 +106,7 @@ function startMatch(fr, cup) {
     lastMsgT: -9,
     skip: false
   };
+  planStart();
   M.lift = M.friendly || (cup && cup.final) ? 0 : homeLift(M.home);
   [US(), opp].forEach((T, ti) => {
     const sl = FORM[T.tactic.form];
@@ -178,7 +179,7 @@ function startMatch(fr, cup) {
   $('#hub').style.display = 'none';
   $('#match').style.display = 'block';
   $('#skip').disabled = false;
-  shoutUI();
+  planUI(true);
   $('#mHome').innerHTML =
     badgeH(US()) + `<span>${esc(US().name)}${M.home === 0 || (cup && cup.final) ? '' : ' (A)'}</span>`;
   $('#mAway').innerHTML =

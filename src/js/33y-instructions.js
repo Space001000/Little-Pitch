@@ -22,6 +22,8 @@ const INS = {
     fits: s => !wideS(s) && s[2] === 'DF'
   }
 };
+/* what he is asked in this match: a job from the game plan goes over his standing instructions */
+const insOf = m => m.ins || m.p.ins;
 const wideS = s => Math.abs(s[1] - 0.5) > 0.25;
 /* traits that make an instruction come naturally (+) or go against the grain (−) */
 const INS_FIT = {
@@ -50,7 +52,7 @@ function insFollow(p, key, lv) {
 }
 /* the instruction's pull for this player where he is playing: −1..1, 0 when he has none or it doesn't fit */
 function insK(m, key) {
-  const lv = m.p.ins && m.p.ins[key];
+  const lv = insOf(m)?.[key];
   if (!lv || m.gk || !insFits(key, m.sl)) return 0;
   return lv * insFollow(m.p, key, lv);
 }
@@ -58,7 +60,7 @@ function insK(m, key) {
 const insMul = (m, key, amt) => Math.max(0.1, 1 + amt * insK(m, key));
 /* added to an option's value next to his habits */
 function insBias(m, o, D) {
-  if (!m.p.ins) return 0;
+  if (!insOf(m)) return 0;
   let v = 0;
   const P = PREF.ins;
   const s = insK(m, 'sho');
@@ -117,7 +119,7 @@ const INS_LINES = {
   ]
 };
 function insSay(m, key) {
-  if (m.ti !== 0 || M.skip || !m.p.ins || RV() > PREF.ins.sayChance) return;
+  if (m.ti !== 0 || M.skip || !insOf(m) || RV() > PREF.ins.sayChance) return;
   const c = (M.insSaid = M.insSaid || { n: 0, who: {}, used: {} }),
     id = m.p.id + ':' + M.half;
   if (c.n >= 3 || c.who[id]) return;
@@ -130,7 +132,7 @@ function insSay(m, key) {
 }
 /* after a choice: was this the instructed thing, at a moment worth a line? */
 function insNotice(m, o, D) {
-  if (!m.p.ins || m.ti !== 0) return;
+  if (!insOf(m) || m.ti !== 0) return;
   if (o.k === 'shoot' && insK(m, 'sho') > 0 && D > 18) insSay(m, 'sho');
   else if (o.k === 'pass' && (o.kind === 'through' || o.line) && insK(m, 'pas') > 0) insSay(m, 'pas');
   else if (o.k === 'drib' && o.cut && insK(m, 'wing') > 0) insSay(m, 'wing');

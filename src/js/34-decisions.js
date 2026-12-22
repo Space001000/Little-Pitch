@@ -262,7 +262,7 @@ function sideChoose(m, opts, press) {
     f = T.fam[T.tactic.style] / 100;
   for (const o of opts) {
     o.v *= PREF.side.scale;
-    if (m.p.ins) o.v += insBias(m, o, 99);
+    if (insOf(m)) o.v += insBias(m, o, 99);
     formBias(m, o);
   }
   return choose(m, opts, f, press)[0];
@@ -334,13 +334,13 @@ function decide(m) {
     if (vis.length) opts.splice(0, opts.length, ...vis);
   }
   /* the manager's instructions for him, before dribbles are narrowed down, so Cut inside can keep the cut in the running */
-  if (m.p.ins) for (const o of opts) o.v += insBias(m, o, D);
+  if (insOf(m)) for (const o of opts) o.v += insBias(m, o, D);
   /* dribbling is one idea, not seven: only his two best directions stay in the running */
   {
     const dr = opts.filter(o => o.k === 'drib').sort((a, c) => c.v - a.v);
     for (const o of dr.slice(2)) opts.splice(opts.indexOf(o), 1);
   }
-  for (const o of opts) o.v += habit(m, o, D, press) + shoutBias(m, o, D);
+  for (const o of opts) o.v += habit(m, o, D, press);
   sparkBias(m, c, opts);
   /* first time: the move was planned, and if the ball is on he plays it without a second thought */
   let first = null;

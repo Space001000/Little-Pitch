@@ -127,7 +127,9 @@ function draw() {
     const r = Math.floor(b.rot * 2) % 4;
     c.fillRect(bx - 1 + (r === 1 || r === 2 ? 1 : 0), y + (r > 1 ? 1 : 0), 1, 1);
   };
-  const items = [...M.ms, ...(M.ref && !M.replay ? [M.ref] : [])].sort((a, q) => iy(a) - iy(q));
+  const items = [...M.ms, ...(M.replay ? [] : M.side || []), ...(M.ref && !M.replay ? [M.ref] : [])].sort(
+    (a, q) => iy(a) - iy(q)
+  );
   let drawn = false;
   drawGoalBack(c, cam, 0, bX, bY, bH);
   drawGoalBack(c, cam, 1, bX, bY, bH);
@@ -219,6 +221,20 @@ function draw() {
   if (!drawn) drawBall();
   drawGoalFront(c, cam, 0);
   drawGoalFront(c, cam, 1);
+  /* a hurt player keeps a small red cross over his head until he goes off */
+  if (!M.replay && !M.cele)
+    for (const m of M.ms) {
+      if (!m.inj) continue;
+      const [gx, gy, q] = at(m),
+        hy = gy - Math.round((m.stun > 0 ? 16 : 34) * q);
+      c.fillStyle = OUT;
+      c.fillRect(gx - 4, hy - 4, 9, 9);
+      c.fillStyle = '#fff';
+      c.fillRect(gx - 3, hy - 3, 7, 7);
+      c.fillStyle = '#d92f2f';
+      c.fillRect(gx - 1, hy - 3, 3, 7);
+      c.fillRect(gx - 3, hy - 1, 7, 3);
+    }
   /* the referee's card, held up over the player for a moment */
   if (M.card && M.card.t > M.t && !M.replay && !(M.ref && refPose() === 'p')) {
     const [gx, gy, q] = at(M.card.m),
@@ -347,7 +363,7 @@ function hud(force) {
     $('#tick').innerHTML = (R_ ? '<li class="rpl"><b>▶</b>Replay</li>' : '') + lines.map(logLine).join('');
     M.dirty = false;
   }
-  shoutUI();
+  planUI();
   const st = statsHTML();
   if (st !== hud.st) {
     hud.st = st;

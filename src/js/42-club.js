@@ -285,7 +285,7 @@ function preDay(el) {
  <div class="vs">${badgeH(t)}<h2>${esc(t.name)}</h2></div>
  <div class="rowl"><span>Your XI ${rating(US()).toFixed(0)}</span><span>Their XI ${rating(t).toFixed(0)}</span></div>
  <p class="note" style="margin:6px 0">Try new players and formations: it doesn't count. Playing your style here also builds familiarity. Five substitutions allowed.</p>
- <div class="seg"><button class="go" id="kickP" style="flex:2">Kick off ▶</button><button id="preSkip" style="flex:1">Skip it, rest</button></div>
+ ${planBtn(t)}<div class="seg"><button class="go" id="kickP" style="flex:2">Kick off ▶</button><button id="preSkip" style="flex:1">Skip it, rest</button></div>
  ${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }
 function preOver(played) {

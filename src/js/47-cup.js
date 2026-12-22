@@ -245,7 +245,7 @@ function cupDay(el) {
  ${ban.length ? `<p class="note" style="margin:0 0 6px">🟥 Suspended for this tie: ${ban.map(p => pName(p)).join(', ')}.</p>` : ''}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${o.col === '#eef3f7' ? '#9fb3c8' : o.col}"></i></div>
- <button class="go" id="kickC">Kick off ▶</button>${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
+ ${planBtn(o)}<button class="go" id="kickC">Kick off ▶</button>${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }
 /* the other days: one line about the tie to come */
 function cupLine() {

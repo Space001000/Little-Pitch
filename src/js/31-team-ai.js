@@ -5,6 +5,7 @@ function lineStep() {
     poss = b.owner ? b.owner.ti : b.last ? b.last.ti : -1;
   for (const ti of [0, 1]) {
     const ment = M.teams[ti].tactic.ment - 1,
+      dial = M.teams[ti].tactic.line || 0,
       bd = fx(b.x, ti);
     /* with the ball out wide near our goal, the back line drops into the box to defend the cross */
     const wideIn = poss !== ti && bd < 36 && Math.abs(b.y - PH / 2) > 13;
@@ -17,7 +18,10 @@ function lineStep() {
               ? clamp(bd - 21, 10, 32 + ment * 10)
               : clamp(bd - 17, 11, 38 + ment * 10),
       sp = (poss === ti ? (bd > M.line[ti] + 30 ? 7 : 4.5) : 6) * DT;
-    M.line[ti] += clamp(tgt - M.line[ti], -sp, sp);
+    /* the manager's line: deeper or higher than the team would stand by itself */
+    const want =
+      dial && !wideIn ? clamp(tgt + dial * (poss === ti ? PREF.plan.lineOn : PREF.plan.lineOff), 8, 58) : tgt;
+    M.line[ti] += clamp(want - M.line[ti], -sp, sp);
   }
 }
 const onside = (m, x) => {
@@ -119,9 +123,9 @@ function offBall(m, poss) {
       (r === 'MF' && m.sl[3] !== 'DM' && R() < 0.3) ||
       (r === 'DF' &&
         wide &&
-        (T.tactic.style === 'wing' || T.tactic.ment === 2 || (m.p.ins && insK(m, 'fb') > 0)) &&
+        (T.tactic.style === 'wing' || T.tactic.ment === 2 || (insOf(m) && insK(m, 'fb') > 0)) &&
         R() <
-          (m.p.ins && insK(m, 'fb') > 0 && T.tactic.style !== 'wing' && T.tactic.ment !== 2 ? 0.15 : 0.4));
+          (insOf(m) && insK(m, 'fb') > 0 && T.tactic.style !== 'wing' && T.tactic.ment !== 2 ? 0.15 : 0.4));
     if (
       m.run <= 0 &&
       runner &&
@@ -130,13 +134,13 @@ function offBall(m, poss) {
         (0.25 + 0.3 * m.p.wr) *
           (r === 'FW' ? 1 : 0.5) *
           (has(m.p, 'speed') ? 1.5 : 1) *
-          (m.p.ins ? insMul(m, 'st', PREF.ins.runBehind) : 1)
+          (insOf(m) ? insMul(m, 'st', PREF.ins.runBehind) : 1)
     ) {
       const ll = lastLine(m.ti),
         px = clamp(ll + rnd(6, 14), 10, PW - 4);
       m.run = rnd(1.8, 3.2);
       emit('run', { m });
-      if (m.p.ins && insK(m, 'st') > 0) insSay(m, 'st');
+      if (insOf(m) && insK(m, 'st') > 0) insSay(m, 'st');
       m.rx = m.ti ? PW - px : px;
       m.ry = clamp(ay * 0.6 + m.y * 0.4 + rnd(-7, 7), 3, PH - 3);
     }
@@ -282,7 +286,7 @@ function offBall(m, poss) {
       /* tight near the ball and near our goal; further away he drops off his man and covers the space inside.
          The ball being played to his man brings him back in close */
       const near = b.recv === q ? 0 : clamp((dBall - 9) * 0.28, 0, 6) + clamp((d - 24) * 0.08, 0, 3),
-        cbK = m.p.ins ? insK(m, 'cb') : 0,
+        cbK = insOf(m) ? insK(m, 'cb') : 0,
         tight =
           (1.8 + near + (1 - m.p.aw) * 1.5 + (has(m.p, 'watch') ? 2.5 : 0)) * (1 - PREF.ins.stepTight * cbK),
         zone = b.recv === q ? 0.1 : clamp((dBall - 12) / 30, 0.2, 0.55);
@@ -352,13 +356,13 @@ function findSpace(m, ax, ay) {
   /* on the shoulder of the last defender */
   if (
     r === 'FW' &&
-    R() < (has(p, 'poacher') ? 0.9 : 0.35) * (p.ins ? insMul(m, 'st', PREF.ins.runBehind) : 1)
+    R() < (has(p, 'poacher') ? 0.9 : 0.35) * (insOf(m) ? insMul(m, 'st', PREF.ins.runBehind) : 1)
   )
     cand.push([at(L - rnd(0.5, 2)), PH / 2 + (ay - PH / 2) * 0.5 + rnd(-5, 5)]);
   /* dropping deep to get on the ball */
   if (
-    (has(p, 'play') || (r === 'FW' && p.ps.ego < 0.4) || (p.ins && insK(m, 'st') < 0)) &&
-    R() < 0.5 * (p.ins ? insMul(m, 'st', -PREF.ins.dropDeep) : 1)
+    (has(p, 'play') || (r === 'FW' && p.ps.ego < 0.4) || (insOf(m) && insK(m, 'st') < 0)) &&
+    R() < 0.5 * (insOf(m) ? insMul(m, 'st', -PREF.ins.dropDeep) : 1)
   )
     cand.push([at(fx(ref.x, ti) + rnd(4, 10)), ref.y + rnd(-9, 9)]);
   const opps = M.ms.filter(o => o.ti !== ti),
@@ -406,7 +410,8 @@ function pressNow(ti, own) {
   const T = M.teams[ti],
     up = fx(own.x, own.ti),
     ctr = T.tactic.style === 'counter',
-    zone = (ctr ? [60, 52, 44] : [50, 28, 8])[T.tactic.ment];
+    dial = T.tactic.press || 0,
+    zone = (ctr ? [60, 52, 44] : [50, 28, 8])[T.tactic.ment] - dial * PREF.plan.pressZone;
   M.press = M.press || [0, 0];
   if (up > zone || up > 78) return true;
   /* a Counter side lets them have it up the pitch and waits */
@@ -416,7 +421,7 @@ function pressNow(ti, own) {
     wide = Math.abs(own.y - PH / 2) > 27,
     fresh = M.t - (own.rcvT ?? -9) < 0.6 && own.cd > 0.1,
     near = M.ms.filter(m => m.ti === ti && !m.gk && d2(m, own) < 9).length;
-  if ((back || wide || fresh) && near >= 2) {
+  if (dial >= 0 && (back || wide || fresh) && near >= 2) {
     M.press[ti] = M.t + 2.5;
     return true;
   }
@@ -456,7 +461,15 @@ function think() {
         }
         const s2 = srt.find(m => !ch.has(m)),
           high = fx(own.x, ti) > PW * 0.62;
-        if (s2 && d2(s2, own) < ((M.teams[ti].tactic.ment === 2 ? 16 : 9) + (high ? 6 : 0)) * s2.p.agg + 2)
+        if (
+          s2 &&
+          d2(s2, own) <
+            ((M.teams[ti].tactic.ment === 2 ? 16 : 9) +
+              (high ? 6 : 0) +
+              (M.teams[ti].tactic.press || 0) * PREF.plan.pressMan) *
+              s2.p.agg +
+              2
+        )
           ch.add(s2);
       } else if (srt[0]) {
         ch.add(srt[0]);
@@ -670,6 +683,7 @@ function move(m) {
     m.fit -
       ((DT * MPS) / 0.5) *
         (has(m.p, 'engine') ? 0.5 : 1) *
+        (1 + (M.teams[m.ti].tactic.press || 0) * PREF.plan.pressLegs) *
         (0.045 + (sp / sMax) * 0.1) *
         (1.45 - m.p.sta / 100)
   );

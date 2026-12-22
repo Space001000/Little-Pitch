@@ -248,15 +248,21 @@ function matchInjury(m) {
   if (!T || injured(T) >= MAX_INJ) return;
   if (R() < 0.035 * (1 + (100 - m.fit) / 60) * (m.p.pkind === 'fragile' ? 2 : 1)) {
     m.inj = true;
+    m.injAt = M.t;
+    /* he stays down for a while before he tries to carry on */
+    m.stun = Math.max(m.stun, 3);
     (M.injT = M.injT || [0, 0])[m.ti] = 1;
-    say(`🩹 ${m.p.name} is hurt... he'll have to play on, limping.`, m.ti === 0);
+    say(`${m.p.name} is down and holding his leg. That looks painful.`, '🩹');
   }
 }
 /* after the final whistle: the limping players are out for a while */
 function settleInjuries() {
-  for (const m of M.ms.concat(M.sent || []))
+  for (const m of [...M.ms, ...(M.sent || []), ...(M.subOff || [])])
     if (m.inj) {
-      m.p.inj = m.ti === 0 ? medDays(injDays() + 2) : injDays() + 2;
+      /* every quarter of an hour he plays on makes it a day longer */
+      const on = Math.max(0, (m.off || M.t) - (m.injAt || 0)) * MPS,
+        days = injDays() + 2 + Math.floor(on / 15);
+      m.p.inj = m.ti === 0 ? medDays(days) : days;
       if (m.ti === 0) (M.disc2 = M.disc2 || []).push(`🩹 ${nm(m.p)} is out for ${m.p.inj} days.`);
     }
 }

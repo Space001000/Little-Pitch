@@ -91,11 +91,3 @@ window.__lp = {
     cancelAnimationFrame(raf);
   }
 };
-
-/* match day: subs and touchline shouts */
-$('#shouts').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b || !M) return;
-  if (b.id === 'subBtn') openSubs();
-  else if (b.dataset.sh) shout(b.dataset.sh);
-});

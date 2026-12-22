@@ -241,6 +241,7 @@ function step() {
   }
   if (M.pause > 0) {
     M.pause -= DT;
+    subTick();
     if (M.cele) {
       const C = M.cele;
       C.t = (C.t || 0) + DT;
@@ -328,7 +329,8 @@ function step() {
   }
   M.t += DT;
   aiSubs();
-  shoutTick();
+  subTick();
+  planTick();
   const mn = M.t * MPS;
   if (M.half === 1 && mn >= 45 && !M.ball.shot) {
     halftime();
@@ -395,16 +397,12 @@ function halftime() {
   for (const m of M.ms) m.fit = Math.min(100, m.fit + 6);
   M.half = 2;
   if (M.skip) {
+    subsAtBreak();
     kickoff(1);
     return;
   }
   M.state = 'ht';
-  htModal();
-}
-function htModal() {
-  openModal(
-    `<h2>Half-time · ${M.score[0]}–${M.score[1]}</h2><p class="note">Have a word in the dressing room. Changes apply for the second half.</p><button id="htSubs" style="margin-bottom:10px">🔁 Substitutions (${subsMax() - M.subs[0]} left)</button><div id="htT">${tacticsHTML(true)}</div><button class="go" id="htGo" style="margin-top:12px">Back out there ▶</button>`
-  );
+  openPlan();
 }
 function fulltime() {
   if (!M.ftWalked) {
@@ -415,6 +413,8 @@ function fulltime() {
     return;
   }
   M.state = 'ft';
+  M.wait = [];
+  M.side = [];
   emit('fulltime');
   cancelAnimationFrame(raf);
   draw();

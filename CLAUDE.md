@@ -72,6 +72,13 @@ plain one. He learns a position by playing there (`37d-positions.js`).
 How much players lean towards each choice lives in `PREF` (`src/js/33w-prefs.js`), one named entry per number.
 Never merge two entries because they share a value: they mean different things. Add new preferences there, not as bare numbers in the decision code.
 
+## Match orders
+`38c-gameplan.js`: the dials (line, press, mentality), at most three jobs, the assistant's remarks. They count for one
+match: `G.plan` before kick-off, `M.plan` during it. Never write them to the club's tactics or to `p.ins`; ask `insOf(m)` what
+a man on the pitch is told to do. Everything on normal must leave a match unchanged. Each choice shows its price, and the price has to be real.
+Substitutions (`38b-matchday.js`) are asked for (`askSub`), wait in `M.wait` and happen at a dead ball (`subTick`). The squad
+list is never swapped. `M.side` holds men beside the pitch, who are only drawn.
+
 ## Match time
 A match is about 6.5 minutes of football (45 match minutes pass in about 195 seconds of play). Shots are few and
 go in often, so goals react strongly to finishing changes and one seed set swings by ±0.5. Judge a goal change

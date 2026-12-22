@@ -120,6 +120,14 @@ const PREF = {
     wobble: 0.01, // the team has just conceded
     form: 0.012 // + this per point of bad form or mood
   },
+  /* the game plan's dials, one step from normal */
+  plan: {
+    lineOff: 8, // metres the back line moves without the ball
+    lineOn: 4, // and with it
+    pressZone: 18, // metres the pressing zone grows or shrinks
+    pressLegs: 0.6, // how much faster pressing high tires them (and sitting off spares them)
+    pressMan: 5 // metres further (or less far) a second man goes to help press
+  },
   /* player instructions (33y-instructions.js): each is scaled by how closely he follows it (0.2 to 1) */
   ins: {
     followBase: 0.6, // how closely an average player follows an instruction

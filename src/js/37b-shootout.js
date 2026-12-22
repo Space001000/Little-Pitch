@@ -21,6 +21,8 @@ function soOrder(ti) {
 function startShootout() {
   const b = M.ball;
   Object.assign(b, { vx: 0, vy: 0, vh: 0, h: 0, owner: null, shot: null, recv: null });
+  M.wait = [];
+  M.side = [];
   M.rs = M.dead = M.hands = M.cele = M.counter = M.lateCard = null;
   M.banner = { t: 2.6, col: '#e9efe6', txt: 'PENALTIES' };
   refCall('whistle', PW / 2, PH / 2);
