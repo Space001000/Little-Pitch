@@ -240,6 +240,11 @@ function renderSquad() {
              : p.yc === BAN_YELLOWS - 1
                ? '<span class="tg warn">on 2 yellows</span>'
                : '',
+         unhappy(p)
+           ? '<span class="tg bad">unhappy</span>'
+           : p.ask
+             ? '<span class="tg warn">wants games</span>'
+             : '',
          p.con <= 1 && p.renew !== 'yes' && !p.lastYr ? '<span class="tg warn">contract ends</span>' : '',
          ...(p.tr || [])
            .filter(t => t.found)

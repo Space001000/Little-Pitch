@@ -5564,6 +5564,11 @@ function renderSquad() {
              : p.yc === BAN_YELLOWS - 1
                ? '<span class="tg warn">on 2 yellows</span>'
                : '',
+         unhappy(p)
+           ? '<span class="tg bad">unhappy</span>'
+           : p.ask
+             ? '<span class="tg warn">wants games</span>'
+             : '',
          p.con <= 1 && p.renew !== 'yes' && !p.lastYr ? '<span class="tg warn">contract ends</span>' : '',
          ...(p.tr || [])
            .filter(t => t.found)
@@ -11353,6 +11358,7 @@ function sendOff(m) {
   M.ms.splice(M.ms.indexOf(m), 1);
   M.rec = [];
   M.sent = M.sent || [];
+  m.off = M.t;
   M.sent.push(m);
 }
 /* who steps up: the best striker of a dead ball, specialists first */
@@ -12203,39 +12209,8 @@ function fulltime() {
     if (t.club && t.club.fam && st in t.club.fam)
       t.club.fam[st] = Math.min(100, t.club.fam[st] + FAM_MATCH + (st === t.style0 ? FAM_KEPT : 0));
   }
-  for (const m of M.ms) {
-    const p = m.p;
-    /* form: goals and results move it, confidence decides how far */
-    const gl = M.scorers.filter(x => x.ti === m.ti && x.name === p.name).length,
-      perf = gl * 0.35 + (won[m.ti] ? 0.2 : lost[m.ti] ? -0.2 : 0) - (m.gk ? M.score[1 - m.ti] * 0.08 : 0);
-    /* the fallen talent: brilliant one week, invisible the next */
-    const swing = p.ptype === 'fallen' ? 1.8 * perf + (R() - 0.5) * 0.7 : perf;
-    p.form = clamp((p.form || 0) * 0.5 + swing * (1.3 - p.ps.cnf), -1, 1);
-    if (m.fit > 72 && has(p, 'engine')) evid(m, 'engine', 1);
-  }
-  for (const s of M.subOff || []) {
-    s.p.fit = Math.round(s.fit);
-    s.p.apps++;
-  }
-  for (const m of M.ms) {
-    m.p.fit = Math.round(m.fit);
-    m.p.apps++;
-    /* match minutes help young players grow */
-    if (m.ti === 0) {
-      const p = m.p,
-        ks = m.gk
-          ? ['ref', 'rch', 'hnd']
-          : {
-              CB: ['tac', 'str'],
-              FB: ['pac', 'tac'],
-              DM: ['tac', 'pas'],
-              CM: ['pas', 'sta'],
-              W: ['pac', 'drb'],
-              ST: ['sho', 'str']
-            }[p.np] || ['pas'];
-      for (const k of ks) grow(p, k, 0.18 * GR[p.pot[k]] * ageF(p.age) * (p.age <= 23 ? 1 : 0.4));
-    }
-  }
+  settleMinutes(won, lost);
+  for (const m of M.ms) if (m.fit > 72 && has(m.p, 'engine')) evid(m, 'engine', 1);
   settleInjuries();
   if (M.cup) {
     const o = cupOver();
@@ -12252,7 +12227,7 @@ function fulltime() {
     save();
     ftHTML = `<div class="rowl"><span>Full time · Friendly</span><span>${M.score[0] > M.score[1] ? 'A good run-out' : M.score[0] < M.score[1] ? 'Only a friendly...' : 'Honours even'}</span></div>
   ${ftScoreHTML(M.score[0], M.score[1], scorersHTML)}
-  ${statsHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+  ${statsHTML()}${grewHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
     openModal(ftHTML);
     return;
   }
@@ -12315,7 +12290,7 @@ function scorersHTML(ti) {
 function ftLeagueHTML(sc, us, th, w, res) {
   return `<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
   ${ftScoreHTML(us, th, sc)}
-  ${statsHTML()}${M.fin ? `<div class="res">💰 ${M.fin.gate ? `Gate: ${M.fin.att.toLocaleString('en-GB')} fans, +${money(M.fin.gate)}. ` : ''}Wages: −${money(M.fin.w)}. Cash now ${money(G.club.cash)}.${(M.fin.notes || []).map(t => `<br>${esc(t)}`).join('')}</div>` : ''}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${pName(d.p)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+  ${statsHTML()}${M.fin ? `<div class="res">💰 ${M.fin.gate ? `Gate: ${M.fin.att.toLocaleString('en-GB')} fans, +${money(M.fin.gate)}. ` : ''}Wages: −${money(M.fin.w)}. Cash now ${money(G.club.cash)}.${(M.fin.notes || []).map(t => `<br>${esc(t)}`).join('')}</div>` : ''}${grewHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${pName(d.p)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
 }
 const cardsOf = ti =>
   (M.cards || [])
@@ -12719,6 +12694,138 @@ const winnerTi = () =>
 const soDots = ti =>
   `<span class="sod">${[...M.so.kicks[ti].slice(-5), ...Array(Math.max(0, 5 - M.so.kicks[ti].length)).fill(null)].map(x => `<i class="${x == null ? '' : x ? 'ok' : 'no'}"></i>`).join('')}</span>`;
 
+/* ===== 37c-minutes.js ===== */
+/* ---------- minutes: who played how long, who grew from it, and who wants more games ---------- */
+/* everyone who took part, with the minutes he got. m.on is when a substitute came on; off, when a man went off */
+function playedList() {
+  const end = Math.max(M.t, 1),
+    row = (m, off, fit) => ({
+      p: m.p,
+      ti: m.ti,
+      gk: !!m.gk,
+      fit,
+      min: Math.round(90 * clamp((off - (m.on || 0)) / end, 0, 1))
+    });
+  return [
+    ...(M.subOff || []).map(s => row(s, s.off, s.fit)),
+    ...(M.sent || []).map(m => row(m, m.off, m.fit)),
+    ...M.ms.map(m => row(m, end, m.fit))
+  ];
+}
+/* what a match teaches, by natural position */
+const PLAY_STATS = {
+  CB: ['tac', 'str'],
+  FB: ['pac', 'tac'],
+  DM: ['tac', 'pas'],
+  CM: ['pas', 'sta'],
+  W: ['pac', 'drb'],
+  ST: ['sho', 'str']
+};
+/* fitness, form, games and growth, each by the minutes played */
+function settleMinutes(won, lost) {
+  const list = playedList(),
+    grew = [];
+  for (const { p, ti, gk, fit, min } of list) {
+    const f = min / 90,
+      gl = M.scorers.filter(x => x.ti === ti && x.name === p.name).length,
+      team = (won[ti] ? 0.2 : lost[ti] ? -0.2 : 0) - (gk ? M.score[1 - ti] * 0.08 : 0),
+      perf = gl * 0.35 + team * f;
+    /* the fallen talent: brilliant one week, invisible the next */
+    const swing = p.ptype === 'fallen' ? 1.8 * perf + (R() - 0.5) * 0.7 * f : perf;
+    p.form = clamp((p.form || 0) * (1 - 0.5 * f) + swing * (1.3 - p.ps.cnf), -1, 1);
+    p.fit = Math.round(fit);
+    p.apps++;
+    p.mins = (p.mins || 0) + min;
+    /* match minutes help young players grow */
+    if (ti !== 0) continue;
+    const ks = gk ? ['ref', 'rch', 'hnd'] : PLAY_STATS[p.np] || ['pas'];
+    for (const k of ks) grow(p, k, 0.18 * f * GR[p.pot[k]] * ageF(p.age) * (p.age <= 23 ? 1 : 0.4), grew);
+  }
+  M.grew = grew;
+  wantGames(new Map(list.filter(x => x.ti === 0).map(x => [x.p, x.min])));
+}
+function grewHTML() {
+  const by = new Map();
+  for (const [p, k] of M.grew || []) by.set(p, [...(by.get(p) || []), SN[k]]);
+  return by.size
+    ? `<div class="res">📈 Grew from playing: ${[...by].map(([p, ks]) => `<b>${esc(p.name)}</b> (${[...new Set(ks)].join(', ')})`).join(', ')}.</div>`
+    : '';
+}
+
+/* ----- a good player who hardly plays asks for games ----- */
+/* p.out: matches in a row without a real part in them. p.ask: he has asked; got: matches of a half or more since,
+   miss: matches he has been left out of since. A few more of those and he is unhappy */
+const HALF_MIN = 40 /* a half, give or take the added time */,
+  ASK_GOT = 2,
+  ASK_MISS = 3;
+const askAfter = p => (p.ps.ego > 0.7 ? 3 : p.ps.ego < 0.3 ? 5 : 4);
+const unhappy = p => !!p.ask && p.ask.miss >= ASK_MISS;
+/* good enough to expect games: better than at least three of the men picked ahead of him (a keeper: than the keeper) */
+function expectsGames(p, xi) {
+  if (p.lastYr || p.trial || p.age <= 18) return false;
+  const gk = p.pos === 'GK',
+    worse = xi.filter(q => (q.pos === 'GK') === gk && best(q) < best(p)).length;
+  return worse >= (gk ? 1 : 3);
+}
+function wantGames(mins) {
+  const T = US(),
+    D = (M.disc2 = M.disc2 || []),
+    xi = [...mins.keys()],
+    asks = [];
+  for (const p of T.squad) {
+    const min = mins.get(p) || 0;
+    /* a friendly keeps a man patient, but doesn't settle a promise */
+    if (M.friendly) {
+      if (min >= HALF_MIN) p.out = 0;
+      continue;
+    }
+    if (min >= HALF_MIN) {
+      p.out = 0;
+      if (p.ask && ++p.ask.got >= ASK_GOT) {
+        delete p.ask;
+        p.form = clamp((p.form || 0) + 0.15, -1, 1);
+        D.push(`🙂 ${nm(p)} is happy with the games he is getting.`);
+      }
+      continue;
+    }
+    /* injured or suspended: nobody's fault */
+    if (p.inj > 0 || banned(p, M.comp)) continue;
+    /* coming on late is better than nothing: it doesn't count against you */
+    if (min > 0) continue;
+    p.out = (p.out || 0) + 1;
+    if (p.ask) {
+      p.ask.miss++;
+      if (unhappy(p)) p.form = Math.min(p.form || 0, Math.max(-0.6, (p.form || 0) - 0.15));
+      if (p.ask.miss === ASK_MISS)
+        D.push(
+          `😠 ${nm(p)} is fed up with sitting out. He won't sign a new contract while it stays like this.`
+        );
+    } else if (p.out >= askAfter(p) && expectsGames(p, xi)) asks.push(p);
+  }
+  /* one at a time, and never more than two waiting for an answer */
+  if (asks.length && T.squad.filter(p => p.ask).length < 2) {
+    const p = asks.sort((a, b) => best(b) - best(a))[0];
+    p.ask = { got: 0, miss: 0 };
+    D.push(`🙋 ${nm(p)} came to see you. He has missed ${p.out} matches in a row and wants to play.`);
+  }
+}
+/* for his card: what he wants, and how it is going */
+const askNote = p =>
+  !p.ask
+    ? ''
+    : unhappy(p)
+      ? `He is unhappy about sitting out and won't sign a new contract. ${ASK_GOT - p.ask.got === 1 ? 'One more match' : 'Two matches'} of at least a half would settle it.`
+      : `He has asked for more games. ${ASK_GOT - p.ask.got === 1 ? 'One more match' : 'Two matches'} of at least a half would settle it.`;
+/* a new season starts with a clean slate */
+function minutesNewSeason() {
+  for (const T of G.teams)
+    for (const p of T.squad) {
+      delete p.ask;
+      delete p.out;
+      delete p.mins;
+    }
+}
+
 /* ===== 38-counter.js ===== */
 /* ---------- counter-attacks: win the ball while the other side is upfield, and break before they get back ---------- */
 /* a team that wins the ball in open play with few opponents between it and goal switches to "counter" for a few seconds:
@@ -12916,7 +13023,7 @@ function makeSub(m, pIn) {
   const T = teamOf(m.ti),
     pOut = m.p;
   persona(pIn);
-  (M.subOff = M.subOff || []).push({ p: pOut, fit: m.fit, ti: m.ti });
+  (M.subOff = M.subOff || []).push({ p: pOut, fit: m.fit, ti: m.ti, gk: m.gk, on: m.on, off: M.t });
   M.subs[m.ti]++;
   /* the squad list follows: the new man takes the old one's slot */
   const i = T.squad.indexOf(pOut),
@@ -12925,6 +13032,7 @@ function makeSub(m, pIn) {
   if (M.ball.owner === m) M.ball.owner = null;
   Object.assign(m, {
     p: pIn,
+    on: M.t,
     fit: pIn.fit,
     inj: false,
     yel: false,
@@ -13093,7 +13201,7 @@ function friendlyCard() {
   const f = G.fr;
   if (!f || f.wk !== G.week) return '';
   if (f.state === 'offer' && G.day === 0)
-    return `<div class="res fr"><b>📨 ${esc(frTeam(f).name)}</b> ${esc(f.line)}<br><small>A local side from outside the league. Good for morale and minutes for your bench; it costs fitness like a real match.</small><div class="seg" style="margin-top:8px"><button class="go" id="frYes" style="flex:1">Accept</button><button id="frNo" style="flex:1">No thanks</button></div></div>`;
+    return `<div class="res fr"><b>📨 ${esc(frTeam(f).name)}</b> ${esc(f.line)}<br><small>A local side from outside the league. Good for morale. Young players grow from the minutes, and it keeps the bench patient. It costs fitness like a real match.</small><div class="seg" style="margin-top:8px"><button class="go" id="frYes" style="flex:1">Accept</button><button id="frNo" style="flex:1">No thanks</button></div></div>`;
   if (f.state === 'yes' && G.day === 0)
     return `<div class="res fr">🤝 Friendly against <b>${esc(frTeam(f).name)}</b> on Wednesday.</div>`;
   return '';
@@ -13621,7 +13729,7 @@ function openCard(p) {
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
   <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}${p.tall ? ' · tall' : ''}</span><span>Ovr ${best(p)}</span></div>
-  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.lastYr ? '<p class="note" style="margin:0 0 6px">This is his last season. He retires in the summer.</p>' : ''}${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
+  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.lastYr ? '<p class="note" style="margin:0 0 6px">This is his last season. He retires in the summer.</p>' : ''}${p.ask ? `<p class="note" style="margin:0 0 6px">${askNote(p)}</p>` : ''}${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
     .join('')}</div>
@@ -13639,7 +13747,7 @@ function openCard(p) {
   }
   <p class="note">${found.length ? 'There may be more to him. ' : 'Nothing discovered yet. '}Watch him play to find out what makes him tick.</p>
   <h3>Off the pitch</h3><p class="note" style="margin-top:0">${p.goals ? `Celebrates with a ${cn}. ` : "Hasn't scored for us yet, so nobody knows how he celebrates. "}${p.sup ? `He ${p.sup}.` : ''}</p>
-  <h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div><div><b>${p.ast || 0}</b><span>Assists</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div><div><b>${hl.magic || 0}</b><span>Moments of magic</span></div>`}</div>${p.best ? `<p class="note">⚽ Best goal: ${esc(p.best.desc)} v ${esc(p.best.opp)} (season ${p.best.se}, week ${p.best.wk}).</p>` : ''}
+  ${p.mins ? `<p class="note" style="margin-top:0">${p.mins} minutes played this season.</p>` : ''}<h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div><div><b>${p.ast || 0}</b><span>Assists</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div><div><b>${hl.magic || 0}</b><span>Moments of magic</span></div>`}</div>${p.best ? `<p class="note">⚽ Best goal: ${esc(p.best.desc)} v ${esc(p.best.opp)} (season ${p.best.se}, week ${p.best.wk}).</p>` : ''}
   <button class="go" id="cardX" style="margin-top:14px">Close</button>`);
   const cv = $('#cardSpr'),
     c = cv.getContext('2d');
@@ -14420,6 +14528,7 @@ function clubNewSeason() {
       else p.con = X === T ? p.con : 1 + Math.floor(hashN(p.id + G.season) * 3);
     }
   for (const p of T.squad) delete p.renew;
+  minutesNewSeason();
   T.squad = T.squad.filter(p => !gone.includes(p));
   C.left = gone.map(nm);
   /* never fewer than 14: the club takes on cheap trialists */
@@ -14455,6 +14564,7 @@ const renewWage = (p, yrs) => Math.round(askWage(p) * (yrs === 3 ? 1.1 : yrs ===
 function renewBlock(p, yrs) {
   const C = G.club,
     w = renewWage(p, yrs);
+  if (unhappy(p)) return 'He wants to play more before he signs anything.';
   if (C.cash < 0 && w > p.wage) return 'In the red: the board only allows his current wage or less.';
   if (wages(US()) - p.wage + w > C.wageCap)
     return `That would take the wages over the limit (${money(C.wageCap)}/wk).`;
@@ -14559,6 +14669,12 @@ function attention() {
   const cban = ourTie() ? T.squad.filter(p => p.cban > 0) : [];
   if (cban.length)
     out.push(['warn', '🟥', `Misses the next cup tie: ${cban.map(p => esc(p.name)).join(', ')}`, 'squad']);
+  const fed = T.squad.filter(unhappy),
+    asks = T.squad.filter(p => p.ask && !unhappy(p));
+  if (fed.length)
+    out.push(['bad', '😠', `Unhappy about sitting out: ${fed.map(p => esc(p.name)).join(', ')}`, 'squad']);
+  if (asks.length)
+    out.push(['warn', '🙋', `Wants to play more: ${asks.map(p => esc(p.name)).join(', ')}`, 'squad']);
   const bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length;
   if (bids) out.push(['ok', '📨', `${bids} bid${bids > 1 ? 's' : ''} for your players`, 'club:mkt']);
   else if (winOpen()) out.push(['ok', '🔁', 'The transfer window is open', 'club:mkt']);
@@ -16118,7 +16234,7 @@ function ftCupHTML(o) {
   ${statsHTML()}
   ${o.won && o.fin ? `<div class="res">🏆 ${esc(US().name)} have won the ${CUP_N}. The trophy goes in the cabinet on the club page.</div>` : ''}
   ${nxt ? `<div class="res">Next: ${CUP_ROUNDS[G.cup.r].toLowerCase()} against <b>${esc(tieOpp(nxt).name)}</b> (${DIV_N[divOf(nxt.h === 0 ? nxt.a : nxt.h)]}), ${venue(nxt).toLowerCase()}, in week ${CUP_WEEKS[G.cup.r] + 1}.</div>` : ''}
-  ${o.money.length ? `<div class="res">💰 ${o.money.join('<br>')}</div>` : ''}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}
+  ${o.money.length ? `<div class="res">💰 ${o.money.join('<br>')}</div>` : ''}${grewHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}
   ${o.fin ? '' : `<h3>${CUP_ROUNDS[o.r]}</h3>${G.cup.ties[o.r].map(tieRow).join('')}`}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
 }
 

@@ -215,6 +215,7 @@ function clubNewSeason() {
       else p.con = X === T ? p.con : 1 + Math.floor(hashN(p.id + G.season) * 3);
     }
   for (const p of T.squad) delete p.renew;
+  minutesNewSeason();
   T.squad = T.squad.filter(p => !gone.includes(p));
   C.left = gone.map(nm);
   /* never fewer than 14: the club takes on cheap trialists */
@@ -250,6 +251,7 @@ const renewWage = (p, yrs) => Math.round(askWage(p) * (yrs === 3 ? 1.1 : yrs ===
 function renewBlock(p, yrs) {
   const C = G.club,
     w = renewWage(p, yrs);
+  if (unhappy(p)) return 'He wants to play more before he signs anything.';
   if (C.cash < 0 && w > p.wage) return 'In the red: the board only allows his current wage or less.';
   if (wages(US()) - p.wage + w > C.wageCap)
     return `That would take the wages over the limit (${money(C.wageCap)}/wk).`;
@@ -354,6 +356,12 @@ function attention() {
   const cban = ourTie() ? T.squad.filter(p => p.cban > 0) : [];
   if (cban.length)
     out.push(['warn', '🟥', `Misses the next cup tie: ${cban.map(p => esc(p.name)).join(', ')}`, 'squad']);
+  const fed = T.squad.filter(unhappy),
+    asks = T.squad.filter(p => p.ask && !unhappy(p));
+  if (fed.length)
+    out.push(['bad', '😠', `Unhappy about sitting out: ${fed.map(p => esc(p.name)).join(', ')}`, 'squad']);
+  if (asks.length)
+    out.push(['warn', '🙋', `Wants to play more: ${asks.map(p => esc(p.name)).join(', ')}`, 'squad']);
   const bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length;
   if (bids) out.push(['ok', '📨', `${bids} bid${bids > 1 ? 's' : ''} for your players`, 'club:mkt']);
   else if (winOpen()) out.push(['ok', '🔁', 'The transfer window is open', 'club:mkt']);

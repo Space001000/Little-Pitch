@@ -25,8 +25,9 @@ Reviewed on 15 December 2026, after the engine upkeep. In order:
 6. The step back of 22 December, in this order:
    - ✅ **Names:** 1,113 surnames and 625 first names from 25 countries, so nobody shares a surname in a new game; a dice
      for the club name and the stadium name; every club has a stadium, named on Today and at kick-off.
-   - 📋 **Game time:** count real minutes (a late substitute now gets a full match of growth, a man taken off gets none),
-     show who grew from playing, and players who want more games.
+   - ✅ **Game time:** growth, form and games go by the minutes played; the full-time card says who grew. A good player
+     left out for about four matches asks for games; three more and he is unhappy: his form drops and he won't renew.
+     Two matches of at least a half settle it (`37c-minutes.js`).
    - 📋 **Sprite variety:** hairstyles, moustaches and stubble, boots, sleeves, socks, a captain's armband, grey hair.
    - 📋 **Reaction animations:** hands on the head after a miss, keepers catching and smothering, appeals, linked arms in
      a shoot-out.

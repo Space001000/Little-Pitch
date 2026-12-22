@@ -7,7 +7,7 @@ function makeSub(m, pIn) {
   const T = teamOf(m.ti),
     pOut = m.p;
   persona(pIn);
-  (M.subOff = M.subOff || []).push({ p: pOut, fit: m.fit, ti: m.ti });
+  (M.subOff = M.subOff || []).push({ p: pOut, fit: m.fit, ti: m.ti, gk: m.gk, on: m.on, off: M.t });
   M.subs[m.ti]++;
   /* the squad list follows: the new man takes the old one's slot */
   const i = T.squad.indexOf(pOut),
@@ -16,6 +16,7 @@ function makeSub(m, pIn) {
   if (M.ball.owner === m) M.ball.owner = null;
   Object.assign(m, {
     p: pIn,
+    on: M.t,
     fit: pIn.fit,
     inj: false,
     yel: false,
@@ -184,7 +185,7 @@ function friendlyCard() {
   const f = G.fr;
   if (!f || f.wk !== G.week) return '';
   if (f.state === 'offer' && G.day === 0)
-    return `<div class="res fr"><b>📨 ${esc(frTeam(f).name)}</b> ${esc(f.line)}<br><small>A local side from outside the league. Good for morale and minutes for your bench; it costs fitness like a real match.</small><div class="seg" style="margin-top:8px"><button class="go" id="frYes" style="flex:1">Accept</button><button id="frNo" style="flex:1">No thanks</button></div></div>`;
+    return `<div class="res fr"><b>📨 ${esc(frTeam(f).name)}</b> ${esc(f.line)}<br><small>A local side from outside the league. Good for morale. Young players grow from the minutes, and it keeps the bench patient. It costs fitness like a real match.</small><div class="seg" style="margin-top:8px"><button class="go" id="frYes" style="flex:1">Accept</button><button id="frNo" style="flex:1">No thanks</button></div></div>`;
   if (f.state === 'yes' && G.day === 0)
     return `<div class="res fr">🤝 Friendly against <b>${esc(frTeam(f).name)}</b> on Wednesday.</div>`;
   return '';

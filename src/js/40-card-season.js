@@ -61,7 +61,7 @@ function openCard(p) {
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
   <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}${p.tall ? ' · tall' : ''}</span><span>Ovr ${best(p)}</span></div>
-  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.lastYr ? '<p class="note" style="margin:0 0 6px">This is his last season. He retires in the summer.</p>' : ''}${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
+  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.lastYr ? '<p class="note" style="margin:0 0 6px">This is his last season. He retires in the summer.</p>' : ''}${p.ask ? `<p class="note" style="margin:0 0 6px">${askNote(p)}</p>` : ''}${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
     .join('')}</div>
@@ -79,7 +79,7 @@ function openCard(p) {
   }
   <p class="note">${found.length ? 'There may be more to him. ' : 'Nothing discovered yet. '}Watch him play to find out what makes him tick.</p>
   <h3>Off the pitch</h3><p class="note" style="margin-top:0">${p.goals ? `Celebrates with a ${cn}. ` : "Hasn't scored for us yet, so nobody knows how he celebrates. "}${p.sup ? `He ${p.sup}.` : ''}</p>
-  <h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div><div><b>${p.ast || 0}</b><span>Assists</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div><div><b>${hl.magic || 0}</b><span>Moments of magic</span></div>`}</div>${p.best ? `<p class="note">⚽ Best goal: ${esc(p.best.desc)} v ${esc(p.best.opp)} (season ${p.best.se}, week ${p.best.wk}).</p>` : ''}
+  ${p.mins ? `<p class="note" style="margin-top:0">${p.mins} minutes played this season.</p>` : ''}<h3>Career</h3><div class="hlg"><div><b>${p.apps}</b><span>Games</span></div><div><b>${p.goals}</b><span>Goals</span></div><div><b>${p.ast || 0}</b><span>Assists</span></div>${p.pos === 'GK' ? `<div><b>${hl.tip || 0}</b><span>Fingertip saves</span></div>` : `<div><b>${hl.bang || 0}</b><span>Bangers</span></div><div><b>${hl.head || 0}</b><span>Headers</span></div><div><b>${hl.magic || 0}</b><span>Moments of magic</span></div>`}</div>${p.best ? `<p class="note">⚽ Best goal: ${esc(p.best.desc)} v ${esc(p.best.opp)} (season ${p.best.se}, week ${p.best.wk}).</p>` : ''}
   <button class="go" id="cardX" style="margin-top:14px">Close</button>`);
   const cv = $('#cardSpr'),
     c = cv.getContext('2d');

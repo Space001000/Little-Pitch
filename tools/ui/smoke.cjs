@@ -199,6 +199,14 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     if (!(await p.$('#kickC'))) throw new Error('no cup tie on Wednesday of week 2');
     await shot('today-cup');
     await overflow('today-cup');
+    /* a good man on the bench has been left out for a while: after this one he asks for games */
+    const benched = await p.evaluate(() => {
+      const G = __lp.G,
+        b = G.teams[0].squad.slice(11).find(q => q.pos !== 'GK' && !(q.inj > 0));
+      for (const k of ['pac', 'sho', 'pas', 'tac', 'drb', 'tec', 'str', 'sta']) b[k] = 85;
+      Object.assign(b, { age: 24, out: 6, lastYr: false, trial: false });
+      return b.name;
+    });
     await p.click('#kickC');
     await p.evaluate(() => {
       const L = __lp;
@@ -218,9 +226,15 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.click('#skip');
     await p.waitForSelector('#modal.on #ftGo', { timeout: 60000 });
     if (!(await p.$('.ftp'))) errs.push('no penalties line on the cup full-time card');
+    if (!(await p.textContent('#mcard')).includes('came to see you')) errs.push('the benched man did not ask for games');
+    if (!(await p.evaluate(() => __lp.G.teams[0].squad.some(q => q.mins >= 90)))) errs.push('no minutes counted');
     await shot('fulltime-cup');
     await overflow('fulltime-cup');
     await p.click('#ftGo');
+    if (!(await p.textContent('#attn')).includes(`Wants to play more: ${benched}`)) errs.push('no line about him on Today');
+    await shot('today-asks');
+    await tab('squad');
+    await shot('squad-asks');
     await tab('club');
     await p.click('[data-cs="cup"]');
     await shot('club-cup-after');

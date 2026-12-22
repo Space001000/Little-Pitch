@@ -315,6 +315,6 @@ function ftCupHTML(o) {
   ${statsHTML()}
   ${o.won && o.fin ? `<div class="res">🏆 ${esc(US().name)} have won the ${CUP_N}. The trophy goes in the cabinet on the club page.</div>` : ''}
   ${nxt ? `<div class="res">Next: ${CUP_ROUNDS[G.cup.r].toLowerCase()} against <b>${esc(tieOpp(nxt).name)}</b> (${DIV_N[divOf(nxt.h === 0 ? nxt.a : nxt.h)]}), ${venue(nxt).toLowerCase()}, in week ${CUP_WEEKS[G.cup.r] + 1}.</div>` : ''}
-  ${o.money.length ? `<div class="res">💰 ${o.money.join('<br>')}</div>` : ''}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}
+  ${o.money.length ? `<div class="res">💰 ${o.money.join('<br>')}</div>` : ''}${grewHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}
   ${o.fin ? '' : `<h3>${CUP_ROUNDS[o.r]}</h3>${G.cup.ties[o.r].map(tieRow).join('')}`}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
 }

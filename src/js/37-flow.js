@@ -423,39 +423,8 @@ function fulltime() {
     if (t.club && t.club.fam && st in t.club.fam)
       t.club.fam[st] = Math.min(100, t.club.fam[st] + FAM_MATCH + (st === t.style0 ? FAM_KEPT : 0));
   }
-  for (const m of M.ms) {
-    const p = m.p;
-    /* form: goals and results move it, confidence decides how far */
-    const gl = M.scorers.filter(x => x.ti === m.ti && x.name === p.name).length,
-      perf = gl * 0.35 + (won[m.ti] ? 0.2 : lost[m.ti] ? -0.2 : 0) - (m.gk ? M.score[1 - m.ti] * 0.08 : 0);
-    /* the fallen talent: brilliant one week, invisible the next */
-    const swing = p.ptype === 'fallen' ? 1.8 * perf + (R() - 0.5) * 0.7 : perf;
-    p.form = clamp((p.form || 0) * 0.5 + swing * (1.3 - p.ps.cnf), -1, 1);
-    if (m.fit > 72 && has(p, 'engine')) evid(m, 'engine', 1);
-  }
-  for (const s of M.subOff || []) {
-    s.p.fit = Math.round(s.fit);
-    s.p.apps++;
-  }
-  for (const m of M.ms) {
-    m.p.fit = Math.round(m.fit);
-    m.p.apps++;
-    /* match minutes help young players grow */
-    if (m.ti === 0) {
-      const p = m.p,
-        ks = m.gk
-          ? ['ref', 'rch', 'hnd']
-          : {
-              CB: ['tac', 'str'],
-              FB: ['pac', 'tac'],
-              DM: ['tac', 'pas'],
-              CM: ['pas', 'sta'],
-              W: ['pac', 'drb'],
-              ST: ['sho', 'str']
-            }[p.np] || ['pas'];
-      for (const k of ks) grow(p, k, 0.18 * GR[p.pot[k]] * ageF(p.age) * (p.age <= 23 ? 1 : 0.4));
-    }
-  }
+  settleMinutes(won, lost);
+  for (const m of M.ms) if (m.fit > 72 && has(m.p, 'engine')) evid(m, 'engine', 1);
   settleInjuries();
   if (M.cup) {
     const o = cupOver();
@@ -472,7 +441,7 @@ function fulltime() {
     save();
     ftHTML = `<div class="rowl"><span>Full time · Friendly</span><span>${M.score[0] > M.score[1] ? 'A good run-out' : M.score[0] < M.score[1] ? 'Only a friendly...' : 'Honours even'}</span></div>
   ${ftScoreHTML(M.score[0], M.score[1], scorersHTML)}
-  ${statsHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+  ${statsHTML()}${grewHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
     openModal(ftHTML);
     return;
   }
@@ -535,7 +504,7 @@ function scorersHTML(ti) {
 function ftLeagueHTML(sc, us, th, w, res) {
   return `<div class="rowl"><span>Full time · Week ${G.week}</span><span>${w === 'win' ? 'Three points!' : w === 'draw' ? 'A point apiece' : 'Beaten this time'}</span></div>
   ${ftScoreHTML(us, th, sc)}
-  ${statsHTML()}${M.fin ? `<div class="res">💰 ${M.fin.gate ? `Gate: ${M.fin.att.toLocaleString('en-GB')} fans, +${money(M.fin.gate)}. ` : ''}Wages: −${money(M.fin.w)}. Cash now ${money(G.club.cash)}.${(M.fin.notes || []).map(t => `<br>${esc(t)}`).join('')}</div>` : ''}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${pName(d.p)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+  ${statsHTML()}${M.fin ? `<div class="res">💰 ${M.fin.gate ? `Gate: ${M.fin.att.toLocaleString('en-GB')} fans, +${money(M.fin.gate)}. ` : ''}Wages: −${money(M.fin.w)}. Cash now ${money(G.club.cash)}.${(M.fin.notes || []).map(t => `<br>${esc(t)}`).join('')}</div>` : ''}${grewHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}${(M.disc || []).length ? `<h3>Discovered</h3>${M.disc.map(d => `<div class="res">🔎 <b>${pName(d.p)}</b>: ${TRAITS[d.id].flaw ? 'turns out he is a bit of a ' : ''}<b>${TRAITS[d.id].n}</b>. ${TRAITS[d.id].d}</div>`).join('')}` : ''}<h3>Around the league</h3>${resultsList(res)}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
 }
 const cardsOf = ti =>
   (M.cards || [])

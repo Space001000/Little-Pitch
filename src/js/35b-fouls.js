@@ -123,6 +123,7 @@ function sendOff(m) {
   M.ms.splice(M.ms.indexOf(m), 1);
   M.rec = [];
   M.sent = M.sent || [];
+  m.off = M.t;
   M.sent.push(m);
 }
 /* who steps up: the best striker of a dead ball, specialists first */
