@@ -42,7 +42,11 @@ Reviewed on 15 December 2026, after the engine upkeep. In order:
      - ✅ Round 2: jobs on opponents (`33z-orders.js`): man-marking (a slower marker leaves more room) and doubling up, from
        "Their team" on the same screen; the assistant suggests it when somebody has had two good chances. Measured against
        Adeniyi in the owner's own team: 3.4 goals a match without orders, 2.1 man-marked, 2.9 doubled up on (about 48 matches each).
-     - 📋 Round 3: the other managers use the same orders, the flexible ones quickly, the stubborn ones never.
+     - ✅ Round 3 (`38d-managers.js`): sharp managers react within minutes, steady ones later or at half-time, stubborn ones
+       never; the club page says which. Sharp and steady ones mark a man who has scored all season from kick-off. Adeniyi:
+       3.4 goals a match against a stubborn manager, 2.1 against the others. Goals overall unchanged (2.1).
+   - 📋 **Tired legs** (agreed, after the three rounds): more tiring in the last half hour, above all with low stamina; it
+     shows gradually in touch, passing and duels from about 70 fitness instead of suddenly at 45; a rare Supersub trait.
 7. **A transfer market worth using** (before the divisions; measured 22 December: 0.3 club players per window who
    improve the team are affordable, against 2.8 free agents):
    - ✅ **Club pages** (`48-clubs.js`): every club's squad, form and way of playing, from the table, Today, cup ties and

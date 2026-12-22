@@ -131,6 +131,16 @@ const PREF = {
     dblBack: 8, // metres deeper a doubling midfielder stays when we have the ball
     pressMan: 5 // metres further (or less far) a second man goes to help press
   },
+  /* how the other manager reacts during a match (38d-managers.js); a stubborn one never does */
+  mgr: {
+    known: { sharp: 3, steady: 6 }, // season goals that earn our man a marker from kick-off
+    rate: 0.8, // and at least this many a match
+    seen: { sharp: 3, steady: 4 }, // what our man has done today (goal 2, chance 1) before he acts
+    wait: { sharp: 3, steady: 12 }, // minutes before he does
+    deep: { sharp: 6, steady: 8 }, // still hurting them while marked: the line drops too
+    late: { sharp: 65, steady: 75 }, // from this minute the score decides his mentality
+    gap: 6 // minutes between two changes
+  },
   /* player instructions (33y-instructions.js): each is scaled by how closely he follows it (0.2 to 1) */
   ins: {
     followBase: 0.6, // how closely an average player follows an instruction

@@ -331,6 +331,7 @@ function step() {
   aiSubs();
   subTick();
   planTick();
+  mgrTick();
   const mn = M.t * MPS;
   if (M.half === 1 && mn >= 45 && !M.ball.shot) {
     halftime();

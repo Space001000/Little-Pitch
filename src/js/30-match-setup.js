@@ -107,6 +107,7 @@ function startMatch(fr, cup) {
     skip: false
   };
   planStart();
+  mgrStart();
   M.lift = M.friendly || (cup && cup.final) ? 0 : homeLift(M.home);
   [US(), opp].forEach((T, ti) => {
     const sl = FORM[T.tactic.form];

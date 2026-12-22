@@ -311,7 +311,7 @@ function managersSummer() {
 }
 const mgrLine = T =>
   T.mgr
-    ? `<p class="note" style="margin:0 0 8px">Manager: <b>${esc(T.mgr.n)}</b>, ${T.mgr.y ? `${T.mgr.y} ${T.mgr.y > 1 ? 'seasons' : 'season'} in charge` : 'new this season'}.${T.mgr.prev ? ' He was the manager here before you.' : ''}</p>`
+    ? `<p class="note" style="margin:0 0 8px">Manager: <b>${esc(T.mgr.n)}</b>, ${T.mgr.y ? `${T.mgr.y} ${T.mgr.y > 1 ? 'seasons' : 'season'} in charge` : 'new this season'}.${T.mgr.prev ? ' He was the manager here before you.' : ''} ${MGR_KIND[mgrKind(T)]}</p>`
     : '';
 const mgrMeets = T =>
   T.mgr && T.mgr.prev
