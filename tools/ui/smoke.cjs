@@ -61,6 +61,16 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
           await p.fill('#oName', 'Harbour Wanderers');
           await p.click('#onb [data-o="dice"]');
         }
+        if (n === 'squad') {
+          const was = await p.textContent('#onb .oprev');
+          if (!/was the manager here/.test(was)) throw new Error('no previous manager on the squad screen');
+          let now = was;
+          for (let i = 0; i < 4 && now === was; i++) {
+            await p.click('#onb [data-o="dsquad"]');
+            now = await p.textContent('#onb .oprev');
+          }
+          if (now === was) throw new Error('the squad dice rolled nothing new');
+        }
         await p.click('#onb [data-o="next"], #onb [data-o="done"]');
       }
     } else await p.click('#onb [data-o="quick"]');
@@ -70,7 +80,7 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     /* phone: the full tour after founding (it asks him to tap each tab himself); desktop: the ? explains the
        screen you're on (Squad: 3 steps) */
     if (tag !== 'phone') await p.click('#helpBtn');
-    for (let i = 0, said = 0; i < 45 && (await p.$("#tour")); i++) {
+    for (let i = 0, said = 0; i < 45 && (await p.$('#tour')); i++) {
       await p.waitForTimeout(1100);
       if (!(await p.$('.tourhl'))) errs.push(`tour: nothing highlighted at bubble ${i + 1}`);
       if (await p.$('[data-tour="next"]')) {
@@ -155,7 +165,8 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await overflow('tactics-ins');
     await p.click('.insw .dot[data-ins="2"]');
     await tab('squad');
-    if (await p.locator('.lpitch .dot.sel').count()) errs.push('a swap was still in progress after Instructions');
+    if (await p.locator('.lpitch .dot.sel').count())
+      errs.push('a swap was still in progress after Instructions');
     await tab('tactics');
     /* a formation with roles: the line-up shows the number 10 and the holding mids */
     await p.click('[data-f="4-2-3-1"]');
@@ -250,14 +261,22 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
         'the benched man did not ask for games: ' +
           (await p.evaluate(n => {
             const q = __lp.G.teams[0].squad.find(x => x.name === n);
-            return JSON.stringify({ out: q.out, mins: q.mins, inj: q.inj, xi: __lp.G.teams[0].squad.indexOf(q), pos: q.pos });
+            return JSON.stringify({
+              out: q.out,
+              mins: q.mins,
+              inj: q.inj,
+              xi: __lp.G.teams[0].squad.indexOf(q),
+              pos: q.pos
+            });
           }, benched))
       );
-    if (!(await p.evaluate(() => __lp.G.teams[0].squad.some(q => q.mins >= 90)))) errs.push('no minutes counted');
+    if (!(await p.evaluate(() => __lp.G.teams[0].squad.some(q => q.mins >= 90))))
+      errs.push('no minutes counted');
     await shot('fulltime-cup');
     await overflow('fulltime-cup');
     await p.click('#ftGo');
-    if (!(await p.textContent('#attn')).includes(`Wants to play more: ${benched}`)) errs.push('no line about him on Today');
+    if (!(await p.textContent('#attn')).includes(`Wants to play more: ${benched}`))
+      errs.push('no line about him on Today');
     await shot('today-asks');
     await tab('squad');
     await shot('squad-asks');

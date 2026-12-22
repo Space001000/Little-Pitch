@@ -41,6 +41,7 @@ function settleMinutes(won, lost) {
     p.mins = (p.mins || 0) + min;
     /* match minutes help young players grow */
     if (ti !== 0) continue;
+    if (min >= HALF_MIN) backInPlace(p);
     const ks = gk ? ['ref', 'rch', 'hnd'] : PLAY_STATS[p.np] || ['pas'];
     for (const k of ks) grow(p, k, 0.18 * f * GR[p.pot[k]] * ageF(p.age) * (p.age <= 23 ? 1 : 0.4), grew);
   }

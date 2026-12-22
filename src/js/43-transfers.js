@@ -297,7 +297,7 @@ function refill(X) {
       ['GK', 'DF', 'MF', 'FW'].find(
         r => X.squad.filter(p => p.pos === r).length < { GK: 2, DF: 5, MF: 5, FW: 3 }[r]
       ) || 'MF';
-    const p = mkPlayer(need, X.lvl || 48, used);
+    const p = shapeTo(mkPlayer(need, X.lvl || 48, used, wantNP(X, need)), X.kind);
     persona(p);
     p.wage = fairWage(p);
     p.con = 2;

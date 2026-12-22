@@ -270,6 +270,33 @@ function clubStory(story) {
 }
 const GIANT_SUP = 8500;
 /* make the new game for the chosen story, with the player's club in it */
+function onbAges(T, story) {
+  /* an underdog squad is young, a fallen giant's has grown old together */
+  for (const p of T.squad) {
+    if (story === 'under' && p.age > 23 && p.ptype !== 'vet' && !(G.prev && p.id === G.prev.fav))
+      p.age = Math.max(19, p.age - 4);
+    if (story === 'giant' && p.age < 30 && p.pos !== 'GK') p.age += 4;
+  }
+}
+/* the dice on the squad screen: another previous manager and squad for the same club; the league and the board stay */
+function onbReroll() {
+  const T = US(),
+    story = G.story;
+  T.squad = [];
+  namesInUse();
+  Object.assign(T, buildClub(STORIES[story].lvl, story, true));
+  G.prev = inherit(T, story);
+  onbAges(T, story);
+  prevMoves();
+  for (const p of T.squad) {
+    p.wage = fairWage(p);
+    if (p.con == null) p.con = 1 + Math.floor(hashN(p.id + 'con') * 4);
+  }
+  G.club.wageCap = Math.round((wages(T) * 1.25) / 5) * 5;
+  clubStory(story);
+  G.club.wt = null;
+  save();
+}
 function onbFound() {
   const o = ONB,
     st = STORIES[o.story];
@@ -277,11 +304,8 @@ function onbFound() {
   setChampRival();
   const T = US();
   onbApply(T);
-  /* an underdog squad is young, a fallen giant's has grown old together */
-  for (const p of T.squad) {
-    if (o.story === 'under' && p.age > 23) p.age = Math.max(19, p.age - 4);
-    if (o.story === 'giant' && p.age < 30 && p.pos !== 'GK') p.age += 4;
-  }
+  onbAges(T, o.story);
+  prevMoves();
   G.story = o.story;
   G.div = DIVISION;
   const nm = NATIONS[0];
@@ -392,12 +416,9 @@ function onbSquad() {
     sq = [...T.squad],
     top = [...sq].sort((a, b) => best(b) - best(a))[0],
     kid = [...sq].filter(p => p !== top && p.age <= 20).sort((a, b) => best(b) - best(a))[0],
-    tr = sq.find(p => p !== top && p !== kid && p.tr && p.tr.some(t => !TRAITS[t.id].flaw)),
-    lines = { GK: 0, DF: 0, MF: 0, FW: 0 };
-  for (const p of sq) lines[p.pos] = (lines[p.pos] || 0) + 1;
-  const thin = Object.entries({ DF: 'at the back', MF: 'in midfield', FW: 'up front' }).sort(
-    (a, b) => lines[a[0]] - lines[b[0]]
-  )[0];
+    pv = G.prev || {},
+    byId = id => sq.find(p => p.id === id && p !== top && p !== kid),
+    tr = sq.find(p => p !== top && p !== kid && !p.note && p.tr && p.tr.some(t => !TRAITS[t.id].flaw));
   const card = (p, t) =>
     p
       ? `<button class="osq" data-pid="${p.id}"><img src="${sprURL(T, p)}" alt=""><div><b>${pName(p)}</b><span>${p.np} · ${p.age} · rated ${best(p)}</span><span>${t}</span></div></button>`
@@ -410,10 +431,13 @@ function onbSquad() {
     [tr, trT ? `The coaches have noticed something in him when it comes to ${TRAITS[trT.id].how}.` : '']
   ];
   return `${steps(5)}<p class="olab">Your squad</p><h2>${T.squad.length} players</h2>
+  <div class="ocard oprev"><div class="orow" style="justify-content:space-between;align-items:center"><p class="olab">The manager before you</p><button class="odice" data-o="dsquad" title="Another manager and squad">🎲 Reroll</button></div>
+  <p>${esc(G.prev ? prevText(G.prev) : '')}</p></div>
   <div class="osqs">${card(top, 'Your best player. The others look up to him.')}
   ${card(kid, `Only ${kid ? kid.age : ''}. The youth coach thinks he could go a long way.`)}
-  ${card(tr, trT ? `The coaches have noticed something in him when it comes to ${TRAITS[trT.id].how}.` : '')}</div>
-  <p class="olead">We're light ${thin[1]}, with only ${lines[thin[0]]} players there. Worth looking at in the transfer window.</p>
+  ${[byId(pv.fav), byId(pv.un)].map(p => card(p, p ? esc(p.note) : '')).join('')}
+  ${card(!byId(pv.fav) || !byId(pv.un) ? tr : null, trT ? `The coaches have noticed something in him when it comes to ${TRAITS[trT.id].how}.` : '')}</div>
+  <p class="olead">${thinTxt(T)} Worth looking at in the transfer window.</p>
   <div class="ofoot"><button class="go" data-o="done">Into pre-season</button></div>`;
 }
 function onbClub() {
@@ -595,7 +619,8 @@ function renderOnb() {
   el.scrollTop = 0;
 }
 function onbFinish(quick) {
-  for (const [p, t] of (ONB && ONB.notes) || []) if (p && t) p.note = t;
+  for (const [p, t] of (ONB && ONB.notes) || []) if (p && t && !p.note) p.note = t;
+  prevSettles();
   save();
   closeOnb();
   tab = 'today';
@@ -635,6 +660,7 @@ if (typeof addEventListener === 'function') {
       o[k] = v;
     } else if (k === 'aauto') o.a1 = o.a2 = null;
     else if (k === 'emblem') o.emblem = v || null;
+    else if (k === 'dsquad') onbReroll();
     else if (k === 'dname') {
       o.name = onbOther(onbName, o.name);
       o.short = autoShort(o.name);

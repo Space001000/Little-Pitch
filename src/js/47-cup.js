@@ -19,21 +19,8 @@ const EXT_CLUBS = [
 function extReady() {
   if (G.ext) return;
   G.ext = EXT_CLUBS.map(([name, col, col2, div, lvl]) => {
-    const style = pick(Object.keys(STYLES)),
-      T = {
-        name,
-        col,
-        col2,
-        div,
-        lvl,
-        squad: mkSquad(lvl),
-        tactic: { form: pick(Object.keys(FORM)), style, ment: 1 },
-        fam: { short: 20, direct: 20, wing: 20, shoot: 20, counter: 20 }
-      };
-    T.fam[style] = Math.round(35 + lvl * 0.6);
+    const T = { name, col, col2, div, ...buildClub(lvl, storyOfLvl(lvl)) };
     for (const p of T.squad) persona(p);
-    rollTypes(T.squad, lvl, storyOfLvl(lvl));
-    autoPick(T);
     return T;
   });
 }

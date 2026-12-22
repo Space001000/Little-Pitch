@@ -183,7 +183,8 @@ function pickNation() {
   for (const n of NATIONS) if ((t -= n.w) < 0) return n;
   return NATIONS[0];
 }
-function mkPlayer(pos, lvl, used) {
+/* np: a natural position to use instead of a rolled one */
+function mkPlayer(pos, lvl, used, np) {
   const nat = pickNation(),
     { first, name } = pickName(nat, used);
   /* wide spread: real strengths and real weaknesses */
@@ -235,6 +236,7 @@ function mkPlayer(pos, lvl, used) {
           : R() < 0.7
             ? 'ST'
             : 'W';
+  if (np) p.np = np;
   const PROF = {
     CB: { tac: 12, str: 10, pac: -6, sho: -12, drb: -10 },
     FB: { tac: 6, pac: 8, sta: 6, sho: -10, drb: -2 },

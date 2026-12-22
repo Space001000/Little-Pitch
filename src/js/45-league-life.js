@@ -78,7 +78,7 @@ function leagueSummer() {
           X.squad.filter(p => p.pos === a).length / LINE_MIN[a] -
           X.squad.filter(p => p.pos === b).length / LINE_MIN[b]
       )[0];
-      const p = mkPlayer(ln, X.lvl - 10 + ri(-3, 3), used);
+      const p = shapeTo(mkPlayer(ln, X.lvl - 10 + ri(-3, 3), used, wantNP(X, ln)), X.kind);
       persona(p);
       p.age = ri(17, 18);
       if (R() < 0.15) {
@@ -126,7 +126,7 @@ function leagueSummer() {
         pool.splice(pool.indexOf(k), 1);
         summerSign(X, k, k.relFrom, news, 'free');
       } else {
-        const p = mkPlayer(ln, X.lvl - 2 + ri(-3, 3), used);
+        const p = shapeTo(mkPlayer(ln, X.lvl - 2 + ri(-3, 3), used, wantNP(X, ln)), X.kind);
         persona(p);
         p.age = ri(21, 29);
         summerSign(X, p, null, news, 'new');
@@ -134,7 +134,8 @@ function leagueSummer() {
     }
     /* fallen below its level: a better player from outside the league */
     for (let k = 0; k < 2 && rating(X) < aimOf(X) - 2 && X.squad.length < SQ_MAX; k++) {
-      const p = mkPlayer(pick(['DF', 'MF', 'FW']), X.lvl + ri(4, 9), used);
+      const kl = pick(['DF', 'MF', 'FW']),
+        p = shapeTo(mkPlayer(kl, X.lvl + ri(4, 9), used, wantNP(X, kl)), X.kind);
       persona(p);
       p.age = ri(23, 29);
       summerSign(X, p, null, news, 'new');
@@ -168,6 +169,7 @@ function summerHTML(n) {
  ${ours.length ? `<h3>Retired from ${esc(US().name)}</h3>${li(ours, r => `<div class="res">${r.legend ? '🏅 ' : ''}<b>${esc(r.p)}</b> has hung up his boots${r.apps ? ` after ${r.apps} games for the club` : ''}.</div>`)}` : ''}
  ${n.last.length ? `<div class="res">${n.last.map(esc).join(', ')} ${n.last.length > 1 ? 'have' : 'has'} told you this season will be ${n.last.length > 1 ? 'their' : 'his'} last.</div>` : ''}
  ${moves.length ? `<h3>Signings</h3>${li(moves, m => (m.how === 'up' ? `<div class="rowl"><span><b>${esc(m.p)}</b> leaves ${esc(m.from)}</span><span>for a club higher up</span></div>` : `<div class="rowl"><span><b>${esc(m.p)}</b> to ${esc(m.to)}</span><span>${m.how === 'fee' ? `from ${esc(m.from)}, for a fee` : `free, released by ${esc(m.from)}`}</span></div>`))}` : ''}
+ ${(n.mgr || []).length ? `<h3>Managers</h3>${li(n.mgr, m => `<div class="rowl"><span>${esc(m.club)} ${m.sack ? 'have sacked' : 'say goodbye to'} ${esc(m.old)}</span><span><b>${esc(m.n)}</b> takes over</span></div>`)}` : ''}
  ${newc.length ? `<p class="note">${newc.length} more player${newc.length > 1 ? 's' : ''} joined clubs from outside the league.</p>` : ''}
  ${theirs.length ? `<h3>Retired</h3><p class="note">${theirs.map(r => `${esc(r.p)} (${esc(r.club)})`).join(', ')}</p>` : ''}
  ${n.rel.length ? `<h3>Released</h3><p class="note">${n.rel.map(r => `${esc(r.p)} (${esc(r.club)})`).join(', ')}. Some of them are on the market now.</p>` : ''}

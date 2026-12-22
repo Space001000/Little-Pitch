@@ -382,7 +382,9 @@ function tacticsHTML(lockForm) {
   return `${
     lockForm
       ? ''
-      : `<h3 style="margin-top:0">Formation</h3><div class="forms">${Object.keys(FORM)
+      : `<h3 style="margin-top:0">Formation</h3>${G.prev && G.season === 1 ? `<p class="note">${esc(G.prev.n)} played ${G.prev.form} and ${STYLES[G.prev.style].name} before you came.</p>` : ''}<div class="forms">${Object.keys(
+          FORM
+        )
           .map(
             f =>
               `<button class="opt" data-f="${f}" aria-pressed="${T.tactic.form === f}"><b>${f}</b>${miniForm(f, T.tactic.form === f)}</button>`

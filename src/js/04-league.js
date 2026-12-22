@@ -1,4 +1,8 @@
-function mkSquad(lvl) {
+/* the men the squad was built around are a bit better than the bench */
+const SQ_FIRST = 1,
+  SQ_BENCH = -5;
+/* fifteen players whose eleven fits this formation, shaped to the club's kind of football; the bench is random */
+function mkSquad(lvl, form, kind) {
   const u = new Set(),
     s = [];
   [
@@ -7,7 +11,11 @@ function mkSquad(lvl) {
     ['MF', 5],
     ['FW', 3]
   ].forEach(([r, n]) => {
-    for (let i = 0; i < n; i++) s.push(mkPlayer(r, lvl, u));
+    const nps = r === 'GK' ? [] : npsOf(form, r);
+    for (let i = 0; i < n; i++)
+      s.push(
+        shapeTo(mkPlayer(r, lvl + (r === 'GK' ? 0 : i < nps.length ? SQ_FIRST : SQ_BENCH), u, nps[i]), kind)
+      );
   });
   s.forEach((p, i) => (p.num = i + 1));
   return s;
@@ -22,20 +30,39 @@ function autoPick(T, comp = 'lg') {
   const sl = FORM[T.tactic.form],
     pool = [...T.squad],
     xi = [];
-  const ord = sl.map((s, i) => i).sort((a, b) => (sl[a][2] === 'GK' ? 0 : 1) - (sl[b][2] === 'GK' ? 0 : 1));
+  const ord = sl.map((s, i) => i).sort((a, b) => (sl[a][2] === 'GK' ? 0 : 1) - (sl[b][2] === 'GK' ? 0 : 1)),
+    worth = (p, s) =>
+      rateAt(p, s) * (1 + 2 * comfort(npFit(p.np, s))) * (0.55 + (0.45 * p.fit) / 100) -
+      (avail(p, comp) ? 0 : 1000) -
+      /* a keeper outfield, or an outfield player in goal, only when there is nobody else */
+      ((p.pos === 'GK') === (s[2] === 'GK') ? 0 : 300);
   for (const i of ord) {
     let bi = 0,
-      bv = -1;
+      bv = -Infinity;
     pool.forEach((p, j) => {
-      const v =
-        rateAt(p, sl[i]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100) -
-        (avail(p, comp) ? 0 : 1000);
+      const v = worth(p, sl[i]);
       if (v > bv) {
         bv = v;
         bi = j;
       }
     });
     xi[i] = pool.splice(bi, 1)[0];
+  }
+  /* filling one place at a time can leave two men in each other's position: swap while that makes a better eleven */
+  for (let again = true, n = 0; again && n < 6; n++) {
+    again = false;
+    for (let i = 0; i < 11; i++) {
+      for (let k = i + 1; k < 11; k++)
+        if (worth(xi[i], sl[k]) + worth(xi[k], sl[i]) > worth(xi[i], sl[i]) + worth(xi[k], sl[k]) + 0.01) {
+          [xi[i], xi[k]] = [xi[k], xi[i]];
+          again = true;
+        }
+      for (let k = 0; k < pool.length; k++)
+        if (worth(pool[k], sl[i]) > worth(xi[i], sl[i]) + 0.01) {
+          [xi[i], pool[k]] = [pool[k], xi[i]];
+          again = true;
+        }
+    }
   }
   /* the bench: the best fit player of each line first, then the rest */
   const ok = p => (avail(p, comp) ? ovrNP(p, p.np) : 0),
@@ -113,27 +140,24 @@ const STORIES = {
 function newGame(story = 'mid') {
   NAMES_USED.clear();
   const lv = [STORIES[story].lvl, ...shuffle([44, 46, 48, 50, 52, 54, 56])];
+  let prev = null;
   const teams = CLUBS.map((c, i) => {
-    /* the two weakest clubs sit deep and hit on the break; the rest pick one of the other plans */
-    let sty = pick(['short', 'direct', 'wing', 'shoot']);
-    if (lv[i] <= 46) sty = 'counter';
-    const T = {
-      ...c,
-      lvl: lv[i],
-      squad: mkSquad(lv[i]),
-      tactic: { form: pick(Object.keys(FORM)), style: sty, ment: 1 },
-      fam: { short: 20, direct: 20, wing: 20, shoot: 20, counter: 20 },
-      row: blankRow()
-    };
-    if (i === 0) {
-      T.tactic = { form: '4-4-2', style: 'short', ment: 1 };
-      T.fam = { short: 50, direct: 30, wing: 30, shoot: 30, counter: 25 };
-    } else T.fam[sty] = Math.round(35 + lv[i] * 0.6);
-    rollTypes(T.squad, lv[i], i === 0 ? story : storyOfLvl(lv[i]));
-    autoPick(T);
+    const T = { ...c, ...buildClub(lv[i], i === 0 ? story : storyOfLvl(lv[i]), i === 0), row: blankRow() };
+    if (i === 0) prev = inherit(T, story);
     return T;
   });
-  return { v: 1, season: 1, week: 0, day: 0, dayLog: [], teams, fix: roundRobin(8), last: null, history: [] };
+  return {
+    v: 1,
+    season: 1,
+    week: 0,
+    day: 0,
+    dayLog: [],
+    teams,
+    fix: roundRobin(8),
+    last: null,
+    history: [],
+    prev
+  };
 }
 let G;
 try {

@@ -86,10 +86,11 @@ const wontCome = (i, p) => divOf(i) < 3 && cupT(i).squad.indexOf(p) < 11;
 /* ----- players we sold ----- */
 const exOf = T => T.squad.filter(p => p.ex);
 function exLine(T) {
-  const p = exOf(T).filter(q => T.squad.indexOf(q) < 11);
+  const mg = mgrMeets(T),
+    p = exOf(T).filter(q => T.squad.indexOf(q) < 11);
   return p.length
-    ? `<p class="note" style="margin:0 0 6px">👋 ${p.map(q => `<b>${pName(q)}</b>`).join(' and ')} played for us before. ${p.length > 1 ? 'They start' : 'He starts'} against us this time.</p>`
-    : '';
+    ? `<p class="note" style="margin:0 0 6px">👋 ${p.map(q => `<b>${pName(q)}</b>`).join(' and ')} played for us before. ${p.length > 1 ? 'They start' : 'He starts'} against us this time.</p>${mg}`
+    : mg;
 }
 
 /* ----- the page ----- */
@@ -100,7 +101,7 @@ function clubHead(i, T) {
     tag = T === champOf() ? 'Champions last season' : T === rivalOf() ? 'Our rivals' : '';
   return `<div class="vs">${badgeH(T)}<div><h2>${esc(T.name)}</h2><small class="mut">${i < 8 ? `${ord(posIn(T))} in ${esc(G.div || DIVISION)}` : DIV_N[div]} · ${esc(groundOf(T))}${tag ? ` · ${tag}` : ''}</small></div></div>
  <p class="note" style="margin:6px 0 8px">${clubLine(T, null)}</p>
- <div class="clubg"><div class="kpi"><span>Plays</span><b>${T.tactic.form}</b><small>${STYLES[T.tactic.style].name}</small></div>
+ ${mgrLine(T)}<div class="clubg"><div class="kpi"><span>Plays</span><b>${T.tactic.form}</b><small>${STYLES[T.tactic.style].name}</small></div>
  <div class="kpi"><span>Their eleven</span><b>${rating(T).toFixed(0)}</b><small>ours is ${rating(US()).toFixed(0)}</small></div>
  ${r && r.p ? `<div class="kpi"><span>Goals</span><b>${r.gf} – ${r.ga}</b><small>${r.pts} points from ${r.p}</small></div>` : ''}</div>
  ${
@@ -136,8 +137,11 @@ function clubPageHTML() {
          .sort((a, b) => rk(b)[1] - rk(a)[1])
          .map(p => {
            const e = mktEntry(p.id),
-             st = T.squad.indexOf(p) < 11,
+             at = T.squad.indexOf(p),
+             st = at < 11,
+             want = st && slotNP(FORM[T.tactic.form][at]),
              tags = [
+               want && want !== p.np ? `<em class="cpt">plays ${want}</em>` : '',
                p.ex ? '<em class="cpt ex">played for us</em>' : '',
                e && winOpen() ? '<em class="cpt">for sale</em>' : '',
                p.inj > 0 ? '<em class="cpt bad">injured</em>' : '',

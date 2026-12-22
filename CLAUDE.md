@@ -57,6 +57,11 @@ The docs can be plain and explanatory; the game should sound like people at a li
   Character comes from details (who they are, what they worry about), not from a witty last clause.
 - When touching an existing line that reads like a manual, rewrite it in this voice.
 
+## Club identity
+`03c-identity.js`: every squad is built for one kind of football (`KINDS`) and suits at least one formation. The manager
+(`T.mgr`) is rolled apart from it (`FIT_ODDS`), so his plan can fit well, half, or not at all. `G.prev` is the manager
+before the player. New signings for other clubs go through `wantNP` and `shapeTo`, so a club keeps its identity.
+
 ## Decision preferences
 How much players lean towards each choice lives in `PREF` (`src/js/33w-prefs.js`), one named entry per number.
 Never merge two entries because they share a value: they mean different things. Add new preferences there, not as bare numbers in the decision code.

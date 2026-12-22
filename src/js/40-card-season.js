@@ -195,6 +195,7 @@ function newSeason() {
   G.last = null;
   G.day = 0;
   G.dayLog = [];
+  table().forEach((x, k) => (x.t.lp = k + 1));
   G.fix = roundRobin(8);
   ageSquads();
   G.teams.forEach(t => {
@@ -208,7 +209,9 @@ function newSeason() {
     });
   });
   namesInUse();
-  const news = leagueSummer();
+  const mgr = managersSummer(),
+    news = leagueSummer();
+  news.mgr = mgr;
   extSummer();
   clubNewSeason();
   marketReleased();
