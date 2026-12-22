@@ -12,11 +12,13 @@ function mkSquad(lvl) {
   s.forEach((p, i) => (p.num = i + 1));
   return s;
 }
-/* fit to play a league match: not injured, not suspended */
-function avail(p) {
-  return !(p.inj > 0) && !(p.ban > 0);
+/* suspended for this competition: 'lg' the league, 'cup' the cup; bans don't count in friendlies ('fr') */
+const banned = (p, comp) => (comp === 'cup' ? p.cban > 0 : comp !== 'fr' && p.ban > 0);
+/* fit to play: not injured, not suspended */
+function avail(p, comp = 'lg') {
+  return !(p.inj > 0) && !banned(p, comp);
 }
-function autoPick(T) {
+function autoPick(T, comp = 'lg') {
   const sl = FORM[T.tactic.form],
     pool = [...T.squad],
     xi = [];
@@ -27,7 +29,7 @@ function autoPick(T) {
     pool.forEach((p, j) => {
       const v =
         rateAt(p, sl[i]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100) -
-        (avail(p) ? 0 : 1000);
+        (avail(p, comp) ? 0 : 1000);
       if (v > bv) {
         bv = v;
         bi = j;
@@ -36,7 +38,7 @@ function autoPick(T) {
     xi[i] = pool.splice(bi, 1)[0];
   }
   /* the bench: the best fit player of each line first, then the rest */
-  const ok = p => (avail(p) ? ovrNP(p, p.np) : 0),
+  const ok = p => (avail(p, comp) ? ovrNP(p, p.np) : 0),
     bench = [];
   for (const r of ['GK', 'DF', 'MF', 'FW']) {
     const c = pool.filter(p => p.pos === r).sort((a, b) => ok(b) - ok(a))[0];

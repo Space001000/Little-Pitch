@@ -184,7 +184,7 @@ function findAny(id) {
 }
 /* facing a team teaches you a little about everyone on the pitch */
 function learnFromMatch() {
-  if (!G.club || !M || M.friendly) return;
+  if (!G.club || !M || !G.teams.includes(M.oppT)) return;
   for (const m of M.ms) if (m.ti === 1) learn(m.p.id, 0.12);
 }
 

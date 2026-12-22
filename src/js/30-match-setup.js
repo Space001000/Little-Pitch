@@ -26,22 +26,26 @@ function segDist(px, py, ax, ay, bx, by) {
   return hyp(px - ax - t * dx, py - ay - t * dy);
 }
 let nextSeed = null;
-function startMatch(fr) {
+/* no opponent given: our league match. With one: a friendly, or a cup tie when cup = {r, final, home} */
+function startMatch(fr, cup) {
   if (fr && !fr.squad) fr = null;
+  if (!fr) cup = null;
   const seed = nextSeed ?? newSeed();
   nextSeed = null;
   seedRng(seed);
-  const [h, a] = fr ? [0, -1] : myFixture(),
+  const comp = cup ? 'cup' : fr ? 'fr' : 'lg',
+    [h, a] = fr ? (cup && cup.home ? [-1, 0] : [0, -1]) : myFixture(),
     oi = h === 0 ? a : h,
     opp = fr || G.teams[oi];
-  autoPick(opp);
+  extFresh(opp);
+  autoPick(opp, comp);
   /* every team needs a familiarity for every style: friendlies saved before Counter existed lacked one,
      and a missing value poisons every decision (the keeper and full-back just pass to each other) */
   for (const T of [US(), opp]) {
     T.fam = T.fam || {};
     for (const k in STYLES) if (!(T.fam[k] >= 0)) T.fam[k] = 40;
   }
-  benchInjured(US(), !fr);
+  benchInjured(US(), comp);
   const home = h === 0 ? US() : opp,
     kits = new Map(
       wornKits(home, home === opp ? US() : opp).map((k, i) => [i ? (home === opp ? US() : opp) : home, k])
@@ -64,7 +68,9 @@ function startMatch(fr) {
     teams: [mk(US(), 0), mk(opp, 1)],
     home: h === 0 ? 0 : 1,
     oi,
-    friendly: !!fr,
+    friendly: !!fr && !cup,
+    cup: cup || null,
+    comp,
     oppT: opp,
     subs: [0, 0],
     ms: [],
@@ -98,7 +104,7 @@ function startMatch(fr) {
     lastMsgT: -9,
     skip: false
   };
-  M.lift = fr ? 0 : homeLift(M.home);
+  M.lift = M.friendly || (cup && cup.final) ? 0 : homeLift(M.home);
   [US(), opp].forEach((T, ti) => {
     const sl = FORM[T.tactic.form];
     T.squad.slice(0, 11).forEach((p, i) => {
@@ -146,10 +152,12 @@ function startMatch(fr) {
   M.mood = [0, 0];
   M.moodSaid = [0, 0];
   /* the home crowd's favourite in the side lifts everyone a little */
-  const legend = !fr && M.ms.find(m => m.ti === M.home && m.p.ptype === 'legend');
+  const legend =
+    !M.friendly && !(cup && cup.final) && M.ms.find(m => m.ti === M.home && m.p.ptype === 'legend');
   if (legend) M.mood[M.home] = PT_LEGEND_KO;
   kickoff(0);
-  say(fr ? `Kick-off in the friendly against ${opp.name}!` : `Kick-off! ${US().name} get us under way.`);
+  if (cup) say(`Kick-off in the ${CUP_N} ${CUP_ROUNDS[cup.r].toLowerCase()} against ${opp.name}!`);
+  else say(fr ? `Kick-off in the friendly against ${opp.name}!` : `Kick-off! ${US().name} get us under way.`);
   if (legend) say(`The home crowd sing ${legend.p.name}'s name as the teams line up.`, false, true);
   {
     const q = M.ms.filter(m => m.p.sup);
@@ -162,8 +170,10 @@ function startMatch(fr) {
   $('#match').style.display = 'block';
   $('#skip').disabled = false;
   shoutUI();
-  $('#mHome').innerHTML = badgeH(US()) + `<span>${esc(US().name)}${M.home === 0 ? '' : ' (A)'}</span>`;
-  $('#mAway').innerHTML = `<span>${esc(opp.name)}${M.home === 1 ? '' : ' (A)'}</span>` + badgeH(opp);
+  $('#mHome').innerHTML =
+    badgeH(US()) + `<span>${esc(US().name)}${M.home === 0 || (cup && cup.final) ? '' : ' (A)'}</span>`;
+  $('#mAway').innerHTML =
+    `<span>${esc(opp.name)}${M.home === 1 || (cup && cup.final) ? '' : ' (A)'}</span>` + badgeH(opp);
   window.scrollTo({ top: 0 });
   lastTs = performance.now();
   acc = 0;
@@ -215,6 +225,7 @@ function kickoff(ti) {
   M.pause = 0.9;
 }
 function clock() {
+  if (M.so) return 'pens';
   const m = Math.floor(M.t * MPS);
   return M.half === 1 ? (m > 45 ? `45+${m - 45}'` : `${m}'`) : m > 90 ? `90+${m - 90}'` : `${m}'`;
 }

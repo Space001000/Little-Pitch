@@ -263,30 +263,24 @@ function renew(p, yrs) {
 }
 
 /* ----- pre-season: three weeks of training and a friendly every Saturday ----- */
+/* a local side first, then the best of them, then a club from the division above */
 function preOpp() {
-  if (G.preFr && G.preFr.pre === G.pre && G.preFr.s === G.season) return G.preFr.team;
-  const T = US(),
-    r = Math.round(rating(T)),
-    lvl = [r - 10, r - 3, r + 4][PRE_WEEKS - G.pre] || r,
-    [name, col, col2] = FR_CLUBS[(G.season * 3 + G.pre) % FR_CLUBS.length],
-    team = {
-      name,
-      col,
-      col2,
-      squad: mkSquad(Math.max(25, lvl)),
-      tactic: { form: '4-4-2', style: Object.keys(STYLES)[G.pre % 4], ment: 1 }
-    };
-  team.fam = { short: 45, direct: 45, wing: 45, shoot: 45 };
-  for (const p of team.squad) persona(p);
-  autoPick(team);
-  G.preFr = { pre: G.pre, s: G.season, team };
-  return team;
+  extReady();
+  if (G.preFr && G.preFr.pre === G.pre && G.preFr.s === G.season) return frTeam(G.preFr);
+  const loc = localClubs().sort((a, b) => a[0].lvl - b[0].lvl),
+    up = G.ext.map((T, i) => [T, i]).filter(([T]) => T.div === 2),
+    from = [loc.slice(0, 4), loc.slice(4), up][PRE_WEEKS - G.pre] || loc,
+    [T, x] = from[G.season % from.length];
+  autoPick(T, 'fr');
+  G.preFr = { pre: G.pre, s: G.season, x };
+  return T;
 }
 function preDay(el) {
   const t = preOpp(),
-    lab = ['An easy warm-up', 'A fair test', 'A tough one'][PRE_WEEKS - G.pre] || 'A friendly';
+    lab = t.div ? DIV_N[t.div] : 'A friendly';
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · Pre-season friendly</span><span>${lab}</span></div>
  <div class="vs">${badgeH(t)}<h2>${esc(t.name)}</h2></div>
+ <div class="rowl"><span>Your XI ${rating(US()).toFixed(0)}</span><span>Their XI ${rating(t).toFixed(0)}</span></div>
  <p class="note" style="margin:6px 0">Try new players and formations: it doesn't count. Playing your style here also builds familiarity. Five substitutions allowed.</p>
  <div class="seg"><button class="go" id="kickP" style="flex:2">Kick off ▶</button><button id="preSkip" style="flex:1">Skip it, rest</button></div>
  ${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
@@ -347,7 +341,7 @@ function attention() {
         .slice(0, 3)
         .map(p => esc(p.name))
         .join(', ')}${ending.length > 3 ? '…' : ''}`,
-      'club:contracts'
+      'club:con'
     ]);
   const inj = T.squad.filter(p => p.inj > 0);
   if (inj.length)
@@ -357,6 +351,9 @@ function attention() {
   if (ban.length) out.push(['bad', '🟥', `Suspended: ${ban.map(p => esc(p.name)).join(', ')}`, 'squad']);
   if (edge.length)
     out.push(['warn', '🟨', `One booking from a ban: ${edge.map(p => esc(p.name)).join(', ')}`, 'squad']);
+  const cban = ourTie() ? T.squad.filter(p => p.cban > 0) : [];
+  if (cban.length)
+    out.push(['warn', '🟥', `Misses the next cup tie: ${cban.map(p => esc(p.name)).join(', ')}`, 'squad']);
   const bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length;
   if (bids) out.push(['ok', '📨', `${bids} bid${bids > 1 ? 's' : ''} for your players`, 'club:mkt']);
   else if (winOpen()) out.push(['ok', '🔁', 'The transfer window is open', 'club:mkt']);
@@ -379,6 +376,7 @@ const CLUB_SUBS = [
   ['over', 'Overview'],
   ['mkt', 'Transfers'],
   ['league', 'League'],
+  ['cup', 'Cup'],
   ['fac', 'Facilities'],
   ['con', 'Contracts'],
   ['money', 'Money']
@@ -408,7 +406,7 @@ function clubOverview() {
     pos = table().findIndex(x => x.i === 0) + 1,
     b = C.build && FAC.find(f => f.k === C.build.k),
     ending = T.squad.filter(p => p.con <= 1 && !p.renew && !p.lastYr);
-  return `${C.cash < 0 ? `<div class="res bad">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
+  return `${trophyHTML()}${C.cash < 0 ? `<div class="res bad">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
  ${C.left && C.left.length && G.pre > 0 ? `<div class="res">👋 Left when their contracts ran out: ${C.left.map(esc).join(', ')}.</div>` : ''}
  <div class="cashc"><div><span class="lbl">Cash</span><b class="px">${money(C.cash)}</b>
  <small>${pts.length > 1 ? `${perWk >= 0 ? '+' : ''}${money(Math.round(perWk))} a week lately${runway != null ? ` · <span class="${runway < 6 ? 'neg' : ''}">in the red in about ${runway} weeks at this rate</span>` : ''}` : 'The trend shows after a few weeks.'}</small></div>${spark(pts)}</div>
@@ -469,13 +467,15 @@ function renderClub() {
       ? renderTransfers()
       : clubSub === 'league'
         ? renderLeague()
-        : clubSub === 'fac'
-          ? facHTML()
-          : clubSub === 'con'
-            ? clubContracts()
-            : clubSub === 'money'
-              ? clubMoney()
-              : clubOverview() + gotyHTML(3, 'hub');
+        : clubSub === 'cup'
+          ? cupHTML()
+          : clubSub === 'fac'
+            ? facHTML()
+            : clubSub === 'con'
+              ? clubContracts()
+              : clubSub === 'money'
+                ? clubMoney()
+                : clubOverview() + gotyHTML(3, 'hub');
   return renderClubTabs() + body;
 }
 function clubClick(e) {

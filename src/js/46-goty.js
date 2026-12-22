@@ -19,7 +19,7 @@ function goalScore(s) {
     (s.spark ? 2 : 0) +
     (s.fk ? 2.5 : 0) +
     (late ? 1 : 0);
-  const d = `${Math.round(D)} m ${s.fk ? 'free kick' : KIND_N[s.kind] || 'finish'}${s.spark ? ', a moment of magic' : ''}${late ? ', late on' : ''}`;
+  const d = `${Math.round(D)} m ${s.fk ? 'free kick' : s.pen ? 'penalty' : KIND_N[s.kind] || 'finish'}${s.spark ? ', a moment of magic' : ''}${late ? ', late on' : ''}`;
   return { gs: +gs.toFixed(2), desc: d };
 }
 /* a clip small enough to keep in the save: every other frame, positions to 10 cm */
@@ -69,7 +69,7 @@ function packClip(clip) {
   };
 }
 /* at full time: the goals of this match go in the running list; the top five keep their replay */
-function gotyAfterMatch() {
+function gotyAfterMatch(wk = G.week) {
   if (!G || !M) return;
   const g = (G.goty = G.goty || { s: G.season, list: [], past: [] });
   if (g.s !== G.season) {
@@ -86,7 +86,7 @@ function gotyAfterMatch() {
       club: M.teams[s.ti].name,
       opp: M.teams[1 - s.ti].name,
       mine: s.ti === 0,
-      wk: G.week,
+      wk,
       se: G.season,
       teams: M.teams.map(T => ({ col: T.col, col2: T.col2, name: T.name })),
       clip: s.clip && s.clip.fr.length > 10 ? packClip(s.clip) : null

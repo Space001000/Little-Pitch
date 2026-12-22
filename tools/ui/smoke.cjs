@@ -157,7 +157,7 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await overflow('squad-4231');
     await tab('tactics');
     await tab('club');
-    for (const s of ['over', 'mkt', 'league', 'fac', 'con', 'money']) {
+    for (const s of ['over', 'mkt', 'league', 'cup', 'fac', 'con', 'money']) {
       await p.click(`[data-cs="${s}"]`);
       await shot('club-' + s);
       await overflow('club-' + s);
@@ -182,6 +182,39 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.waitForSelector('#modal.on #ftGo', { timeout: 60000 });
     await shot('fulltime');
     await p.click('#ftGo');
+    /* week 2: the first round of the cup on Wednesday, forced level so it goes to penalties */
+    if (!(await p.$('#next [data-go="club:cup"]'))) errs.push('no line about the cup tie on Today');
+    await shot('today-cupweek');
+    await p.click('#dRest');
+    if (!(await p.$('#kickC'))) throw new Error('no cup tie on Wednesday of week 2');
+    await shot('today-cup');
+    await overflow('today-cup');
+    await p.click('#kickC');
+    await p.evaluate(() => {
+      const L = __lp;
+      L.M.skip = true;
+      for (let n = 0; n < 60000 && !L.M.so; n++) {
+        if (L.M.half === 2 && L.M.t > 380) L.M.score[1] = L.M.score[0];
+        L.step();
+      }
+      /* three kicks in, the fourth about to be taken */
+      for (let n = 0; n < 9000 && L.M.so.kicks.flat().length < 3; n++) L.step();
+      for (let n = 0; n < 900 && L.M.so.ph !== 'run'; n++) L.step();
+      L.M.skip = false;
+    });
+    await p.waitForTimeout(500);
+    await shot('shootout');
+    await overflow('shootout');
+    await p.click('#skip');
+    await p.waitForSelector('#modal.on #ftGo', { timeout: 60000 });
+    if (!(await p.$('.ftp'))) errs.push('no penalties line on the cup full-time card');
+    await shot('fulltime-cup');
+    await overflow('fulltime-cup');
+    await p.click('#ftGo');
+    await tab('club');
+    await p.click('[data-cs="cup"]');
+    await shot('club-cup-after');
+    await overflow('club-cup-after');
     console.log(tag, errs.length || over.length ? 'FAIL' : 'ok', errs, over);
     if (errs.length || over.length) bad++;
     await c.close();

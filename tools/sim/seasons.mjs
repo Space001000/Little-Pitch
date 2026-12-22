@@ -20,7 +20,20 @@ window.__lp.moneyRun = (story, seasons) => {
     while (G.pre > 0) { dayAction('train'); dayAction('train'); preOver(true); watch(); }
     const T = US();
     while (G.week < G.fix.length) {
-      dayAction('train'); dayAction('train');
+      cupReady();
+      dayAction('train');
+      /* our cup tie as a quick result: same money as a played one */
+      if (cupToday()) {
+        const t = ourTie();
+        autoPick(T, 'cup');
+        cupQuick(t);
+        const w = t.w === 0, me = t.h === 0;
+        M = { score: [me ? t.gh : t.ga, me ? t.ga : t.gh], cards: [],
+          so: t.ph != null ? { w: w ? 0 : 1, kicks: [me ? t.ph : t.pa, me ? t.pa : t.ph].map(n => Array(n).fill(1)) } : null };
+        delete t.w;
+        cupOver();
+        M = null;
+      } else dayAction('train');
       let home = false, opp = null, us = 0, th = 0;
       for (const [x, y] of G.fix[G.week]) {
         autoPick(G.teams[x]); autoPick(G.teams[y]);

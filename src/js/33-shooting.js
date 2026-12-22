@@ -24,6 +24,36 @@ function gkMargin(k, b, gx, ty, hT, v, kind) {
     hard = hAt < 0.45 ? 0.25 : hAt > 1.85 ? 0.35 : 0;
   return dy + hard - reach;
 }
+/* how good he is from the spot */
+const penSkill = p =>
+  p.sho +
+  25 * p.ps.cmp +
+  (has(p, 'rocket') ? 12 : 0) +
+  (has(p, 'finesse') ? 12 : 0) +
+  (has(p, 'dead') ? 15 : 0) -
+  (has(p, 'nervy') ? 15 : 0);
+/* a penalty: the taker picks a side, the keeper guesses one. A right guess saves it some of the time */
+function penPlan(m, k) {
+  const sho = m.p.sho / 100,
+    side = R() < 0.5 ? -1 : 1,
+    g = R() < (has(k.p, 'cat') ? 0.58 : 0.5) ? side : -side;
+  let out, ty, hT;
+  if (R() < 0.03 + (1 - sho) * 0.08 + (1 - m.p.ps.cmp) * 0.06 + (has(m.p, 'nervy') ? 0.08 : 0)) {
+    out = 'miss';
+    if (R() < 0.4) {
+      ty = PH / 2 + side * rnd(1, 3);
+      hT = rnd(2.7, 3.4);
+    } else {
+      ty = PH / 2 + side * rnd(3.9, 4.8);
+      hT = rnd(0.3, 1.5);
+    }
+  } else {
+    ty = PH / 2 + side * rnd(1.6, 3.2);
+    hT = rnd(0.2, 1.7);
+    out = g === side && R() < clamp(0.25 + (k.p.ref - 50) / 150, 0.15, 0.55) ? 'save' : 'goal';
+  }
+  return { out, ty, hT, v: 23 + sho * 8, ky: PH / 2 + g * 2.6 };
+}
 function shoot(m) {
   const b = M.ball,
     ti = m.ti,
@@ -107,31 +137,17 @@ function shoot(m) {
     ty = best.ty + rnd(-1, 1) * spread * (kind === 'placed' ? 0.75 : kind === 'chip' ? 0.8 : 1),
     hT = Math.max(0.1, best.h + rnd(-1, 1) * spread * 0.3);
   if (kind === 'chip') hT = Math.max(1.2, hT);
-  /* a penalty: the taker picks a side, the keeper guesses one. A right guess saves it some of the time */
   let penOut = null,
     penKy = null;
   if (m.pen) {
     m.pen = false;
-    const side = R() < 0.5 ? -1 : 1,
-      g = R() < (has(k.p, 'cat') ? 0.58 : 0.5) ? side : -side,
-      cmp = m.p.ps.cmp;
+    const P = penPlan(m, k);
     kind = 'placed';
-    v = 23 + sho * 8;
-    if (R() < 0.03 + (1 - sho) * 0.08 + (1 - cmp) * 0.06 + (has(m.p, 'nervy') ? 0.08 : 0)) {
-      penOut = 'miss';
-      if (R() < 0.4) {
-        ty = PH / 2 + side * rnd(1, 3);
-        hT = rnd(2.7, 3.4);
-      } else {
-        ty = PH / 2 + side * rnd(3.9, 4.8);
-        hT = rnd(0.3, 1.5);
-      }
-    } else {
-      ty = PH / 2 + side * rnd(1.6, 3.2);
-      hT = rnd(0.2, 1.7);
-      penOut = g === side && R() < clamp(0.25 + (k.p.ref - 50) / 150, 0.15, 0.55) ? 'save' : 'goal';
-    }
-    penKy = PH / 2 + g * 2.6;
+    v = P.v;
+    ty = P.ty;
+    hT = P.hT;
+    penOut = P.out;
+    penKy = P.ky;
   }
   const offY = Math.abs(ty - PH / 2) - GW,
     wood =
@@ -180,7 +196,22 @@ function shoot(m) {
   const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
     reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),
     ky = penKy ?? k.y + (gy - k.y) * reachF;
-  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D, spark: spk, fk: wasFk, ast };
+  b.shot = {
+    m,
+    ti,
+    ty,
+    out,
+    k,
+    wood,
+    kind,
+    tip,
+    ky,
+    D,
+    spark: spk,
+    fk: wasFk,
+    pen: !!penOut,
+    ast: penOut ? null : ast
+  };
   emit('shot', { m, D, kind, out, wood, press });
   if (m.cutT != null && M.t - m.cutT < 4 && out !== 'miss') evid(m, 'inside', 0.5);
   if (D > 22 && out !== 'miss') evid(m, 'rocket', 0.6);

@@ -13,7 +13,7 @@ An original football-manager-lite game (inspired by the feel of handheld pocket 
 `ROADMAP.md` holds what we've agreed to build, in order, with a status per item. Read it at the start of a session, and update it when a plan changes or an item is done. `AUDIT.md` is a dated snapshot of the whole game; don't rewrite it, add a status note.
 
 ## Layout
-- `src/js/*.js`: the game, as plain scripts that share one scope. `build.mjs` joins them **in file-name order**, so a file can use what earlier files define. Prefix numbers group them: `0x` data, players and league, `1x` sprites and the broadcast camera, `2x` hub UI, `3x` match engine, `4x` club life (player card and season, the week, club and money, transfers, facilities, goal of the season), `5x` match rendering, `60-main.js` start-up.
+- `src/js/*.js`: the game, as plain scripts that share one scope. `build.mjs` joins them **in file-name order**, so a file can use what earlier files define. Prefix numbers group them: `0x` data, players and league, `1x` sprites and the broadcast camera, `2x` hub UI, `3x` match engine, `4x` club life (player card and season, the week, club and money, transfers, facilities, goal of the season, the cup and the clubs outside our league), `5x` match rendering, `60-main.js` start-up.
 - `src/style.css`, `src/index.template.html`: page and styles.
 - `index.html`: **built output**, committed so the game is one file to open or publish. Never edit it by hand: edit `src/`, then `npm run build`.
 - `tools/sim/`: headless runner (`headless.mjs` runs the real source in Node with a stand-in DOM), `check.mjs` and `baseline.txt`, `browser-check.cjs`.

@@ -207,6 +207,7 @@ function newSeason() {
     });
   });
   const news = leagueSummer();
+  extSummer();
   clubNewSeason();
   marketReleased();
   save();

@@ -36,11 +36,7 @@ const benchOf = ti => {
     off = new Set((M.subOff || []).map(s => s.p));
   return T.squad.filter(
     p =>
-      !on.has(p) &&
-      !off.has(p) &&
-      !(p.inj > 0) &&
-      !(!M.friendly && p.ban > 0) &&
-      !(M.sent || []).some(s => s.p === p)
+      !on.has(p) && !off.has(p) && !(p.inj > 0) && !banned(p, M.comp) && !(M.sent || []).some(s => s.p === p)
   );
 };
 /* the other bench: tired or limping players make way from the hour mark, the best fit for the slot comes on */
@@ -153,67 +149,51 @@ function shoutUI() {
     cool = M.shout && mn < M.shout.from + 4;
   el.querySelectorAll('[data-sh]').forEach(b => {
     b.setAttribute('aria-pressed', !!(M.shout && !M.shout.done && M.shout.k === b.dataset.sh));
-    b.disabled = M.state !== 'play' || !!cool;
+    b.disabled = M.state !== 'play' || !!cool || !!M.so;
   });
   const sb = $('#subBtn');
   if (sb) {
     sb.textContent = `🔁 Subs (${subsMax() - M.subs[0]})`;
-    sb.disabled = M.state === 'ft' || M.subs[0] >= subsMax();
+    sb.disabled = M.state === 'ft' || !!M.so || M.subs[0] >= subsMax();
   }
 }
 
-/* ----- friendlies: a few times a season a lower-division club asks for a game on Wednesday ----- */
-const FR_WEEKS = [2, 6, 10];
-const FR_CLUBS = [
-  ['Bridge Rovers', '#7fb3d5', '#1d2a44'],
-  ['Millpond Wanderers', '#a3c46b', '#2d3b1a'],
-  ['Old Quarry', '#b9a48a', '#3a2f22'],
-  ['Ferry Lane', '#e07a5f', '#283044'],
-  ['Saltworks Athletic', '#f4f1de', '#3d405b'],
-  ["Hatter's End", '#9b5de5', '#f1f1f1'],
-  ['Copse Corinthians', '#2a9d8f', '#f4f4f4'],
-  ['Tannery Town', '#c9a227', '#3b2a10']
-];
+/* ----- friendlies: now and then a local club asks for a game on Wednesday. Once we're out of the cup
+   some of its Wednesdays are free for one too ----- */
+const FR_WEEKS = [6],
+  FR_CUP_WEEKS = [4, 8];
 const FR_LINES = [
   'fancy a kickabout on Wednesday!',
   'are asking for a friendly on Wednesday. Their fans would love it.',
-  "want a game on Wednesday. Should be fun, and they won't be easy pushovers... probably.",
-  'have an open date on Wednesday and would be honoured to host you.'
+  "want a game on Wednesday. They're short of matches this month.",
+  'have no fixture this Wednesday and would like to come over.'
 ];
 function friendlyOffer() {
-  if (!FR_WEEKS.includes(G.week) || (G.fr && G.fr.wk === G.week)) return;
-  const [name, col, col2] = pick(FR_CLUBS),
-    T = US(),
-    lvl = Math.max(25, Math.round(rating(T)) - 10),
-    team = {
-      name,
-      col,
-      col2,
-      squad: mkSquad(lvl),
-      tactic: { form: '4-4-2', style: pick(Object.keys(STYLES)), ment: 1 }
-    };
-  team.fam = {};
-  for (const k in STYLES) team.fam[k] = 40;
-  for (const p of team.squad) persona(p);
-  autoPick(team);
-  G.fr = { wk: G.week, team, state: 'offer', line: pick(FR_LINES) };
+  cupReady();
+  if (!FR_WEEKS.includes(G.week) && !(FR_CUP_WEEKS.includes(G.week) && !ourTie())) return;
+  if (G.fr && G.fr.wk === G.week && (G.fr.s || G.season) === G.season) return;
+  const [T, x] = pick(localClubs());
+  autoPick(T, 'fr');
+  G.fr = { wk: G.week, s: G.season, x, state: 'offer', line: pick(FR_LINES) };
   save();
 }
+/* the club behind an offer (offers in older saves carried a whole team) */
+const frTeam = f => (f.x != null ? G.ext[f.x] : f.team);
 const frToday = () => G.fr && G.fr.wk === G.week && G.fr.state === 'yes' && G.day === 1;
 function friendlyCard() {
   const f = G.fr;
   if (!f || f.wk !== G.week) return '';
   if (f.state === 'offer' && G.day === 0)
-    return `<div class="res fr"><b>📨 ${esc(f.team.name)}</b> ${esc(f.line)}<br><small>A lower-division side. Good for morale and minutes for your bench; it costs fitness like a real match.</small><div class="seg" style="margin-top:8px"><button class="go" id="frYes" style="flex:1">Accept</button><button id="frNo" style="flex:1">No thanks</button></div></div>`;
+    return `<div class="res fr"><b>📨 ${esc(frTeam(f).name)}</b> ${esc(f.line)}<br><small>A local side from outside the league. Good for morale and minutes for your bench; it costs fitness like a real match.</small><div class="seg" style="margin-top:8px"><button class="go" id="frYes" style="flex:1">Accept</button><button id="frNo" style="flex:1">No thanks</button></div></div>`;
   if (f.state === 'yes' && G.day === 0)
-    return `<div class="res fr">🤝 Friendly against <b>${esc(f.team.name)}</b> on Wednesday.</div>`;
+    return `<div class="res fr">🤝 Friendly against <b>${esc(frTeam(f).name)}</b> on Wednesday.</div>`;
   return '';
 }
 function friendlyDay(el) {
   const f = G.fr;
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Wednesday · Friendly</span><span></span></div>
- <div class="vs">${badgeH(f.team)}<h2>${esc(f.team.name)}</h2></div>
- <p class="note" style="margin:6px 0">A lower-division side. Pick your eleven under Squad: a good chance to give the bench some minutes. Five substitutions allowed.</p>
+ <div class="vs">${badgeH(frTeam(f))}<h2>${esc(frTeam(f).name)}</h2></div>
+ <p class="note" style="margin:6px 0">A local side from outside the league. Pick your eleven under Squad: a good chance to give the bench some minutes. Five substitutions allowed.</p>
  <div class="seg"><button class="go" id="kickF" style="flex:2">Kick off ▶</button><button id="frSkip" style="flex:1">Call it off, rest</button></div>
  ${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }
@@ -224,6 +204,7 @@ function friendlyOver() {
     lost = M.score[0] < M.score[1];
   for (const p of US().squad) p.form = clamp((p.form || 0) + (won ? 0.08 : lost ? -0.03 : 0.03), -1, 1);
   otherClubsTrain();
+  cupWed();
   passDays(2);
   G.dayLog = (G.dayLog || []).concat([
     {

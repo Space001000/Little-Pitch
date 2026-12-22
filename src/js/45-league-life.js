@@ -30,6 +30,8 @@ function leagueSummer() {
     for (const p of X.squad) {
       delete p.yc;
       delete p.ban;
+      delete p.cyc;
+      delete p.cban;
     }
   const us = US(),
     news = { s: G.season, ret: [], last: [], moves: [], youth: [], rel: [] },

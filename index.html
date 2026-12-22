@@ -2754,6 +2754,80 @@ td.lgl {
   opacity: 1;
   transform: none;
 }
+/* the cup: ties, and the shoot-out on the scoreboard */
+.ctie {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.2);
+}
+.cts {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.cts.r {
+  justify-content: flex-end;
+  text-align: right;
+}
+.cts.out {
+  opacity: 0.55;
+}
+.cts.me b {
+  color: var(--good);
+}
+.ctn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.ctn small,
+.ctg small,
+.mut {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.ctg {
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+.ctg small {
+  display: block;
+}
+.ftp {
+  text-align: center;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.sos {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+.sod {
+  display: flex;
+  gap: 2px;
+}
+.sod i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+}
+.sod i.ok {
+  background: #45c46a;
+}
+.sod i.no {
+  background: #e2574c;
+}
       @media (prefers-reduced-motion: reduce) {
         .go:active {
           transform: none;
@@ -3954,11 +4028,13 @@ function mkSquad(lvl) {
   s.forEach((p, i) => (p.num = i + 1));
   return s;
 }
-/* fit to play a league match: not injured, not suspended */
-function avail(p) {
-  return !(p.inj > 0) && !(p.ban > 0);
+/* suspended for this competition: 'lg' the league, 'cup' the cup; bans don't count in friendlies ('fr') */
+const banned = (p, comp) => (comp === 'cup' ? p.cban > 0 : comp !== 'fr' && p.ban > 0);
+/* fit to play: not injured, not suspended */
+function avail(p, comp = 'lg') {
+  return !(p.inj > 0) && !banned(p, comp);
 }
-function autoPick(T) {
+function autoPick(T, comp = 'lg') {
   const sl = FORM[T.tactic.form],
     pool = [...T.squad],
     xi = [];
@@ -3969,7 +4045,7 @@ function autoPick(T) {
     pool.forEach((p, j) => {
       const v =
         rateAt(p, sl[i]) * (1 + 2 * comfort(npFit(p.np, sl[i]))) * (0.55 + (0.45 * p.fit) / 100) -
-        (avail(p) ? 0 : 1000);
+        (avail(p, comp) ? 0 : 1000);
       if (v > bv) {
         bv = v;
         bi = j;
@@ -3978,7 +4054,7 @@ function autoPick(T) {
     xi[i] = pool.splice(bi, 1)[0];
   }
   /* the bench: the best fit player of each line first, then the rest */
-  const ok = p => (avail(p) ? ovrNP(p, p.np) : 0),
+  const ok = p => (avail(p, comp) ? ovrNP(p, p.np) : 0),
     bench = [];
   for (const r of ['GK', 'DF', 'MF', 'FW']) {
     const c = pool.filter(p => p.pos === r).sort((a, b) => ok(b) - ok(a))[0];
@@ -5156,6 +5232,10 @@ function renderNext() {
     else preDay(el);
     return;
   }
+  if (G.week < WEEKS && cupToday()) {
+    cupDay(el);
+    return;
+  }
   if (G.week < WEEKS && G.day === 1 && frToday()) {
     friendlyDay(el);
     return;
@@ -5310,9 +5390,11 @@ function renderSquad() {
          p.inj > 0 ? `<span class="tg bad">injured ${p.inj}d</span>` : '',
          p.ban > 0
            ? `<span class="tg bad">suspended</span>`
-           : p.yc === BAN_YELLOWS - 1
-             ? '<span class="tg warn">on 2 yellows</span>'
-             : '',
+           : p.cban > 0 && ourTie()
+             ? '<span class="tg warn">misses cup tie</span>'
+             : p.yc === BAN_YELLOWS - 1
+               ? '<span class="tg warn">on 2 yellows</span>'
+               : '',
          p.con <= 1 && p.renew !== 'yes' && !p.lastYr ? '<span class="tg warn">contract ends</span>' : '',
          ...(p.tr || [])
            .filter(t => t.found)
@@ -5611,6 +5693,7 @@ function goTo(t) {
 }
 function renderHub() {
   clubInit();
+  cupReady();
   renderTop();
   renderNext();
   renderPanel();
@@ -5816,7 +5899,10 @@ $('#next').addEventListener('click', e => {
   }
   if (G.youth && !G.youth.done && youthClick(e)) return;
   if (e.target.closest('#kick')) startMatch();
-  if (e.target.closest('#kickF')) startMatch(G.fr.team);
+  if (e.target.closest('#kickF')) startMatch(frTeam(G.fr));
+  if (e.target.closest('#kickC')) startCup();
+  const go = e.target.closest('[data-go]');
+  if (go) goTo(go.dataset.go);
   if (e.target.closest('#kickP')) startMatch(preOpp());
   if (e.target.closest('#preSkip')) {
     preOver(false);
@@ -6580,6 +6666,12 @@ const TOUR = [
     t: 'Eight clubs, and we play everyone home and away. Tap a club to see how they like to play.'
   },
   {
+    who: 'chair',
+    tab: 'club:cup',
+    at: () => $('#panel .ctie') || $('#panel .note'),
+    t: 'The County Cup is on four Wednesdays in the season. The bigger clubs from the leagues above are in it, and some of the local sides. Lose once and we are out.'
+  },
+  {
     who: 'ground',
     tab: 'club:fac',
     intro: 1,
@@ -6869,22 +6961,26 @@ function segDist(px, py, ax, ay, bx, by) {
   return hyp(px - ax - t * dx, py - ay - t * dy);
 }
 let nextSeed = null;
-function startMatch(fr) {
+/* no opponent given: our league match. With one: a friendly, or a cup tie when cup = {r, final, home} */
+function startMatch(fr, cup) {
   if (fr && !fr.squad) fr = null;
+  if (!fr) cup = null;
   const seed = nextSeed ?? newSeed();
   nextSeed = null;
   seedRng(seed);
-  const [h, a] = fr ? [0, -1] : myFixture(),
+  const comp = cup ? 'cup' : fr ? 'fr' : 'lg',
+    [h, a] = fr ? (cup && cup.home ? [-1, 0] : [0, -1]) : myFixture(),
     oi = h === 0 ? a : h,
     opp = fr || G.teams[oi];
-  autoPick(opp);
+  extFresh(opp);
+  autoPick(opp, comp);
   /* every team needs a familiarity for every style: friendlies saved before Counter existed lacked one,
      and a missing value poisons every decision (the keeper and full-back just pass to each other) */
   for (const T of [US(), opp]) {
     T.fam = T.fam || {};
     for (const k in STYLES) if (!(T.fam[k] >= 0)) T.fam[k] = 40;
   }
-  benchInjured(US(), !fr);
+  benchInjured(US(), comp);
   const home = h === 0 ? US() : opp,
     kits = new Map(
       wornKits(home, home === opp ? US() : opp).map((k, i) => [i ? (home === opp ? US() : opp) : home, k])
@@ -6907,7 +7003,9 @@ function startMatch(fr) {
     teams: [mk(US(), 0), mk(opp, 1)],
     home: h === 0 ? 0 : 1,
     oi,
-    friendly: !!fr,
+    friendly: !!fr && !cup,
+    cup: cup || null,
+    comp,
     oppT: opp,
     subs: [0, 0],
     ms: [],
@@ -6941,7 +7039,7 @@ function startMatch(fr) {
     lastMsgT: -9,
     skip: false
   };
-  M.lift = fr ? 0 : homeLift(M.home);
+  M.lift = M.friendly || (cup && cup.final) ? 0 : homeLift(M.home);
   [US(), opp].forEach((T, ti) => {
     const sl = FORM[T.tactic.form];
     T.squad.slice(0, 11).forEach((p, i) => {
@@ -6989,10 +7087,12 @@ function startMatch(fr) {
   M.mood = [0, 0];
   M.moodSaid = [0, 0];
   /* the home crowd's favourite in the side lifts everyone a little */
-  const legend = !fr && M.ms.find(m => m.ti === M.home && m.p.ptype === 'legend');
+  const legend =
+    !M.friendly && !(cup && cup.final) && M.ms.find(m => m.ti === M.home && m.p.ptype === 'legend');
   if (legend) M.mood[M.home] = PT_LEGEND_KO;
   kickoff(0);
-  say(fr ? `Kick-off in the friendly against ${opp.name}!` : `Kick-off! ${US().name} get us under way.`);
+  if (cup) say(`Kick-off in the ${CUP_N} ${CUP_ROUNDS[cup.r].toLowerCase()} against ${opp.name}!`);
+  else say(fr ? `Kick-off in the friendly against ${opp.name}!` : `Kick-off! ${US().name} get us under way.`);
   if (legend) say(`The home crowd sing ${legend.p.name}'s name as the teams line up.`, false, true);
   {
     const q = M.ms.filter(m => m.p.sup);
@@ -7005,8 +7105,10 @@ function startMatch(fr) {
   $('#match').style.display = 'block';
   $('#skip').disabled = false;
   shoutUI();
-  $('#mHome').innerHTML = badgeH(US()) + `<span>${esc(US().name)}${M.home === 0 ? '' : ' (A)'}</span>`;
-  $('#mAway').innerHTML = `<span>${esc(opp.name)}${M.home === 1 ? '' : ' (A)'}</span>` + badgeH(opp);
+  $('#mHome').innerHTML =
+    badgeH(US()) + `<span>${esc(US().name)}${M.home === 0 || (cup && cup.final) ? '' : ' (A)'}</span>`;
+  $('#mAway').innerHTML =
+    `<span>${esc(opp.name)}${M.home === 1 || (cup && cup.final) ? '' : ' (A)'}</span>` + badgeH(opp);
   window.scrollTo({ top: 0 });
   lastTs = performance.now();
   acc = 0;
@@ -7058,6 +7160,7 @@ function kickoff(ti) {
   M.pause = 0.9;
 }
 function clock() {
+  if (M.so) return 'pens';
   const m = Math.floor(M.t * MPS);
   return M.half === 1 ? (m > 45 ? `45+${m - 45}'` : `${m}'`) : m > 90 ? `90+${m - 90}'` : `${m}'`;
 }
@@ -8056,6 +8159,36 @@ function gkMargin(k, b, gx, ty, hT, v, kind) {
     hard = hAt < 0.45 ? 0.25 : hAt > 1.85 ? 0.35 : 0;
   return dy + hard - reach;
 }
+/* how good he is from the spot */
+const penSkill = p =>
+  p.sho +
+  25 * p.ps.cmp +
+  (has(p, 'rocket') ? 12 : 0) +
+  (has(p, 'finesse') ? 12 : 0) +
+  (has(p, 'dead') ? 15 : 0) -
+  (has(p, 'nervy') ? 15 : 0);
+/* a penalty: the taker picks a side, the keeper guesses one. A right guess saves it some of the time */
+function penPlan(m, k) {
+  const sho = m.p.sho / 100,
+    side = R() < 0.5 ? -1 : 1,
+    g = R() < (has(k.p, 'cat') ? 0.58 : 0.5) ? side : -side;
+  let out, ty, hT;
+  if (R() < 0.03 + (1 - sho) * 0.08 + (1 - m.p.ps.cmp) * 0.06 + (has(m.p, 'nervy') ? 0.08 : 0)) {
+    out = 'miss';
+    if (R() < 0.4) {
+      ty = PH / 2 + side * rnd(1, 3);
+      hT = rnd(2.7, 3.4);
+    } else {
+      ty = PH / 2 + side * rnd(3.9, 4.8);
+      hT = rnd(0.3, 1.5);
+    }
+  } else {
+    ty = PH / 2 + side * rnd(1.6, 3.2);
+    hT = rnd(0.2, 1.7);
+    out = g === side && R() < clamp(0.25 + (k.p.ref - 50) / 150, 0.15, 0.55) ? 'save' : 'goal';
+  }
+  return { out, ty, hT, v: 23 + sho * 8, ky: PH / 2 + g * 2.6 };
+}
 function shoot(m) {
   const b = M.ball,
     ti = m.ti,
@@ -8139,31 +8272,17 @@ function shoot(m) {
     ty = best.ty + rnd(-1, 1) * spread * (kind === 'placed' ? 0.75 : kind === 'chip' ? 0.8 : 1),
     hT = Math.max(0.1, best.h + rnd(-1, 1) * spread * 0.3);
   if (kind === 'chip') hT = Math.max(1.2, hT);
-  /* a penalty: the taker picks a side, the keeper guesses one. A right guess saves it some of the time */
   let penOut = null,
     penKy = null;
   if (m.pen) {
     m.pen = false;
-    const side = R() < 0.5 ? -1 : 1,
-      g = R() < (has(k.p, 'cat') ? 0.58 : 0.5) ? side : -side,
-      cmp = m.p.ps.cmp;
+    const P = penPlan(m, k);
     kind = 'placed';
-    v = 23 + sho * 8;
-    if (R() < 0.03 + (1 - sho) * 0.08 + (1 - cmp) * 0.06 + (has(m.p, 'nervy') ? 0.08 : 0)) {
-      penOut = 'miss';
-      if (R() < 0.4) {
-        ty = PH / 2 + side * rnd(1, 3);
-        hT = rnd(2.7, 3.4);
-      } else {
-        ty = PH / 2 + side * rnd(3.9, 4.8);
-        hT = rnd(0.3, 1.5);
-      }
-    } else {
-      ty = PH / 2 + side * rnd(1.6, 3.2);
-      hT = rnd(0.2, 1.7);
-      penOut = g === side && R() < clamp(0.25 + (k.p.ref - 50) / 150, 0.15, 0.55) ? 'save' : 'goal';
-    }
-    penKy = PH / 2 + g * 2.6;
+    v = P.v;
+    ty = P.ty;
+    hT = P.hT;
+    penOut = P.out;
+    penKy = P.ky;
   }
   const offY = Math.abs(ty - PH / 2) - GW,
     wood =
@@ -8212,7 +8331,22 @@ function shoot(m) {
   const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
     reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),
     ky = penKy ?? k.y + (gy - k.y) * reachF;
-  b.shot = { m, ti, ty, out, k, wood, kind, tip, ky, D, spark: spk, fk: wasFk, ast };
+  b.shot = {
+    m,
+    ti,
+    ty,
+    out,
+    k,
+    wood,
+    kind,
+    tip,
+    ky,
+    D,
+    spark: spk,
+    fk: wasFk,
+    pen: !!penOut,
+    ast: penOut ? null : ast
+  };
   emit('shot', { m, D, kind, out, wood, press });
   if (m.cutT != null && M.t - m.cutT < 4 && out !== 'miss') evid(m, 'inside', 0.5);
   if (D > 22 && out !== 'miss') evid(m, 'rocket', 0.6);
@@ -10061,6 +10195,7 @@ function goal(s) {
     ti: s.ti,
     name: s.og ? `${s.og.p.name} (og)` : s.m.p.name,
     c: clock(),
+    pen: !!s.pen && !s.og,
     p: s.og ? null : s.m.p,
     pid: s.og ? null : s.m.p.id,
     ast: ast ? ast.p.name : null,
@@ -10934,13 +11069,7 @@ function setTaker(ti, type) {
   for (const m of M.ms) {
     if (m.ti !== ti || m.gk || m.stun > 0) continue;
     const p = m.p,
-      v =
-        p.sho +
-        (type === 'pen' ? 25 * p.ps.cmp : 0.3 * p.pas) +
-        (has(p, 'rocket') ? 12 : 0) +
-        (has(p, 'finesse') ? 12 : 0) +
-        (has(p, 'dead') ? 15 : 0) -
-        (has(p, 'nervy') ? 15 : 0);
+      v = penSkill(p) + (type === 'pen' ? 0 : 0.3 * p.pas - 25 * p.ps.cmp);
     if (v > bv) {
       bv = v;
       best = m;
@@ -11659,6 +11788,10 @@ function step() {
     }
     return;
   }
+  if (M.so) {
+    soStep();
+    return;
+  }
   M.t += DT;
   aiSubs();
   shoutTick();
@@ -11668,7 +11801,9 @@ function step() {
     return;
   }
   if (M.half === 2 && mn >= 90 + M.stop && !M.ball.shot) {
-    fulltime();
+    /* a cup tie has to have a winner */
+    if (M.cup && M.score[0] === M.score[1]) startShootout();
+    else fulltime();
     return;
   }
   think();
@@ -11748,7 +11883,8 @@ function fulltime() {
   emit('fulltime');
   cancelAnimationFrame(raf);
   draw();
-  const won = [M.score[0] > M.score[1], M.score[1] > M.score[0]],
+  const wt = winnerTi(),
+    won = [wt === 0, wt === 1],
     lost = [won[1], won[0]];
   /* playing a style on a Saturday makes a team a little more used to it; more if they kept to it all match */
   for (const t of M.teams) {
@@ -11790,6 +11926,15 @@ function fulltime() {
     }
   }
   settleInjuries();
+  if (M.cup) {
+    const o = cupOver();
+    learnFromMatch();
+    gotyAfterMatch(G.week + 1);
+    save();
+    ftHTML = ftCupHTML(o);
+    openModal(ftHTML);
+    return;
+  }
   if (M.friendly) {
     if (G.pre > 0) preOver(true);
     else friendlyOver();
@@ -11841,7 +11986,7 @@ function ftScoreHTML(a, b, sc) {
       `<div class="fts"><div class="ftn">${ti ? '' : sw}${esc(M.teams[ti].name)}${ti ? sw : ''}</div><div class="ftg">${sc(ti)}</div></div>`)(
       `<i style="background:${M.teams[ti].col};border-color:${M.teams[ti].col2}"></i>`
     );
-  return `<div class="big">${a} – ${b}</div><div class="ftsc">${side(0)}${side(1)}</div>`;
+  return `<div class="big">${a} – ${b}</div>${M.so ? `<div class="ftp">${pensTxt(soScore(0), soScore(1))}</div>` : ''}<div class="ftsc">${side(0)}${side(1)}</div>`;
 }
 function scorersHTML(ti) {
   return (
@@ -11850,8 +11995,8 @@ function scorersHTML(ti) {
       .filter(([s]) => s.ti === ti)
       .map(([s, i]) =>
         s.clip && s.clip.fr.length > 10
-          ? `<button class="gl" data-g="${i}" aria-label="Replay goal by ${esc(s.name)}">▶ ${esc(s.name)} ${s.c}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}</button>`
-          : `${esc(s.name)} ${s.c}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}`
+          ? `<button class="gl" data-g="${i}" aria-label="Replay goal by ${esc(s.name)}">▶ ${esc(s.name)} ${s.c}${s.pen ? ' (p)' : ''}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}</button>`
+          : `${esc(s.name)} ${s.c}${s.pen ? ' (p)' : ''}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}`
       )
       .join('') || '<span class="none">No goals</span>'
   );
@@ -11883,7 +12028,9 @@ function openModal(h) {
   $('#mcard').innerHTML = h;
   $('#modal').classList.add('on');
   const b = $('#mcard .go');
-  if (b) b.focus();
+  if (b) b.focus({ preventScroll: true });
+  $('#mcard').scrollTop = 0;
+  $('#modal').scrollTop = 0;
 }
 
 /* ---------- replay viewer after the match: tap a goal on the full-time card ---------- */
@@ -12009,6 +12156,257 @@ function flavour(pt) {
     }
   }
 }
+
+/* ===== 37b-shootout.js ===== */
+/* ---------- a penalty shoot-out: a level cup tie goes straight to penalties. Five each, then sudden death.
+   Every kick is taken at the same goal, by the same rules as a penalty in the match (penPlan) ---------- */
+const SO_BEST = 5,
+  SO_LINE = PW - 32; /* where the two teams stand and watch */
+const soScore = ti => M.so.kicks[ti].filter(Boolean).length;
+/* who has won it, or -1 while it can still go either way */
+function soWinner() {
+  const [a, b] = M.so.kicks.map(k => k.length),
+    [x, y] = [soScore(0), soScore(1)];
+  if (Math.max(a, b) > SO_BEST) return a === b && x !== y ? (x > y ? 0 : 1) : -1;
+  if (x > y + SO_BEST - b) return 0;
+  if (y > x + SO_BEST - a) return 1;
+  return -1;
+}
+/* the manager's penalty taker first, then the best from the spot; the keeper only when everyone has had a go */
+function soOrder(ti) {
+  const ch = chosenTaker(ti, 'pen'),
+    v = m => (m === ch ? 1e3 : 0) - (m.gk ? 1e3 : 0) + penSkill(m.p);
+  return M.ms.filter(m => m.ti === ti).sort((a, b) => v(b) - v(a) || (a.p.id < b.p.id ? -1 : 1));
+}
+function startShootout() {
+  const b = M.ball;
+  Object.assign(b, { vx: 0, vy: 0, vh: 0, h: 0, owner: null, shot: null, recv: null });
+  M.rs = M.dead = M.hands = M.cele = M.counter = M.lateCard = null;
+  M.banner = { t: 2.6, col: '#e9efe6', txt: 'PENALTIES' };
+  refCall('whistle', PW / 2, PH / 2);
+  say("That's the final whistle, and they can't be separated. It goes to penalties.", '⏱️');
+  M.pause = 2.4;
+  M.after = soSetup;
+}
+function soSetup() {
+  const n = [0, 0];
+  for (const m of M.ms) {
+    Object.assign(m, { stun: 0, dive: 0, diveIn: 0, vx: 0, vy: 0, run: 0, mark: null, head: false, spd: 0 });
+    /* two lines, one either side of the middle */
+    const side = m.ti ? 1 : -1;
+    if (m.gk) {
+      /* the keepers wait beside the goal */
+      m.soX = PW - 3;
+      m.soY = PH / 2 + side * 13;
+    } else {
+      const i = n[m.ti]++;
+      m.soX = SO_LINE - (i % 2) * 1.6;
+      m.soY = PH / 2 + side * (5 + i * 2.6);
+    }
+    [m.x, m.y] = [m.soX, m.soY];
+    m.px = m.x;
+    m.py = m.y;
+    m.face = 1;
+  }
+  M.cx = null;
+  M.so = { first: R() < 0.5 ? 0 : 1, kicks: [[], []], order: [soOrder(0), soOrder(1)], ph: 'walk', t: 0 };
+  say(`${M.teams[M.so.first].name} will go first.`);
+  soNext();
+}
+function soNext() {
+  const S = M.so,
+    ti = (S.kicks[0].length + S.kicks[1].length) % 2 ? 1 - S.first : S.first,
+    b = M.ball;
+  S.ti = ti;
+  S.m = S.order[ti][S.kicks[ti].length % S.order[ti].length];
+  S.k = M.gks[1 - ti];
+  /* a keeper who was sent off or went off hurt: the goal is kept by whoever is in goal now */
+  if (!M.ms.includes(S.k)) S.k = M.ms.find(m => m.ti !== ti && m.gk) || M.ms.find(m => m.ti !== ti);
+  S.ph = 'walk';
+  S.t = 0;
+  S.res = null;
+  M.net = false;
+  Object.assign(b, { x: PW - 11, y: PH / 2, vx: 0, vy: 0, h: 0, vh: 0, spin: 0, owner: null, shot: null });
+  b.px = b.x;
+  b.py = b.y;
+  b.ph = 0;
+  b.last = S.m;
+  const need = S.kicks[ti].length >= SO_BEST - 1 && soScore(ti) < soScore(1 - ti);
+  say(
+    need && soIfMiss(ti)
+      ? `${S.m.p.name} has to score to keep them in it.`
+      : vp([
+          `${S.m.p.name} makes the walk.`,
+          `Next up, ${S.m.p.name}.`,
+          `${S.m.p.name} puts the ball on the spot.`
+        ])
+  );
+}
+/* would a miss here end it? */
+function soIfMiss(ti) {
+  M.so.kicks[ti].push(0);
+  const w = soWinner();
+  M.so.kicks[ti].pop();
+  return w === 1 - ti;
+}
+function soResult(ok) {
+  const S = M.so,
+    n = S.m.p.name,
+    k = S.k.p.name;
+  S.res = ok ? 'goal' : S.plan.out;
+  S.kicks[S.ti].push(ok ? 1 : 0);
+  say(
+    ok
+      ? vp([`${n} scores.`, `${n} sends it into the net!`, `No mistake from ${n}.`])
+      : S.res === 'save'
+        ? vp([`Saved! ${k} guessed right.`, `${k} saves it!`])
+        : vp([`${n} puts it wide!`, `${n} misses the target!`]),
+    ok ? '⚽' : S.res === 'save' ? '🧤' : '❌'
+  );
+  emit('soKick', { m: S.m, k: S.k, res: S.res });
+}
+function soStep() {
+  const S = M.so,
+    b = M.ball,
+    m = S.m,
+    k = S.k;
+  S.t += DT;
+  M.t += DT;
+  for (const q of M.ms) {
+    q.tx = q.soX;
+    q.ty = q.soY;
+    q.spd = 0.6;
+  }
+  if (S.ph === 'walk' || S.ph === 'ready') {
+    k.tx = PW - 0.4;
+    k.ty = PH / 2;
+    k.spd = 0.9;
+    m.tx = PW - 14;
+    m.ty = PH / 2 + 0.4;
+    m.spd = 0.75;
+  }
+  if (S.ph === 'walk') {
+    if ((d2(m, { x: m.tx, y: m.ty }) < 0.7 && d2(k, { x: k.tx, y: k.ty }) < 0.7) || S.t > 9) {
+      S.ph = 'ready';
+      S.t = 0;
+    }
+  } else if (S.ph === 'ready') {
+    m.face = 1;
+    k.face = -1;
+    if (S.t > 0.9) {
+      S.ph = 'run';
+      S.t = 0;
+    }
+  } else if (S.ph === 'run') {
+    m.tx = b.x + 1;
+    m.ty = b.y;
+    m.spd = 0.9;
+    k.tx = PW - 0.4;
+    k.ty = PH / 2;
+    if (d2(m, b) < 0.7 || S.t > 2) soKick();
+  } else {
+    /* the ball is on its way, or the kick is over */
+    m.tx = m.x;
+    m.ty = m.y;
+    m.spd = 0;
+    k.tx = k.x;
+    k.ty = k.y;
+    if (S.ph === 'fly') {
+      k.tx = PW - 0.4;
+      k.ty = S.plan.ky;
+      k.spd = 2;
+      if (S.plan.out === 'save' && b.x >= k.x - 0.7) {
+        b.shot = null;
+        b.vx = -b.vx * 0.25;
+        b.vy = (Math.sign(b.y - PH / 2) || 1) * rnd(4, 7);
+        b.vh = 2;
+        S.ph = 'over';
+        S.t = 0;
+        soResult(false);
+      } else if (b.x >= PW || S.t > 2.5) {
+        b.shot = null;
+        S.ph = 'over';
+        S.t = 0;
+        M.net = S.plan.out === 'goal';
+        soResult(S.plan.out === 'goal');
+      }
+    } else if (S.t > 1.7) {
+      const w = soWinner();
+      if (w >= 0) {
+        soEnd(w);
+        return;
+      }
+      soNext();
+      return;
+    }
+  }
+  phys(b);
+  if (M.net) netClamp(b);
+  else boards(b);
+  for (const q of M.ms) {
+    /* standing about in a shoot-out tires nobody */
+    const f = q.fit;
+    move(q);
+    q.fit = f;
+    if (q !== m && q !== k && hyp(q.vx, q.vy) < 0.4) q.face = 1;
+  }
+  k.face = -1;
+  if (M.banner) M.banner.t -= DT;
+  refTick();
+}
+function soKick() {
+  const S = M.so,
+    b = M.ball,
+    { m, k } = S,
+    P = (S.plan = penPlan(m, k)),
+    D = PW - b.x,
+    t = Math.max(0.15, (D / P.v) * 1.08);
+  launch(b, b.x, b.y, PW + 0.5, P.ty, P.v, Math.max(0, (P.hT - 0.15 + 4.9 * t * t) / t), 0);
+  b.h = 0.15;
+  b.kid++;
+  b.shot = { m, ti: m.ti, k, out: P.out, ky: P.ky };
+  m.kickT = M.t;
+  anim(m, 'sh', 0.42);
+  k.diveIn = Math.max(0.001, D / (P.v * 0.93) - 0.45);
+  k.diveDir = Math.sign(P.ky - k.y) || 1;
+  S.ph = 'fly';
+  S.t = 0;
+}
+function soEnd(w) {
+  const S = M.so,
+    hero = S.ti === w ? S.m : S.k,
+    [a, b] = [soScore(w), soScore(1 - w)];
+  S.w = w;
+  S.end = true;
+  say(`${M.teams[w].name} win it ${a}–${b} on penalties!`, 'goal');
+  M.banner = { t: 4, col: M.teams[w].col, txt: M.cup && M.cup.final ? 'CUP WINNERS!' : 'THROUGH!' };
+  refCall('whistle', PW / 2, PH / 2);
+  M.net = false;
+  M.celeSay = null;
+  for (const m of M.ms) m.stun = m.dive = m.diveIn = 0;
+  M.cele = {
+    ti: w,
+    m: hero,
+    k: S.ti === w ? S.k : S.m,
+    cx: PW - 18,
+    cy: PH / 2 + (w ? 12 : -12),
+    t: 0,
+    kind: hero.p.cele || 'slide',
+    pile: true
+  };
+  M.pause = 5;
+  M.after = () => {
+    M.cele = null;
+    M.ftWalked = true;
+    fulltime();
+  };
+}
+/* which side won the match, shoot-out included; -1 for a draw */
+const winnerTi = () =>
+  M.score[0] !== M.score[1] ? (M.score[0] > M.score[1] ? 0 : 1) : M.so && M.so.w != null ? M.so.w : -1;
+/* the kicks so far as dots for the scoreboard: the last five each */
+const soDots = ti =>
+  `<span class="sod">${[...M.so.kicks[ti].slice(-5), ...Array(Math.max(0, 5 - M.so.kicks[ti].length)).fill(null)].map(x => `<i class="${x == null ? '' : x ? 'ok' : 'no'}"></i>`).join('')}</span>`;
 
 /* ===== 38-counter.js ===== */
 /* ---------- counter-attacks: win the ball while the other side is upfield, and break before they get back ---------- */
@@ -12236,11 +12634,7 @@ const benchOf = ti => {
     off = new Set((M.subOff || []).map(s => s.p));
   return T.squad.filter(
     p =>
-      !on.has(p) &&
-      !off.has(p) &&
-      !(p.inj > 0) &&
-      !(!M.friendly && p.ban > 0) &&
-      !(M.sent || []).some(s => s.p === p)
+      !on.has(p) && !off.has(p) && !(p.inj > 0) && !banned(p, M.comp) && !(M.sent || []).some(s => s.p === p)
   );
 };
 /* the other bench: tired or limping players make way from the hour mark, the best fit for the slot comes on */
@@ -12353,67 +12747,51 @@ function shoutUI() {
     cool = M.shout && mn < M.shout.from + 4;
   el.querySelectorAll('[data-sh]').forEach(b => {
     b.setAttribute('aria-pressed', !!(M.shout && !M.shout.done && M.shout.k === b.dataset.sh));
-    b.disabled = M.state !== 'play' || !!cool;
+    b.disabled = M.state !== 'play' || !!cool || !!M.so;
   });
   const sb = $('#subBtn');
   if (sb) {
     sb.textContent = `🔁 Subs (${subsMax() - M.subs[0]})`;
-    sb.disabled = M.state === 'ft' || M.subs[0] >= subsMax();
+    sb.disabled = M.state === 'ft' || !!M.so || M.subs[0] >= subsMax();
   }
 }
 
-/* ----- friendlies: a few times a season a lower-division club asks for a game on Wednesday ----- */
-const FR_WEEKS = [2, 6, 10];
-const FR_CLUBS = [
-  ['Bridge Rovers', '#7fb3d5', '#1d2a44'],
-  ['Millpond Wanderers', '#a3c46b', '#2d3b1a'],
-  ['Old Quarry', '#b9a48a', '#3a2f22'],
-  ['Ferry Lane', '#e07a5f', '#283044'],
-  ['Saltworks Athletic', '#f4f1de', '#3d405b'],
-  ["Hatter's End", '#9b5de5', '#f1f1f1'],
-  ['Copse Corinthians', '#2a9d8f', '#f4f4f4'],
-  ['Tannery Town', '#c9a227', '#3b2a10']
-];
+/* ----- friendlies: now and then a local club asks for a game on Wednesday. Once we're out of the cup
+   some of its Wednesdays are free for one too ----- */
+const FR_WEEKS = [6],
+  FR_CUP_WEEKS = [4, 8];
 const FR_LINES = [
   'fancy a kickabout on Wednesday!',
   'are asking for a friendly on Wednesday. Their fans would love it.',
-  "want a game on Wednesday. Should be fun, and they won't be easy pushovers... probably.",
-  'have an open date on Wednesday and would be honoured to host you.'
+  "want a game on Wednesday. They're short of matches this month.",
+  'have no fixture this Wednesday and would like to come over.'
 ];
 function friendlyOffer() {
-  if (!FR_WEEKS.includes(G.week) || (G.fr && G.fr.wk === G.week)) return;
-  const [name, col, col2] = pick(FR_CLUBS),
-    T = US(),
-    lvl = Math.max(25, Math.round(rating(T)) - 10),
-    team = {
-      name,
-      col,
-      col2,
-      squad: mkSquad(lvl),
-      tactic: { form: '4-4-2', style: pick(Object.keys(STYLES)), ment: 1 }
-    };
-  team.fam = {};
-  for (const k in STYLES) team.fam[k] = 40;
-  for (const p of team.squad) persona(p);
-  autoPick(team);
-  G.fr = { wk: G.week, team, state: 'offer', line: pick(FR_LINES) };
+  cupReady();
+  if (!FR_WEEKS.includes(G.week) && !(FR_CUP_WEEKS.includes(G.week) && !ourTie())) return;
+  if (G.fr && G.fr.wk === G.week && (G.fr.s || G.season) === G.season) return;
+  const [T, x] = pick(localClubs());
+  autoPick(T, 'fr');
+  G.fr = { wk: G.week, s: G.season, x, state: 'offer', line: pick(FR_LINES) };
   save();
 }
+/* the club behind an offer (offers in older saves carried a whole team) */
+const frTeam = f => (f.x != null ? G.ext[f.x] : f.team);
 const frToday = () => G.fr && G.fr.wk === G.week && G.fr.state === 'yes' && G.day === 1;
 function friendlyCard() {
   const f = G.fr;
   if (!f || f.wk !== G.week) return '';
   if (f.state === 'offer' && G.day === 0)
-    return `<div class="res fr"><b>📨 ${esc(f.team.name)}</b> ${esc(f.line)}<br><small>A lower-division side. Good for morale and minutes for your bench; it costs fitness like a real match.</small><div class="seg" style="margin-top:8px"><button class="go" id="frYes" style="flex:1">Accept</button><button id="frNo" style="flex:1">No thanks</button></div></div>`;
+    return `<div class="res fr"><b>📨 ${esc(frTeam(f).name)}</b> ${esc(f.line)}<br><small>A local side from outside the league. Good for morale and minutes for your bench; it costs fitness like a real match.</small><div class="seg" style="margin-top:8px"><button class="go" id="frYes" style="flex:1">Accept</button><button id="frNo" style="flex:1">No thanks</button></div></div>`;
   if (f.state === 'yes' && G.day === 0)
-    return `<div class="res fr">🤝 Friendly against <b>${esc(f.team.name)}</b> on Wednesday.</div>`;
+    return `<div class="res fr">🤝 Friendly against <b>${esc(frTeam(f).name)}</b> on Wednesday.</div>`;
   return '';
 }
 function friendlyDay(el) {
   const f = G.fr;
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Wednesday · Friendly</span><span></span></div>
- <div class="vs">${badgeH(f.team)}<h2>${esc(f.team.name)}</h2></div>
- <p class="note" style="margin:6px 0">A lower-division side. Pick your eleven under Squad: a good chance to give the bench some minutes. Five substitutions allowed.</p>
+ <div class="vs">${badgeH(frTeam(f))}<h2>${esc(frTeam(f).name)}</h2></div>
+ <p class="note" style="margin:6px 0">A local side from outside the league. Pick your eleven under Squad: a good chance to give the bench some minutes. Five substitutions allowed.</p>
  <div class="seg"><button class="go" id="kickF" style="flex:2">Kick off ▶</button><button id="frSkip" style="flex:1">Call it off, rest</button></div>
  ${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }
@@ -12424,6 +12802,7 @@ function friendlyOver() {
     lost = M.score[0] < M.score[1];
   for (const p of US().squad) p.form = clamp((p.form || 0) + (won ? 0.08 : lost ? -0.03 : 0.03), -1, 1);
   otherClubsTrain();
+  cupWed();
   passDays(2);
   G.dayLog = (G.dayLog || []).concat([
     {
@@ -13077,6 +13456,7 @@ function newSeason() {
     });
   });
   const news = leagueSummer();
+  extSummer();
   clubNewSeason();
   marketReleased();
   save();
@@ -13297,13 +13677,14 @@ function otherClubsTrain() {
 
 /* Monday or Wednesday: train or rest, then the next moment of the week */
 function dayAction(kind) {
-  if (G.day >= 2) return;
+  if (G.day >= 2 || cupToday()) return;
   let res;
   if (kind === 'rest') {
     for (const p of US().squad) p.fit = Math.min(100, p.fit + 12);
     res = { title: 'Rest day', pops: [], notes: ['Feet up. Fitness recovers well.'] };
   } else res = runSession();
   otherClubsTrain();
+  if (G.day === 1) cupWed();
   passDays(2, res.notes);
   res.day = DAYS[G.day];
   G.dayLog = (G.dayLog || []).concat([res2save(res)]);
@@ -13346,11 +13727,11 @@ function settleInjuries() {
       if (m.ti === 0) (M.disc2 = M.disc2 || []).push(`🩹 ${nm(m.p)} is out for ${m.p.inj} days.`);
     }
 }
-/* before kick-off: an injured player can't start, nor a suspended one in the league;
+/* before kick-off: an injured player can't start, nor one suspended for this competition;
    the best fit from the bench takes his place */
-function benchInjured(T, league = true) {
+function benchInjured(T, comp = 'lg') {
   const sl = FORM[T.tactic.form],
-    out = p => p.inj > 0 || (league && p.ban > 0);
+    out = p => !avail(p, comp);
   for (let i = 0; i < 11; i++) {
     if (!out(T.squad[i])) continue;
     let bj = -1,
@@ -13455,7 +13836,9 @@ function weekStrip() {
             ? G.pre > 0
               ? 'Friendly'
               : 'Match'
-            : 'Train or rest'
+            : i === 1 && cupWeek() && ourTie()
+              ? 'Cup tie'
+              : 'Train or rest'
       }</span></div>`
   ).join('')}</div>`;
 }
@@ -13504,7 +13887,7 @@ function renderDay(el) {
  <div class="rowl"><span>${DAYS[G.day]} · ${G.pre > 0 ? `Pre-season ${PRE_WEEKS - G.pre + 1}` : `Week ${G.week + 1}`}</span><span>${inj.length ? `🩹 ${inj.length} injured` : ''}</span></div>
  <p class="note" style="margin:6px 0">Plan: <b>${fo.n}</b>${plan.focus === 'tac' ? ` (${STYLES[plan.style].name})` : ''}, ${plan.int}${plan.pf.length ? `, ${plan.pf.length} personal focus` : ''}. Change it under Training.${tired ? ` ${tired} of your XI are below 70 fitness.` : ''}</p>
  <div class="seg"><button class="go" id="dTrain" style="flex:2">Train ▶</button><button id="dRest" style="flex:1">Rest</button></div>
- ${friendlyCard()}${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
+ ${cupLine()}${friendlyCard()}${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }
 
 /* ===== 42-club.js ===== */
@@ -13773,30 +14156,24 @@ function renew(p, yrs) {
 }
 
 /* ----- pre-season: three weeks of training and a friendly every Saturday ----- */
+/* a local side first, then the best of them, then a club from the division above */
 function preOpp() {
-  if (G.preFr && G.preFr.pre === G.pre && G.preFr.s === G.season) return G.preFr.team;
-  const T = US(),
-    r = Math.round(rating(T)),
-    lvl = [r - 10, r - 3, r + 4][PRE_WEEKS - G.pre] || r,
-    [name, col, col2] = FR_CLUBS[(G.season * 3 + G.pre) % FR_CLUBS.length],
-    team = {
-      name,
-      col,
-      col2,
-      squad: mkSquad(Math.max(25, lvl)),
-      tactic: { form: '4-4-2', style: Object.keys(STYLES)[G.pre % 4], ment: 1 }
-    };
-  team.fam = { short: 45, direct: 45, wing: 45, shoot: 45 };
-  for (const p of team.squad) persona(p);
-  autoPick(team);
-  G.preFr = { pre: G.pre, s: G.season, team };
-  return team;
+  extReady();
+  if (G.preFr && G.preFr.pre === G.pre && G.preFr.s === G.season) return frTeam(G.preFr);
+  const loc = localClubs().sort((a, b) => a[0].lvl - b[0].lvl),
+    up = G.ext.map((T, i) => [T, i]).filter(([T]) => T.div === 2),
+    from = [loc.slice(0, 4), loc.slice(4), up][PRE_WEEKS - G.pre] || loc,
+    [T, x] = from[G.season % from.length];
+  autoPick(T, 'fr');
+  G.preFr = { pre: G.pre, s: G.season, x };
+  return T;
 }
 function preDay(el) {
   const t = preOpp(),
-    lab = ['An easy warm-up', 'A fair test', 'A tough one'][PRE_WEEKS - G.pre] || 'A friendly';
+    lab = t.div ? DIV_N[t.div] : 'A friendly';
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · Pre-season friendly</span><span>${lab}</span></div>
  <div class="vs">${badgeH(t)}<h2>${esc(t.name)}</h2></div>
+ <div class="rowl"><span>Your XI ${rating(US()).toFixed(0)}</span><span>Their XI ${rating(t).toFixed(0)}</span></div>
  <p class="note" style="margin:6px 0">Try new players and formations: it doesn't count. Playing your style here also builds familiarity. Five substitutions allowed.</p>
  <div class="seg"><button class="go" id="kickP" style="flex:2">Kick off ▶</button><button id="preSkip" style="flex:1">Skip it, rest</button></div>
  ${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
@@ -13857,7 +14234,7 @@ function attention() {
         .slice(0, 3)
         .map(p => esc(p.name))
         .join(', ')}${ending.length > 3 ? '…' : ''}`,
-      'club:contracts'
+      'club:con'
     ]);
   const inj = T.squad.filter(p => p.inj > 0);
   if (inj.length)
@@ -13867,6 +14244,9 @@ function attention() {
   if (ban.length) out.push(['bad', '🟥', `Suspended: ${ban.map(p => esc(p.name)).join(', ')}`, 'squad']);
   if (edge.length)
     out.push(['warn', '🟨', `One booking from a ban: ${edge.map(p => esc(p.name)).join(', ')}`, 'squad']);
+  const cban = ourTie() ? T.squad.filter(p => p.cban > 0) : [];
+  if (cban.length)
+    out.push(['warn', '🟥', `Misses the next cup tie: ${cban.map(p => esc(p.name)).join(', ')}`, 'squad']);
   const bids = (G.offers || []).filter(o => T.squad.some(p => p.id === o.id)).length;
   if (bids) out.push(['ok', '📨', `${bids} bid${bids > 1 ? 's' : ''} for your players`, 'club:mkt']);
   else if (winOpen()) out.push(['ok', '🔁', 'The transfer window is open', 'club:mkt']);
@@ -13889,6 +14269,7 @@ const CLUB_SUBS = [
   ['over', 'Overview'],
   ['mkt', 'Transfers'],
   ['league', 'League'],
+  ['cup', 'Cup'],
   ['fac', 'Facilities'],
   ['con', 'Contracts'],
   ['money', 'Money']
@@ -13918,7 +14299,7 @@ function clubOverview() {
     pos = table().findIndex(x => x.i === 0) + 1,
     b = C.build && FAC.find(f => f.k === C.build.k),
     ending = T.squad.filter(p => p.con <= 1 && !p.renew && !p.lastYr);
-  return `${C.cash < 0 ? `<div class="res bad">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
+  return `${trophyHTML()}${C.cash < 0 ? `<div class="res bad">⚠️ You're in the red. The board has frozen transfers and building work until the club is back above zero.</div>` : ''}
  ${C.left && C.left.length && G.pre > 0 ? `<div class="res">👋 Left when their contracts ran out: ${C.left.map(esc).join(', ')}.</div>` : ''}
  <div class="cashc"><div><span class="lbl">Cash</span><b class="px">${money(C.cash)}</b>
  <small>${pts.length > 1 ? `${perWk >= 0 ? '+' : ''}${money(Math.round(perWk))} a week lately${runway != null ? ` · <span class="${runway < 6 ? 'neg' : ''}">in the red in about ${runway} weeks at this rate</span>` : ''}` : 'The trend shows after a few weeks.'}</small></div>${spark(pts)}</div>
@@ -13979,13 +14360,15 @@ function renderClub() {
       ? renderTransfers()
       : clubSub === 'league'
         ? renderLeague()
-        : clubSub === 'fac'
-          ? facHTML()
-          : clubSub === 'con'
-            ? clubContracts()
-            : clubSub === 'money'
-              ? clubMoney()
-              : clubOverview() + gotyHTML(3, 'hub');
+        : clubSub === 'cup'
+          ? cupHTML()
+          : clubSub === 'fac'
+            ? facHTML()
+            : clubSub === 'con'
+              ? clubContracts()
+              : clubSub === 'money'
+                ? clubMoney()
+                : clubOverview() + gotyHTML(3, 'hub');
   return renderClubTabs() + body;
 }
 function clubClick(e) {
@@ -14197,7 +14580,7 @@ function findAny(id) {
 }
 /* facing a team teaches you a little about everyone on the pitch */
 function learnFromMatch() {
-  if (!G.club || !M || M.friendly) return;
+  if (!G.club || !M || !G.teams.includes(M.oppT)) return;
   for (const m of M.ms) if (m.ti === 1) learn(m.p.id, 0.12);
 }
 
@@ -14775,6 +15158,8 @@ function leagueSummer() {
     for (const p of X.squad) {
       delete p.yc;
       delete p.ban;
+      delete p.cyc;
+      delete p.cban;
     }
   const us = US(),
     news = { s: G.season, ret: [], last: [], moves: [], youth: [], rel: [] },
@@ -14938,7 +15323,7 @@ function goalScore(s) {
     (s.spark ? 2 : 0) +
     (s.fk ? 2.5 : 0) +
     (late ? 1 : 0);
-  const d = `${Math.round(D)} m ${s.fk ? 'free kick' : KIND_N[s.kind] || 'finish'}${s.spark ? ', a moment of magic' : ''}${late ? ', late on' : ''}`;
+  const d = `${Math.round(D)} m ${s.fk ? 'free kick' : s.pen ? 'penalty' : KIND_N[s.kind] || 'finish'}${s.spark ? ', a moment of magic' : ''}${late ? ', late on' : ''}`;
   return { gs: +gs.toFixed(2), desc: d };
 }
 /* a clip small enough to keep in the save: every other frame, positions to 10 cm */
@@ -14988,7 +15373,7 @@ function packClip(clip) {
   };
 }
 /* at full time: the goals of this match go in the running list; the top five keep their replay */
-function gotyAfterMatch() {
+function gotyAfterMatch(wk = G.week) {
   if (!G || !M) return;
   const g = (G.goty = G.goty || { s: G.season, list: [], past: [] });
   if (g.s !== G.season) {
@@ -15005,7 +15390,7 @@ function gotyAfterMatch() {
       club: M.teams[s.ti].name,
       opp: M.teams[1 - s.ti].name,
       mine: s.ti === 0,
-      wk: G.week,
+      wk,
       se: G.season,
       teams: M.teams.map(T => ({ col: T.col, col2: T.col2, name: T.name })),
       clip: s.clip && s.clip.fr.length > 10 ? packClip(s.clip) : null
@@ -15101,6 +15486,327 @@ function gotyEnd() {
   $('#hub').style.display = 'block';
   renderHub();
   if (gotyBack) openModal(gotyBack);
+}
+
+/* ===== 47-cup.js ===== */
+/* ---------- clubs outside our league: they exist from the start, keep their name, colours and level,
+   and we meet them in the cup and in friendlies. Their level is their own: it never follows ours ---------- */
+const DIV_N = { 1: 'County League One', 2: 'County League Two', 3: 'County League Three', 4: 'Non-league' };
+/* name, colours, division, level (our league runs from 44 to 56), and whether they enter the cup */
+const EXT_CLUBS = [
+  ['Ravensford City', '#3d2c8d', '#e8c547', 1, 67, 1],
+  ['Alderwick', '#c1121f', '#101820', 1, 64, 1],
+  ['Penhallow Albion', '#0b6e4f', '#f2f2f2', 2, 61, 1],
+  ['Thornbury Vale', '#5aa9e6', '#7f1d3a', 2, 59, 1],
+  ['Copse Corinthians', '#2a9d8f', '#f4f4f4', 4, 42, 1],
+  ['Tannery Town', '#c9a227', '#3b2a10', 4, 40, 1],
+  ['Saltworks Athletic', '#f4f1de', '#3d405b', 4, 38, 1],
+  ['Old Quarry', '#b9a48a', '#3a2f22', 4, 36, 1],
+  ['Bridge Rovers', '#7fb3d5', '#1d2a44', 4, 38, 0],
+  ['Millpond Wanderers', '#a3c46b', '#2d3b1a', 4, 35, 0],
+  ['Ferry Lane', '#e07a5f', '#283044', 4, 36, 0],
+  ["Hatter's End", '#9b5de5', '#f1f1f1', 4, 33, 0]
+];
+function extReady() {
+  if (G.ext) return;
+  G.ext = EXT_CLUBS.map(([name, col, col2, div, lvl]) => {
+    const style = pick(Object.keys(STYLES)),
+      T = {
+        name,
+        col,
+        col2,
+        div,
+        lvl,
+        squad: mkSquad(lvl),
+        tactic: { form: pick(Object.keys(FORM)), style, ment: 1 },
+        fam: { short: 20, direct: 20, wing: 20, shoot: 20, counter: 20 }
+      };
+    T.fam[style] = Math.round(35 + lvl * 0.6);
+    for (const p of T.squad) persona(p);
+    rollTypes(T.squad, lvl, storyOfLvl(lvl));
+    autoPick(T);
+    return T;
+  });
+}
+/* they only play when we see them, so they always turn up rested */
+function extFresh(T) {
+  if (!G.ext || !G.ext.includes(T)) return;
+  for (const p of T.squad) {
+    p.fit = 100;
+    p.inj = 0;
+  }
+}
+/* a year on: the oldest stop, younger players of the club's own level take their place */
+function extSummer() {
+  for (const T of G.ext || []) {
+    const used = new Set(T.squad.map(p => p.name));
+    T.squad = T.squad.map(p => {
+      p.age++;
+      p.goals = p.ast = 0;
+      if (p.age <= 34) return p;
+      const q = mkPlayer(p.pos, T.lvl, used);
+      persona(q);
+      q.age = ri(19, 24);
+      q.num = p.num;
+      return q;
+    });
+    autoPick(T);
+  }
+}
+/* the clubs for a friendly: the local sides */
+const localClubs = () => G.ext.map((T, i) => [T, i]).filter(([T]) => T.div === 4);
+
+/* ---------- the County Cup: sixteen clubs, four Wednesdays, an open draw after every round ---------- */
+const CUP_N = 'County Cup',
+  CUP_WEEKS = [1, 4, 8, 12] /* counted from 0 */,
+  CUP_ROUNDS = ['First round', 'Quarter-final', 'Semi-final', 'Final'],
+  CUP_PRIZE = [50, 100, 200, 400] /* k for winning each round */,
+  CUP_RUNNER = 150,
+  CUP_FINAL_GATE = 9000,
+  CUP_YELLOWS = 2;
+/* clubs in the cup by number: 0-7 our league, 8 and up the clubs outside it */
+const cupT = i => (i < 8 ? G.teams[i] : G.ext[i - 8]),
+  divOf = i => (i < 8 ? 3 : G.ext[i - 8].div);
+function cupDraw(ids) {
+  const s = shuffle([...ids]),
+    ties = [];
+  for (let i = 0; i < s.length; i += 2) {
+    const [a, b] = [s[i], s[i + 1]];
+    /* the smaller club plays at home; between equals the draw decides */
+    ties.push(divOf(b) > divOf(a) ? { h: b, a } : { h: a, a: b });
+  }
+  return ties;
+}
+function cupReady() {
+  extReady();
+  if (G.cup && G.cup.s === G.season) return;
+  const early = G.pre > 0 || G.week < CUP_WEEKS[0] || (G.week === CUP_WEEKS[0] && G.day === 0);
+  /* a save from before the cup existed, already past the first round: it starts next season */
+  G.cup = early
+    ? {
+        s: G.season,
+        r: 0,
+        ties: [cupDraw([...[...Array(8).keys()], ...EXT_CLUBS.flatMap((c, i) => (c[5] ? [i + 8] : []))])]
+      }
+    : { s: G.season, off: true };
+  G.cup.past = G.cup.past || G.cupPast || [];
+  G.cupPast = G.cup.past;
+}
+const cupOn = () => !!(G.cup && !G.cup.off && G.cup.s === G.season && G.cup.win == null);
+const cupTies = () => G.cup.ties[G.cup.r];
+/* our tie in the round to come, while we're still in it */
+const ourTie = () => (cupOn() && cupTies().find(t => t.w == null && (t.h === 0 || t.a === 0))) || null;
+const tieOpp = t => cupT(t.h === 0 ? t.a : t.h);
+const cupFinal = () => G.cup.r === CUP_ROUNDS.length - 1;
+const cupWeek = () => cupOn() && !(G.pre > 0) && G.week === CUP_WEEKS[G.cup.r];
+const cupToday = () => cupWeek() && G.day === 1 && !!ourTie();
+/* 0 home, 1 away, for our team; the final is on neutral ground */
+const tieHome = t => (t.h === 0 ? 0 : 1);
+const venue = t => (cupFinal() ? 'Neutral ground' : t.h === 0 ? 'Home' : 'Away');
+/* a tie between two other clubs, from their strength; level after ninety minutes means penalties */
+function cupQuick(t) {
+  const [H, A] = [cupT(t.h), cupT(t.a)];
+  for (const T of [H, A]) {
+    extFresh(T);
+    if (T !== US()) autoPick(T, 'cup');
+  }
+  const rx = rating(H),
+    ry = rating(A);
+  t.gh = poisson(1.3 * Math.pow(rx / ry, 2.4) * (cupFinal() ? 1 : 1.1));
+  t.ga = poisson(1.3 * Math.pow(ry / rx, 2.4));
+  if (t.gh === t.ga) {
+    t.ph = t.pa = 0;
+    for (let n = 1; ; n++) {
+      if (R() < 0.76) t.ph++;
+      if (R() < 0.76) t.pa++;
+      if (n >= 5 && t.ph !== t.pa) break;
+    }
+  }
+  tieWinner(t);
+}
+function tieWinner(t) {
+  t.w = t.gh !== t.ga ? (t.gh > t.ga ? t.h : t.a) : t.ph > t.pa ? t.h : t.a;
+}
+/* Wednesday is over: the other ties are played and the next round is drawn */
+function cupWed() {
+  if (!cupWeek()) return;
+  const C = G.cup,
+    ties = cupTies();
+  for (const t of ties) {
+    if (t.w == null) cupQuick(t);
+    /* a midweek match is in the legs of the league clubs who played */
+    for (const i of [t.h, t.a])
+      if (i > 0 && i < 8) for (const p of cupT(i).squad.slice(0, 11)) p.fit = Math.max(25, p.fit - 12);
+  }
+  const left = ties.map(t => t.w);
+  if (left.length === 1) {
+    C.win = left[0];
+    C.past.push({ s: G.season, n: cupT(C.win).name, me: C.win === 0 });
+    return;
+  }
+  C.ties.push(cupDraw(left));
+  C.r++;
+}
+/* our tie is over: money, bookings, morale, then the rest of the round */
+function cupOver() {
+  const t = ourTie(),
+    r = G.cup.r,
+    fin = cupFinal(),
+    home = tieHome(t) === 0,
+    won = winnerTi() === 0,
+    [us, th] = M.score,
+    out = { r, won, fin, money: [] };
+  t.gh = home ? us : th;
+  t.ga = home ? th : us;
+  if (M.so) {
+    t.ph = soScore(home ? 0 : 1);
+    t.pa = soScore(home ? 1 : 0);
+  }
+  tieWinner(t);
+  const pay = (txt, k) => {
+    book(txt, k);
+    out.money.push(`${txt}: +${money(k)}`);
+  };
+  if (fin) pay('Cup final, our share of the gate', Math.round((CUP_FINAL_GATE * TICKET) / 2));
+  else if (home) {
+    const att = crowd(divOf(t.a) < 3);
+    G.club.att = att;
+    pay(`Cup gate, ${att.toLocaleString('en-GB')} fans`, Math.round(att * TICKET));
+  }
+  if (won) pay(fin ? 'Cup winners' : `Cup prize, ${CUP_ROUNDS[r].toLowerCase()}`, CUP_PRIZE[r]);
+  else if (fin) pay('Cup runners-up', CUP_RUNNER);
+  G.club.fans = clamp(G.club.fans + (won ? (fin ? 12 : 4) : -1), 0, 100);
+  for (const p of US().squad) p.form = clamp((p.form || 0) + (won ? (fin ? 0.25 : 0.08) : -0.04), -1, 1);
+  /* cup bookings have their own count: whoever was banned has now sat out a tie */
+  for (const p of US().squad) if (p.cban > 0) p.cban--;
+  const cards = (M.cards || []).filter(c => c.ti === 0 && c.id),
+    reds = new Set(cards.filter(c => c.red).map(c => c.id));
+  if (won && !fin)
+    for (const c of cards)
+      if (c.red || !reds.has(c.id))
+        cupBooked(
+          US().squad.find(p => p.id === c.id),
+          c.red,
+          c.straight
+        );
+  otherClubsTrain();
+  cupWed();
+  passDays(2);
+  const pens = M.so ? ` after penalties, ${soScore(0)}–${soScore(1)}` : '';
+  G.dayLog = (G.dayLog || []).concat([
+    {
+      day: 'Wednesday',
+      title: `Cup ${us}–${th}`,
+      pops: [],
+      notes: [
+        won
+          ? fin
+            ? `The ${CUP_N} is ours${pens}.`
+            : `Through to the ${CUP_ROUNDS[r + 1].toLowerCase()}${pens}.`
+          : `Out of the cup, beaten by ${esc(tieOpp(t).name)}${pens}.`
+      ]
+    }
+  ]);
+  G.day = 2;
+  return out;
+}
+function cupBooked(p, red, straight) {
+  if (!p) return;
+  const D = (M.disc2 = M.disc2 || []);
+  if (red) {
+    p.cban = (p.cban || 0) + (straight ? BAN_STRAIGHT : BAN_RED);
+    D.push(`🟥 ${nm(p)} is suspended for the next ${p.cban > 1 ? `${p.cban} cup ties` : 'cup tie'}.`);
+    return;
+  }
+  p.cyc = (p.cyc || 0) + 1;
+  if (p.cyc >= CUP_YELLOWS) {
+    p.cyc = 0;
+    p.cban = (p.cban || 0) + 1;
+    D.push(`🟨 That's a second cup booking for ${nm(p)}. He misses the next round.`);
+  }
+}
+function startCup() {
+  const t = ourTie();
+  if (t) startMatch(tieOpp(t), { r: G.cup.r, final: cupFinal(), home: tieHome(t) });
+}
+
+/* ----- on the screens ----- */
+const pensTxt = (a, b) => `(${a} – ${b} on penalties)`;
+/* Today, Wednesday: the tie */
+function cupDay(el) {
+  const t = ourTie(),
+    o = tieOpp(t),
+    i = t.h === 0 ? t.a : t.h;
+  autoPick(o, 'cup');
+  const ru = rating(US()),
+    ro = rating(o),
+    ban = US().squad.filter(p => p.cban > 0);
+  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Wednesday · ${CUP_N}, ${CUP_ROUNDS[G.cup.r].toLowerCase()}</span><span>${venue(t)}</span></div>
+ <div class="vs">${badgeH(o)}<h2>${esc(o.name)}</h2></div>
+ <div class="rowl"><span>${DIV_N[divOf(i)]} · ${o.tactic.form}, ${STYLES[o.tactic.style].name}</span></div>
+ <p class="note" style="margin:0 0 6px">${clubLine(o, null)} If it's level after ninety minutes it goes to penalties.</p>
+ ${ban.length ? `<p class="note" style="margin:0 0 6px">🟥 Suspended for this tie: ${ban.map(p => pName(p)).join(', ')}.</p>` : ''}
+ <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
+ <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${o.col === '#eef3f7' ? '#9fb3c8' : o.col}"></i></div>
+ <button class="go" id="kickC">Kick off ▶</button>${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
+}
+/* the other days: one line about the tie to come */
+function cupLine() {
+  const t = ourTie();
+  if (!t || (G.week === CUP_WEEKS[G.cup.r] && G.day > 1)) return '';
+  const wk = CUP_WEEKS[G.cup.r];
+  return `<button class="att" data-go="club:cup"><i>🏆</i><span>${CUP_N}, ${CUP_ROUNDS[G.cup.r].toLowerCase()}: ${esc(tieOpp(t).name)}, ${venue(t).toLowerCase()}, ${!(G.pre > 0) && wk === G.week ? 'this Wednesday' : `Wednesday of week ${wk + 1}`}</span><em>›</em></button>`;
+}
+function tieRow(t) {
+  const side = (i, right) => {
+    const T = cupT(i),
+      won = t.w === i,
+      nmH = `<span class="ctn"><b>${esc(T.name)}</b><small>${divOf(i) === 3 ? 'Our league' : DIV_N[divOf(i)]}</small></span>`;
+    return `<span class="cts${right ? ' r' : ''}${t.w != null && !won ? ' out' : ''}${i === 0 ? ' me' : ''}">${right ? nmH + badgeH(T, 'badge sm') : badgeH(T, 'badge sm') + nmH}</span>`;
+  };
+  return `<div class="ctie">${side(t.h)}<span class="ctg">${t.w == null ? 'v' : `${t.gh} – ${t.ga}${t.ph != null ? `<small>${t.ph}–${t.pa} pens</small>` : ''}`}</span>${side(t.a, 1)}</div>`;
+}
+function cupHTML() {
+  const C = G.cup,
+    past = (C.past || []).slice().reverse(),
+    pastH = past.length
+      ? `<h3>Past winners</h3>${past.map(x => `<div class="rowl"><span>Season ${x.s}</span><span>${x.me ? '🏆 ' : ''}${esc(x.n)}</span></div>`).join('')}`
+      : '';
+  if (C.off)
+    return `<p class="note">The first round was played before you took over. The ${CUP_N} starts again next season.</p>${pastH}`;
+  const mine = ourTie(),
+    lead =
+      C.win != null
+        ? `${C.win === 0 ? '🏆 We won' : `${esc(cupT(C.win).name)} won`} the ${CUP_N}.`
+        : mine
+          ? `We're in the ${CUP_ROUNDS[C.r].toLowerCase()}.`
+          : "We're out of the cup this season.";
+  return `<p class="note">${lead} Sixteen clubs from across the county, and the smaller club plays at home.</p>
+ ${C.ties
+   .map(
+     (ts, r) =>
+       `<h3>${CUP_ROUNDS[r]} <small class="mut">week ${CUP_WEEKS[r] + 1}</small></h3>${ts.map(tieRow).join('')}`
+   )
+   .reverse()
+   .join('')}${pastH}`;
+}
+/* the trophies on the club page, once there are any */
+function trophyHTML() {
+  const cups = ((G.cup && G.cup.past) || []).filter(x => x.me).map(x => x.s),
+    lgs = G.history.filter(h => h.pos === 1).map(h => h.s),
+    row = (n, a) => (a.length ? `<div class="res">🏆 <b>${n}</b> · season ${a.join(', ')}</div>` : '');
+  const h = row(CUP_N, cups) + row('League title', lgs);
+  return h && `<div style="margin-bottom:10px">${h}</div>`;
+}
+function ftCupHTML(o) {
+  const nxt = o.won && !o.fin && ourTie();
+  return `<div class="rowl"><span>Full time · ${CUP_N}, ${CUP_ROUNDS[o.r].toLowerCase()}</span><span>${o.won ? (o.fin ? 'Cup winners!' : 'Through!') : o.fin ? 'Beaten in the final' : 'Out of the cup'}</span></div>
+  ${ftScoreHTML(M.score[0], M.score[1], scorersHTML)}
+  ${statsHTML()}
+  ${o.won && o.fin ? `<div class="res">🏆 ${esc(US().name)} have won the ${CUP_N}. The trophy goes in the cabinet on the club page.</div>` : ''}
+  ${nxt ? `<div class="res">Next: ${CUP_ROUNDS[G.cup.r].toLowerCase()} against <b>${esc(tieOpp(nxt).name)}</b> (${DIV_N[divOf(nxt.h === 0 ? nxt.a : nxt.h)]}), ${venue(nxt).toLowerCase()}, in week ${CUP_WEEKS[G.cup.r] + 1}.</div>` : ''}
+  ${o.money.length ? `<div class="res">💰 ${o.money.join('<br>')}</div>` : ''}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}
+  ${o.fin ? '' : `<h3>${CUP_ROUNDS[o.r]}</h3>${G.cup.ties[o.r].map(tieRow).join('')}`}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
 }
 
 /* ===== 50-render-match.js ===== */
@@ -15424,11 +16130,12 @@ function hud(force) {
   const now = performance.now();
   if (!force && now - hudT < 250) return;
   hudT = now;
-  const sc = `${M.score[0]}|${M.score[1]}|${M.state}|${clock()}`;
+  const sc = `${M.score[0]}|${M.score[1]}|${M.state}|${clock()}|${M.so ? M.so.kicks.join('/') : ''}`;
   if (sc !== hudS) {
     hudS = sc;
     $('#mScore').innerHTML =
-      `${M.score[0]}–${M.score[1]}<small>${M.state === 'ft' ? 'FT' : M.state === 'ht' ? 'HT' : clock()}</small>`;
+      (M.so ? `<span class="sos">${soDots(0)}${soDots(1)}</span>` : '') +
+      `${M.score[0]}–${M.score[1]}<small>${M.so ? `${soScore(0)}–${soScore(1)} pens` : M.state === 'ft' ? 'FT' : M.state === 'ht' ? 'HT' : clock()}</small>`;
   }
   /* during a replay the log shows what was said in those seconds, line by line as they come round again */
   const R_ = M.replay,

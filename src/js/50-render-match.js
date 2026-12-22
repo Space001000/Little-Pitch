@@ -318,11 +318,12 @@ function hud(force) {
   const now = performance.now();
   if (!force && now - hudT < 250) return;
   hudT = now;
-  const sc = `${M.score[0]}|${M.score[1]}|${M.state}|${clock()}`;
+  const sc = `${M.score[0]}|${M.score[1]}|${M.state}|${clock()}|${M.so ? M.so.kicks.join('/') : ''}`;
   if (sc !== hudS) {
     hudS = sc;
     $('#mScore').innerHTML =
-      `${M.score[0]}–${M.score[1]}<small>${M.state === 'ft' ? 'FT' : M.state === 'ht' ? 'HT' : clock()}</small>`;
+      (M.so ? `<span class="sos">${soDots(0)}${soDots(1)}</span>` : '') +
+      `${M.score[0]}–${M.score[1]}<small>${M.so ? `${soScore(0)}–${soScore(1)} pens` : M.state === 'ft' ? 'FT' : M.state === 'ht' ? 'HT' : clock()}</small>`;
   }
   /* during a replay the log shows what was said in those seconds, line by line as they come round again */
   const R_ = M.replay,

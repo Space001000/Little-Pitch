@@ -77,6 +77,10 @@ function renderNext() {
     else preDay(el);
     return;
   }
+  if (G.week < WEEKS && cupToday()) {
+    cupDay(el);
+    return;
+  }
   if (G.week < WEEKS && G.day === 1 && frToday()) {
     friendlyDay(el);
     return;
@@ -231,9 +235,11 @@ function renderSquad() {
          p.inj > 0 ? `<span class="tg bad">injured ${p.inj}d</span>` : '',
          p.ban > 0
            ? `<span class="tg bad">suspended</span>`
-           : p.yc === BAN_YELLOWS - 1
-             ? '<span class="tg warn">on 2 yellows</span>'
-             : '',
+           : p.cban > 0 && ourTie()
+             ? '<span class="tg warn">misses cup tie</span>'
+             : p.yc === BAN_YELLOWS - 1
+               ? '<span class="tg warn">on 2 yellows</span>'
+               : '',
          p.con <= 1 && p.renew !== 'yes' && !p.lastYr ? '<span class="tg warn">contract ends</span>' : '',
          ...(p.tr || [])
            .filter(t => t.found)
@@ -532,6 +538,7 @@ function goTo(t) {
 }
 function renderHub() {
   clubInit();
+  cupReady();
   renderTop();
   renderNext();
   renderPanel();
@@ -737,7 +744,10 @@ $('#next').addEventListener('click', e => {
   }
   if (G.youth && !G.youth.done && youthClick(e)) return;
   if (e.target.closest('#kick')) startMatch();
-  if (e.target.closest('#kickF')) startMatch(G.fr.team);
+  if (e.target.closest('#kickF')) startMatch(frTeam(G.fr));
+  if (e.target.closest('#kickC')) startCup();
+  const go = e.target.closest('[data-go]');
+  if (go) goTo(go.dataset.go);
   if (e.target.closest('#kickP')) startMatch(preOpp());
   if (e.target.closest('#preSkip')) {
     preOver(false);

@@ -141,13 +141,7 @@ function setTaker(ti, type) {
   for (const m of M.ms) {
     if (m.ti !== ti || m.gk || m.stun > 0) continue;
     const p = m.p,
-      v =
-        p.sho +
-        (type === 'pen' ? 25 * p.ps.cmp : 0.3 * p.pas) +
-        (has(p, 'rocket') ? 12 : 0) +
-        (has(p, 'finesse') ? 12 : 0) +
-        (has(p, 'dead') ? 15 : 0) -
-        (has(p, 'nervy') ? 15 : 0);
+      v = penSkill(p) + (type === 'pen' ? 0 : 0.3 * p.pas - 25 * p.ps.cmp);
     if (v > bv) {
       bv = v;
       best = m;

@@ -310,6 +310,10 @@ function step() {
     }
     return;
   }
+  if (M.so) {
+    soStep();
+    return;
+  }
   M.t += DT;
   aiSubs();
   shoutTick();
@@ -319,7 +323,9 @@ function step() {
     return;
   }
   if (M.half === 2 && mn >= 90 + M.stop && !M.ball.shot) {
-    fulltime();
+    /* a cup tie has to have a winner */
+    if (M.cup && M.score[0] === M.score[1]) startShootout();
+    else fulltime();
     return;
   }
   think();
@@ -399,7 +405,8 @@ function fulltime() {
   emit('fulltime');
   cancelAnimationFrame(raf);
   draw();
-  const won = [M.score[0] > M.score[1], M.score[1] > M.score[0]],
+  const wt = winnerTi(),
+    won = [wt === 0, wt === 1],
     lost = [won[1], won[0]];
   /* playing a style on a Saturday makes a team a little more used to it; more if they kept to it all match */
   for (const t of M.teams) {
@@ -441,6 +448,15 @@ function fulltime() {
     }
   }
   settleInjuries();
+  if (M.cup) {
+    const o = cupOver();
+    learnFromMatch();
+    gotyAfterMatch(G.week + 1);
+    save();
+    ftHTML = ftCupHTML(o);
+    openModal(ftHTML);
+    return;
+  }
   if (M.friendly) {
     if (G.pre > 0) preOver(true);
     else friendlyOver();
@@ -492,7 +508,7 @@ function ftScoreHTML(a, b, sc) {
       `<div class="fts"><div class="ftn">${ti ? '' : sw}${esc(M.teams[ti].name)}${ti ? sw : ''}</div><div class="ftg">${sc(ti)}</div></div>`)(
       `<i style="background:${M.teams[ti].col};border-color:${M.teams[ti].col2}"></i>`
     );
-  return `<div class="big">${a} – ${b}</div><div class="ftsc">${side(0)}${side(1)}</div>`;
+  return `<div class="big">${a} – ${b}</div>${M.so ? `<div class="ftp">${pensTxt(soScore(0), soScore(1))}</div>` : ''}<div class="ftsc">${side(0)}${side(1)}</div>`;
 }
 function scorersHTML(ti) {
   return (
@@ -501,8 +517,8 @@ function scorersHTML(ti) {
       .filter(([s]) => s.ti === ti)
       .map(([s, i]) =>
         s.clip && s.clip.fr.length > 10
-          ? `<button class="gl" data-g="${i}" aria-label="Replay goal by ${esc(s.name)}">▶ ${esc(s.name)} ${s.c}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}</button>`
-          : `${esc(s.name)} ${s.c}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}`
+          ? `<button class="gl" data-g="${i}" aria-label="Replay goal by ${esc(s.name)}">▶ ${esc(s.name)} ${s.c}${s.pen ? ' (p)' : ''}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}</button>`
+          : `${esc(s.name)} ${s.c}${s.pen ? ' (p)' : ''}${s.ast ? ` <small>(${esc(s.ast)})</small>` : ''}`
       )
       .join('') || '<span class="none">No goals</span>'
   );
@@ -534,7 +550,9 @@ function openModal(h) {
   $('#mcard').innerHTML = h;
   $('#modal').classList.add('on');
   const b = $('#mcard .go');
-  if (b) b.focus();
+  if (b) b.focus({ preventScroll: true });
+  $('#mcard').scrollTop = 0;
+  $('#modal').scrollTop = 0;
 }
 
 /* ---------- replay viewer after the match: tap a goal on the full-time card ---------- */

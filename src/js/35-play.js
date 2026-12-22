@@ -29,6 +29,7 @@ function goal(s) {
     ti: s.ti,
     name: s.og ? `${s.og.p.name} (og)` : s.m.p.name,
     c: clock(),
+    pen: !!s.pen && !s.og,
     p: s.og ? null : s.m.p,
     pid: s.og ? null : s.m.p.id,
     ast: ast ? ast.p.name : null,

@@ -208,13 +208,14 @@ function otherClubsTrain() {
 
 /* Monday or Wednesday: train or rest, then the next moment of the week */
 function dayAction(kind) {
-  if (G.day >= 2) return;
+  if (G.day >= 2 || cupToday()) return;
   let res;
   if (kind === 'rest') {
     for (const p of US().squad) p.fit = Math.min(100, p.fit + 12);
     res = { title: 'Rest day', pops: [], notes: ['Feet up. Fitness recovers well.'] };
   } else res = runSession();
   otherClubsTrain();
+  if (G.day === 1) cupWed();
   passDays(2, res.notes);
   res.day = DAYS[G.day];
   G.dayLog = (G.dayLog || []).concat([res2save(res)]);
@@ -257,11 +258,11 @@ function settleInjuries() {
       if (m.ti === 0) (M.disc2 = M.disc2 || []).push(`🩹 ${nm(m.p)} is out for ${m.p.inj} days.`);
     }
 }
-/* before kick-off: an injured player can't start, nor a suspended one in the league;
+/* before kick-off: an injured player can't start, nor one suspended for this competition;
    the best fit from the bench takes his place */
-function benchInjured(T, league = true) {
+function benchInjured(T, comp = 'lg') {
   const sl = FORM[T.tactic.form],
-    out = p => p.inj > 0 || (league && p.ban > 0);
+    out = p => !avail(p, comp);
   for (let i = 0; i < 11; i++) {
     if (!out(T.squad[i])) continue;
     let bj = -1,
@@ -366,7 +367,9 @@ function weekStrip() {
             ? G.pre > 0
               ? 'Friendly'
               : 'Match'
-            : 'Train or rest'
+            : i === 1 && cupWeek() && ourTie()
+              ? 'Cup tie'
+              : 'Train or rest'
       }</span></div>`
   ).join('')}</div>`;
 }
@@ -415,5 +418,5 @@ function renderDay(el) {
  <div class="rowl"><span>${DAYS[G.day]} · ${G.pre > 0 ? `Pre-season ${PRE_WEEKS - G.pre + 1}` : `Week ${G.week + 1}`}</span><span>${inj.length ? `🩹 ${inj.length} injured` : ''}</span></div>
  <p class="note" style="margin:6px 0">Plan: <b>${fo.n}</b>${plan.focus === 'tac' ? ` (${STYLES[plan.style].name})` : ''}, ${plan.int}${plan.pf.length ? `, ${plan.pf.length} personal focus` : ''}. Change it under Training.${tired ? ` ${tired} of your XI are below 70 fitness.` : ''}</p>
  <div class="seg"><button class="go" id="dTrain" style="flex:2">Train ▶</button><button id="dRest" style="flex:1">Rest</button></div>
- ${friendlyCard()}${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
+ ${cupLine()}${friendlyCard()}${dayResultHTML((G.dayLog || [])[G.day - 1])}`;
 }

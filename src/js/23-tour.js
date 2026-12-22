@@ -182,6 +182,12 @@ const TOUR = [
     t: 'Eight clubs, and we play everyone home and away. Tap a club to see how they like to play.'
   },
   {
+    who: 'chair',
+    tab: 'club:cup',
+    at: () => $('#panel .ctie') || $('#panel .note'),
+    t: 'The County Cup is on four Wednesdays in the season. The bigger clubs from the leagues above are in it, and some of the local sides. Lose once and we are out.'
+  },
+  {
     who: 'ground',
     tab: 'club:fac',
     intro: 1,
