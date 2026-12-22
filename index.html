@@ -3018,7 +3018,7 @@ body.onbOn {
 }
 .lpitch.gpp {
   aspect-ratio: auto;
-  height: 300px;
+  height: 280px;
   flex: none;
 }
 .gpp .dot {
@@ -3030,6 +3030,53 @@ body.onbOn {
 }
 .gpp .dot.job .nm {
   outline: 2px solid var(--acc);
+}
+.gpp .dot.dng .nm {
+  background: #ffd9d1;
+  color: #13261a;
+}
+.gpp .dot.sel .nm {
+  background: var(--acc);
+  color: var(--navy);
+}
+.gpp .dot.ours {
+  pointer-events: none;
+}
+.gpp .dot.ours .nm {
+  background: #ffd27a;
+  color: #13261a;
+}
+.gpln {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gpln path {
+  fill: none;
+  stroke: #ffd27a;
+  stroke-width: 3;
+}
+.gpk {
+  display: flex;
+  gap: 6px;
+}
+.gpk button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  padding: 4px;
+  font-size: 13px;
+}
+.gpk button[aria-pressed='true'] {
+  background: var(--selF);
+  color: #fff;
+  opacity: 1;
+}
+.gpk small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
 }
 .gpl {
   position: absolute;
@@ -3084,6 +3131,9 @@ body.onbOn {
 .gps > span {
   border: 2px dashed var(--line);
   color: var(--mute);
+}
+.gp .gpv button {
+  min-height: 34px;
 }
 .gps > button {
   border: 2px solid var(--acc);
@@ -9206,7 +9256,10 @@ function think() {
     if (own && own.ti !== ti && M.hands !== own) {
       const gxo = ownGX(ti),
         gs = m => Math.abs(m.x - gxo) < Math.abs(own.x - gxo) - 0.5,
-        srt = free.filter(m => !m.gk).sort((a, c) => d2(a, own) - d2(c, own));
+        /* a man-marker isn't drawn away by somebody else's run, unless it comes right past him */
+        srt = free
+          .filter(m => !m.gk && !(m.man && m.man !== own && d2(m, own) > 4))
+          .sort((a, c) => d2(a, own) - d2(c, own));
       /* press as a team only in our pressing zone or on a trigger; otherwise the nearest man holds him up */
       let eng = null;
       if (pressNow(ti, own)) {
@@ -9232,6 +9285,7 @@ function think() {
         ch.add(srt[0]);
         srt[0].cont = true;
       }
+      for (const m of free) if ((m.man === own || m.dbl === own) && d2(m, own) < 14) ch.add(m);
       const gk = M.gks[ti];
       if (gk && gk.stun <= 0 && (d2(gk, own) < 7 || (!eng && Math.abs(own.x - gxo) < 20))) ch.add(gk);
     } else if (!own && !b.shot && !M.rs && !M.dead) {
@@ -9333,6 +9387,11 @@ function think() {
       m.rt -= DT;
       if (m.rt > 0) continue;
       m.rt = 0.25 + (1 - m.p.aw) * 0.9 + R() * 0.5;
+      if (m.man || m.dbl) {
+        if (m.man) manMark(m, poss);
+        else doubleUp(m, poss);
+        continue;
+      }
       offBall(m, poss);
       wingMove(m, poss);
       counterPace(m);
@@ -10213,6 +10272,9 @@ const PREF = {
     lineOn: 4, // and with it
     pressZone: 18, // metres the pressing zone grows or shrinks
     pressLegs: 0.6, // how much faster pressing high tires them (and sitting off spares them)
+    manGap: 1.3, // metres a man-marker stands off his man
+    manCushion: 16, // + this times how much quicker his man is (0 to 0.6)
+    dblBack: 8, // metres deeper a doubling midfielder stays when we have the ball
     pressMan: 5 // metres further (or less far) a second man goes to help press
   },
   /* player instructions (33y-instructions.js): each is scaled by how closely he follows it (0.2 to 1) */
@@ -10450,6 +10512,86 @@ function insNotice(m, o, D) {
     hyp(nearOpp(m).x - m.x, nearOpp(m).y - m.y) < 4
   )
     insSay(m, 'drb');
+}
+
+/* ===== 33z-orders.js ===== */
+/* ---------- orders on an opponent: man-mark him, or double up on him ----------
+   m.man is the opponent this player follows wherever he goes; m.dbl the one he helps against, in front of
+   him while a team-mate marks from behind. Either team can use them. Without orders nothing here runs. */
+function giveOrder(m, q, kind) {
+  m.man = kind === 'mark' ? q : null;
+  m.dbl = kind === 'double' ? q : null;
+}
+/* an order ends when either man leaves the pitch */
+function dropOrders(gone) {
+  gone.man = gone.dbl = null;
+  for (const m of M.ms) {
+    if (m.man === gone) m.man = null;
+    if (m.dbl === gone) m.dbl = null;
+  }
+}
+/* who suits the job: a good tackler who can keep up and reads the game; not the full-back on the other side */
+const markWorth = (p, sl, q) =>
+  p.tac * 0.5 +
+  p.pac * 0.35 +
+  p.str * 0.15 +
+  12 * p.aw -
+  25 * Math.abs(sl[1] - (1 - q.sl[1])) -
+  (sl[2] === 'DF' ? 0 : 6);
+/* men: [{p, sl}] of our side, q: {p, sl} of theirs */
+const markersFor = (men, q) =>
+  men
+    .filter(m => m.sl[2] === 'DF' || m.sl[3] === 'DM' || (m.sl[2] === 'MF' && q.sl[2] !== 'FW'))
+    .sort((a, c) => markWorth(c.p, c.sl, q) - markWorth(a.p, a.sl, q));
+/* the helper is a midfielder: the holding one if there is one, else the best tackler */
+const helperFor = men =>
+  men
+    .filter(m => m.sl[2] === 'MF')
+    .sort((a, c) => (c.sl[3] === 'DM' ? 30 : 0) + c.p.tac - (a.sl[3] === 'DM' ? 30 : 0) - a.p.tac)[0] || null;
+/* where the marker goes: between his man and our goal, close, wherever that takes him.
+   Against a quicker man a sharp defender leaves a little more room, so a ball over the top doesn't kill him */
+function manMark(m, poss) {
+  const q = m.man,
+    b = M.ball,
+    P = PREF.plan,
+    gx = ownGX(m.ti),
+    ours = poss === m.ti,
+    d = hyp(gx - q.x, PH / 2 - q.y) || 1,
+    slow = clamp((q.p.pac - m.p.pac) / 100, 0, 0.6),
+    gap =
+      P.manGap +
+      (1 - m.p.aw) * 1.2 +
+      slow * P.manCushion * m.p.aw * (b.recv === q ? 0.5 : 1) +
+      (ours ? 3 : 0),
+    look = 0.4 * m.p.aw;
+  m.mark = q;
+  let x = q.x + q.vx * look + ((gx - q.x) / d) * gap,
+    y = q.y + q.vy * look + ((PH / 2 - q.y) / d) * gap + clamp(b.y - q.y, -1, 1) * 0.4;
+  /* with the ball ours he stays near his man, but not up in their half */
+  const hi = M.line[m.ti] + 10;
+  if (ours && fx(x, m.ti) > hi) x = fx(hi, m.ti);
+  m.tx = clamp(x, 2, PW - 2);
+  m.ty = clamp(y, 1, PH - 1);
+  m.spd = hyp(m.tx - m.x, m.ty - m.y) > 1.5 ? 1 : 0.75;
+  m.rt = 0.12 + (1 - m.p.aw) * 0.25;
+}
+/* the helper: on the ball side of the man, cutting out the pass to him; with the ball ours he stays home */
+function doubleUp(m, poss) {
+  const q = m.dbl,
+    b = M.ball;
+  if (poss === m.ti) {
+    const [ax, ay] = anchor(m),
+      lo = fx(ax, m.ti) - PREF.plan.dblBack;
+    m.tx = fx(Math.max(lo, M.line[m.ti] + 4), m.ti);
+    m.ty = ay;
+    m.spd = 0.6;
+  } else {
+    const d = hyp(b.x - q.x, b.y - q.y) || 1;
+    m.tx = clamp(q.x + q.vx * 0.3 + ((b.x - q.x) / d) * Math.min(3, d * 0.5), 2, PW - 2);
+    m.ty = clamp(q.y + q.vy * 0.3 + ((b.y - q.y) / d) * Math.min(3, d * 0.5), 1, PH - 1);
+    m.spd = hyp(m.tx - m.x, m.ty - m.y) > 3 ? 1 : 0.7;
+  }
+  m.rt = 0.2 + (1 - m.p.aw) * 0.4;
 }
 
 /* ===== 34-decisions.js ===== */
@@ -12764,6 +12906,7 @@ function sendOff(m) {
   const b = M.ball;
   if (b.owner === m) b.owner = null;
   for (const q of M.ms) if (q.mark === m) q.mark = null;
+  dropOrders(m);
   M.ms.splice(M.ms.indexOf(m), 1);
   M.rec = [];
   M.sent = M.sent || [];
@@ -14621,6 +14764,7 @@ function makeSub(m, pIn) {
     injAt: m.injAt
   });
   M.subs[m.ti]++;
+  dropOrders(m);
   if (M.ball.owner === m) M.ball.owner = null;
   Object.assign(m, {
     p: pIn,
@@ -14864,9 +15008,13 @@ const GP_ASK = {
   ]
 };
 const gpAskKey = sl => ['st', 'wing', 'fb', 'cb'].find(k => insFits(k, sl)) || 'pas';
+const GP_ON = {
+  mark: ['Man-mark him', 'One of ours follows him everywhere and leaves his own spot.'],
+  double: ['Double up on him', 'A midfielder drops in to help. One man fewer going forward.']
+};
 const gpJobName = j => ((GP_ASK[j.k] || []).find(a => a[0] === j.v) || [])[1] || '';
 /* what the screen has open: the tab, the player tapped, the dial touched last */
-const GPV = { tab: 'plan', sel: null, last: null, opp: null };
+const GPV = { tab: 'plan', view: 'us', sel: null, last: null, opp: null };
 let ASST = true;
 try {
   ASST = localStorage.getItem('littlepitch.asst') !== 'off';
@@ -14886,14 +15034,15 @@ function planStart() {
         .squad.slice(0, 11)
         .map(p => p.id)
     );
-  P.jobs = P.jobs.filter(j => xi.has(j.id));
+  const their = new Set(M.oppT.squad.slice(0, 11).map(p => p.id));
+  P.jobs = P.jobs.filter(j => xi.has(j.id) && (!j.on || their.has(j.on)));
   M.plan = { ...P, ment: gpMent(P), jobs: P.jobs.map(j => ({ ...j, at: 0 })) };
-  if (gpSet(P)) G.planLast = { ...P, jobs: P.jobs.map(({ id, k, v }) => ({ id, k, v })) };
+  if (gpSet(P)) G.planLast = { ...P, jobs: P.jobs.filter(j => !j.on).map(({ id, k, v }) => ({ id, k, v })) };
   G.plan = null;
   M.wait = [];
   M.side = [];
   M.chances = {};
-  Object.assign(GPV, { tab: 'plan', sel: null, last: null });
+  Object.assign(GPV, { tab: 'plan', view: 'us', sel: null, last: null });
   planApply();
 }
 function planApply() {
@@ -14907,32 +15056,53 @@ function planDial(k, v) {
   else save();
 }
 /* a job reaches him in a few seconds, sooner if he has his eyes open */
+function gpFree(j) {
+  const P = gpNow();
+  if (!P.jobs.includes(j)) return;
+  P.jobs.splice(P.jobs.indexOf(j), 1);
+  if (M) for (const m of M.ms) if (m.ti === 0 && m.p.id === j.id) m.ins = m.man = m.dbl = null;
+}
+/* a job on one of theirs. The same choice again takes it back */
+function planOn(id, k, on) {
+  const P = gpNow(),
+    old = P.jobs.find(j => j.on === on),
+    same = old && old.k === k && old.id === id;
+  if (old) gpFree(old);
+  const his = P.jobs.find(j => j.id === id);
+  if (his && !same) gpFree(his);
+  if (!same && P.jobs.length < GP_JOBS) P.jobs.push({ id, k, on, at: null });
+  if (!M) save();
+}
 function planJob(id, k, v) {
   const P = gpNow(),
     old = P.jobs.find(j => j.id === id);
-  if (old) {
-    P.jobs.splice(P.jobs.indexOf(old), 1);
-    if (M) for (const m of M.ms) if (m.ti === 0 && m.p.id === id) m.ins = null;
-  }
+  if (old) gpFree(old);
   if (!(old && old.k === k && old.v === v) && k && P.jobs.length < GP_JOBS)
     P.jobs.push({ id, k, v, at: null });
   if (!M) save();
 }
 function planTick() {
   for (const j of M.plan.jobs) {
-    if (j.on) continue;
+    if (j.set) continue;
     const m = M.ms.find(q => q.ti === 0 && q.p.id === j.id);
     if (!m) continue;
     if (j.at == null) j.at = M.t + 2 + 4 * (1 - m.p.aw);
     if (M.t < j.at) continue;
-    m.ins = { ...(m.p.ins || {}), [j.k]: j.v };
-    j.on = true;
+    j.set = true;
+    if (!j.on) {
+      m.ins = { ...(m.p.ins || {}), [j.k]: j.v };
+      continue;
+    }
+    const q = M.ms.find(x => x.ti === 1 && x.p.id === j.on);
+    if (!q) continue;
+    giveOrder(m, q, j.k);
+    if (j.k === 'mark') say(`${m.p.name} is sticking close to ${q.p.name}.`, false, true);
   }
   tipTick();
 }
-/* a man who goes off takes his job with him */
+/* a man who goes off takes his job with him; if he was the one being marked, our man is free again */
 function planSubbed(p) {
-  if (M.plan) M.plan.jobs = M.plan.jobs.filter(j => j.id !== p.id);
+  if (M.plan) M.plan.jobs = M.plan.jobs.filter(j => j.id !== p.id && j.on !== p.id);
   if (GPV.sel === p.id) GPV.sel = null;
 }
 
@@ -15004,15 +15174,41 @@ function tipTick() {
   const diff = M.score[0] - M.score[1],
     left = Math.max(1, Math.round(90 - mn));
   const dm = M.ms.find(m => m.ti === 1 && (M.chances[m.p.id] || 0) >= 2 && !S.seen['dng' + m.p.id]);
-  if (dm && P.line > -1) {
+  const free = dm && P.jobs.length < GP_JOBS && !P.jobs.some(j => j.on === dm.p.id),
+    mk =
+      free &&
+      markersFor(
+        us.filter(m => !m.inj && !P.jobs.some(j => j.id === m.p.id)),
+        dm
+      )[0];
+  if (dm && (P.line > -1 || mk)) {
     tip(
       'dng' + dm.p.id,
       `<b>${esc(dm.p.name)} gets too much room near our goal.</b> That's two good chances already.`,
       [
-        [
-          'Drop back',
-          tipDials({ line: -1 }, 'The back line drops off. Their midfield will see more of the ball.')
-        ],
+        ...(mk
+          ? [
+              [
+                'Mark him',
+                () => {
+                  planOn(mk.p.id, 'mark', dm.p.id);
+                  const j = M.plan.jobs.find(x => x.on === dm.p.id);
+                  tipDone(
+                    `${esc(mk.p.name)} follows him everywhere now. Watch the gap he leaves.`,
+                    () => j && gpFree(j)
+                  );
+                }
+              ]
+            ]
+          : []),
+        ...(P.line > -1
+          ? [
+              [
+                'Drop back',
+                tipDials({ line: -1 }, 'The back line drops off. Their midfield will see more of the ball.')
+              ]
+            ]
+          : []),
         tipLeave('Leave it')
       ]
     );
@@ -15068,33 +15264,75 @@ const GP_WORDS = {
   tec: 'neat on the ball',
   str: 'strong'
 };
-function gpScout(o) {
-  const men = o.squad
+const gpDanger = o =>
+  o.squad
     .filter(p => ['ST', 'W', 'AM'].includes(p.np) && !(p.inj > 0))
-    .sort((a, c) => best(c) + (c.goals || 0) * 2 - best(a) - (a.goals || 0) * 2);
-  const p = men[0];
-  if (!p) return '';
-  const w = Object.keys(GP_WORDS)
+    .sort((a, c) => best(c) + (c.goals || 0) * 2 - best(a) - (a.goals || 0) * 2)[0];
+const gpWords = p =>
+  Object.keys(GP_WORDS)
     .sort((a, c) => p[c] - p[a])
     .slice(0, 2)
     .map(k => GP_WORDS[k]);
+function gpScout(o) {
+  const p = gpDanger(o);
+  if (!p) return '';
+  const w = gpWords(p);
   return `<p class="gpnote"><b>Your scout:</b> they play ${o.tactic.form}. Watch ${esc(p.name)} up front, he's ${w.join(' and ')}.${p.goals ? ` ${p.goals} ${p.goals === 1 ? 'goal' : 'goals'} so far.` : ''}</p>`;
 }
-/* our eleven: in the match the men on the pitch, before it the line-up */
-function gpMen() {
-  if (M) return M.ms.filter(m => m.ti === 0).map(m => ({ p: m.p, sl: m.sl, m }));
-  const sl = FORM[US().tactic.form];
-  return US()
-    .squad.slice(0, 11)
-    .map((p, i) => ({ p, sl: sl[i], m: null }));
+/* an eleven: in the match the men on the pitch, before it the line-up */
+function gpMen(ti = 0) {
+  if (M) return M.ms.filter(m => m.ti === ti).map(m => ({ p: m.p, sl: m.sl, m }));
+  const T = ti ? GPV.opp : US();
+  if (!T) return [];
+  const sl = FORM[T.tactic.form];
+  return T.squad.slice(0, 11).map((p, i) => ({ p, sl: sl[i], m: null }));
 }
 const gpTog = (on, d, t, x = '') => `<button ${d} aria-pressed="${on}"${x}>${t}</button>`;
+/* where a man stands on the little pitch: ours attack upwards, theirs down */
+const gpXY = (sl, them, back = 0) => {
+  const t = 91 - ((sl[0] - 0.04) / 0.7) * 80 + back,
+    l = sl[1] * 100;
+  return [clamp(them ? (sl[2] === 'GK' ? 8 : 102 - t) : t, 8, 93), clamp(them ? 100 - l : l, 10, 90)];
+};
+/* theirs: tap one to give somebody a job on him */
+function gpTheirs(P, men, us) {
+  const T = M ? M.oppT : GPV.opp,
+    kit = M ? M.teams[1] : T,
+    dg = gpDanger(T),
+    lines = [],
+    ours = [];
+  for (const j of P.jobs) {
+    const q = j.on && men.find(x => x.p.id === j.on),
+      m = q && us.find(x => x.p.id === j.id);
+    if (!m) continue;
+    const a = gpXY(q.sl, true),
+      /* our man is drawn beside the one he is after, on the emptier side */
+      room = l =>
+        l < 8 || l > 92
+          ? -1
+          : Math.min(
+              ...men
+                .filter(x => x !== q)
+                .map(x => (([t, k]) => hyp((t - a[0]) * 0.8, k - l))(gpXY(x.sl, true)))
+            ),
+      c = [Math.min(a[0] + 5, 93), room(a[1] + 18) >= room(a[1] - 18) ? a[1] + 18 : a[1] - 18];
+    lines.push(`M${a[1]} ${a[0] - 2}L${c[1]} ${c[0] - 2}`);
+    ours.push(
+      `<span class="dot gpd ours" style="top:${c[0]}%;left:${c[1]}%"><img src="${sprURL(US(), m.p)}" alt=""><span class="nm">${esc(m.p.name)}</span></span>`
+    );
+  }
+  return `<div class="lpitch gpp"><i class="box b1"></i><i class="box b2"></i><i class="half"></i><svg class="gpln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${lines.join('') || 'M0 0'}" vector-effect="non-scaling-stroke"/></svg>${men
+    .map(({ p, sl }) => {
+      const [top, left] = gpXY(sl, true);
+      return `<button class="dot gpd${GPV.sel === p.id ? ' sel' : ''}${p === dg ? ' dng' : ''}${P.jobs.some(j => j.on === p.id) ? ' job' : ''}" data-gpp="${p.id}" style="top:${top}%;left:${left}%"><img src="${sprURL(kit, p)}" alt=""><span class="nm">${esc(p.name)}</span></button>`;
+    })
+    .join('')}${ours.join('')}</div>`;
+}
 function gpPitch(P, men, subs) {
   const dots = men
     .map(({ p, sl, m }) => {
       const back = sl[2] === 'DF' && !subs ? -P.line * 6 : 0,
-        top = clamp(91 - ((sl[0] - 0.04) / 0.7) * 80 + back, 10, 93),
-        left = clamp(sl[1] * 100, 10, 90),
+        [top, left] = gpXY(sl, false, back),
         job = P.jobs.some(j => j.id === p.id),
         w = m && waiting(0).find(x => x.m === m),
         f = m ? m.fit : p.fit;
@@ -15108,12 +15346,14 @@ function gpPitch(P, men, subs) {
 function planHTML(where) {
   const P = gpNow(),
     men = gpMen(),
+    opp = gpMen(1),
     pre = !M,
     subs = !pre && GPV.tab === 'subs',
-    sel = men.find(q => q.p.id === GPV.sel) || null,
+    them = !subs && GPV.view === 'them',
+    sel = (them ? opp : men).find(q => q.p.id === GPV.sel) || null,
     left = pre ? 0 : subsLeft(0);
   /* a man who is no longer in the side has no job */
-  P.jobs = P.jobs.filter(j => men.some(q => q.p.id === j.id));
+  P.jobs = P.jobs.filter(j => men.some(q => q.p.id === j.id) && (!j.on || opp.some(q => q.p.id === j.on)));
   const head = pre
     ? `<div class="phead"><h2>Match plan</h2><button data-gpc aria-label="Close">✕</button></div>${GPV.opp ? gpScout(GPV.opp) : ''}`
     : where === 'side'
@@ -15122,7 +15362,8 @@ function planHTML(where) {
   const tabs = pre
     ? ''
     : `<div class="segs wide gpt">${gpTog(!subs, 'data-gpt="plan"', 'Game plan')}${gpTog(subs, 'data-gpt="subs"', `Subs (${left} left)`)}</div>`;
-  let body = '';
+  let body = '',
+    view = '';
   if (subs) {
     const w = waiting(0),
       m = sel && sel.m,
@@ -15149,14 +15390,35 @@ function planHTML(where) {
     const slots = [0, 1, 2]
       .map(i => {
         const j = P.jobs[i],
-          q = j && men.find(x => x.p.id === j.id);
+          q = j && men.find(x => x.p.id === j.id),
+          o = j && j.on && opp.find(x => x.p.id === j.on);
+        if (o)
+          return `<button data-gpj="${j.id}" aria-label="Remove: ${esc(q.p.name)} ${j.k === 'mark' ? 'marks' : 'helps against'} ${esc(o.p.name)}"><b>${j.k === 'mark' ? esc(q.p.name) : 'Two'}</b> on ${esc(o.p.name)} ×</button>`;
         return q
           ? `<button data-gpj="${j.id}" aria-label="Remove: ${esc(q.p.name)}, ${gpJobName(j)}"><b>${esc(q.p.name)}</b> ${gpJobName(j).toLowerCase()} ×</button>`
           : '<span>Free job</span>';
       })
       .join('');
     let ed;
-    if (sel) {
+    if (sel && them) {
+      const cur = P.jobs.find(j => j.on === sel.p.id),
+        full = !cur && P.jobs.length >= GP_JOBS,
+        mks = markersFor(men, sel).slice(0, 3),
+        /* a man without another job first */
+        mk = mks.find(m => !P.jobs.some(j => j.id === m.p.id)) || mks[0],
+        hp = helperFor(men.filter(m => !P.jobs.some(j => j.id === m.p.id && j !== cur))),
+        btn = (k, id) =>
+          id
+            ? `<button class="gpa" data-gpon="${k}:${id}" aria-pressed="${!!cur && cur.k === k}"><b>${GP_ON[k][0]}</b><small>${k === 'double' ? GP_ON[k][1].replace('A midfielder', esc(men.find(m => m.p.id === id).p.name)) : GP_ON[k][1]}</small></button>`
+            : '';
+      ed = `<div class="gpman"><span><b>${esc(sel.p.name)}</b><small>${Cap(NP_NAME[slotNP(sel.sl)])}${sel.sl[2] === 'GK' ? '' : ` · ${gpWords(sel.p).join(', ')}`}</small></span><button data-gpp="${sel.p.id}">Done</button></div>${
+        sel.sl[2] === 'GK'
+          ? '<p class="gpnote">No need to mark their keeper.</p>'
+          : full
+            ? '<p class="gpnote">All three jobs are taken. Tap one above to free it.</p>'
+            : `${btn('mark', cur && cur.k === 'mark' ? cur.id : mk && mk.p.id)}${cur && cur.k === 'mark' ? `<div class="gpk">${mks.map(m => `<button data-gpon="mark:${m.p.id}" aria-pressed="${cur.id === m.p.id}"${cur.id === m.p.id ? ' disabled' : ''}>${esc(m.p.name)}<small>tackling ${m.p.tac} · pace ${m.p.pac}</small></button>`).join('')}</div>` : ''}${btn('double', cur && cur.k === 'double' ? cur.id : hp && hp.p.id)}`
+      }`;
+    } else if (sel) {
       const k = gpAskKey(sel.sl),
         cur = P.jobs.find(j => j.id === sel.p.id),
         full = !cur && P.jobs.length >= GP_JOBS,
@@ -15192,14 +15454,16 @@ function planHTML(where) {
          .join('')}</select></div>`
      : ''
  }
- <p class="gpnote">${txt || 'Tap a player to ask something of him. All of this is for this match only.'}</p>`;
+ <p class="gpnote">${txt || (them ? 'Tap one of theirs to give somebody a job on him.' : 'Tap a player to ask something of him. All of this is for this match only.')}</p>`;
     }
     body = `<div class="gps">${slots}</div>${ed}`;
+    if (opp.length)
+      view = `<div class="segs wide gpv">${gpTog(!them, 'data-gpv="us"', 'Our team')}${gpTog(them, 'data-gpv="them"', 'Their team')}</div>`;
   }
   const foot = pre
     ? `${G.planLast && !gpSet(P) ? '<button data-gplast>Same as last match</button>' : ''}<button class="go" data-gpgo>Kick off ▶</button>`
     : `${subs ? '' : `<button class="gpas" data-gpas aria-pressed="${ASST}">Assistant's remarks: ${ASST ? 'on' : 'off'}</button>`}${where === 'side' ? '' : `<button class="go" data-gpgo>${where === 'ht' ? 'Back out there ▶' : 'Back to the match ▶'}</button>`}`;
-  return `<div class="gp">${head}${tabs}${gpPitch(P, men, subs)}${body}<div class="gpgo">${foot}</div></div>`;
+  return `<div class="gp">${head}${tabs}${view}${them ? gpTheirs(P, opp, men) : gpPitch(P, men, subs)}${body}<div class="gpgo">${foot}</div></div>`;
 }
 const gpWhere = () => (!M ? 'pre' : M.state === 'ht' ? 'ht' : 'live');
 function openPlan() {
@@ -15207,6 +15471,10 @@ function openPlan() {
   if (M && (M.state === 'ft' || M.replay || M.so)) return;
   GPV.sel = null;
   if (M) M.paused = true;
+  else {
+    GPV.view = 'us';
+    if (GPV.opp) autoPick(GPV.opp, cupToday() ? 'cup' : G.pre > 0 || frToday() ? 'fr' : 'lg');
+  }
   openModal(planHTML(gpWhere()));
 }
 /* the summary on the button: what differs from normal */
@@ -15288,6 +15556,12 @@ document.addEventListener('click', e => {
   if ('gpt' in d) {
     GPV.tab = d.gpt;
     GPV.sel = null;
+  } else if ('gpv' in d) {
+    GPV.view = d.gpv;
+    GPV.sel = null;
+  } else if ('gpon' in d) {
+    const [k, id] = d.gpon.split(':');
+    planOn(id, k, GPV.sel);
   } else if ('gpp' in d) GPV.sel = GPV.sel === d.gpp ? null : d.gpp;
   else if ('gpd' in d) {
     const [k, v] = d.gpd.split(':');

@@ -76,6 +76,7 @@ Never merge two entries because they share a value: they mean different things. 
 `38c-gameplan.js`: the dials (line, press, mentality), at most three jobs, the assistant's remarks. They count for one
 match: `G.plan` before kick-off, `M.plan` during it. Never write them to the club's tactics or to `p.ins`; ask `insOf(m)` what
 a man on the pitch is told to do. Everything on normal must leave a match unchanged. Each choice shows its price, and the price has to be real.
+Orders on an opponent (`33z-orders.js`: `giveOrder`, `dropOrders`) work for either team.
 Substitutions (`38b-matchday.js`) are asked for (`askSub`), wait in `M.wait` and happen at a dead ball (`subTick`). The squad
 list is never swapped. `M.side` holds men beside the pitch, who are only drawn.
 

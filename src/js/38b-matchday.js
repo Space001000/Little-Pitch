@@ -72,6 +72,7 @@ function makeSub(m, pIn) {
     injAt: m.injAt
   });
   M.subs[m.ti]++;
+  dropOrders(m);
   if (M.ball.owner === m) M.ball.owner = null;
   Object.assign(m, {
     p: pIn,

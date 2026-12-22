@@ -126,6 +126,9 @@ const PREF = {
     lineOn: 4, // and with it
     pressZone: 18, // metres the pressing zone grows or shrinks
     pressLegs: 0.6, // how much faster pressing high tires them (and sitting off spares them)
+    manGap: 1.3, // metres a man-marker stands off his man
+    manCushion: 16, // + this times how much quicker his man is (0 to 0.6)
+    dblBack: 8, // metres deeper a doubling midfielder stays when we have the ball
     pressMan: 5 // metres further (or less far) a second man goes to help press
   },
   /* player instructions (33y-instructions.js): each is scaled by how closely he follows it (0.2 to 1) */

@@ -39,7 +39,9 @@ Reviewed on 15 December 2026, after the engine upkeep. In order:
        and mentality, at most three jobs for our own players, subs on the second tab. The shouts are gone. Subs wait on the
        touchline for the next dead ball, and the line-up stays as it was. A hurt player stays down, limps under a red
        cross, and is out longer the longer he plays on. The assistant speaks up about twice a match, and for every injury.
-     - 📋 Round 2: jobs on opponents: man-marking and doubling up.
+     - ✅ Round 2: jobs on opponents (`33z-orders.js`): man-marking (a slower marker leaves more room) and doubling up, from
+       "Their team" on the same screen; the assistant suggests it when somebody has had two good chances. Measured against
+       Adeniyi in the owner's own team: 3.4 goals a match without orders, 2.1 man-marked, 2.9 doubled up on (about 48 matches each).
      - 📋 Round 3: the other managers use the same orders, the flexible ones quickly, the stubborn ones never.
 7. **A transfer market worth using** (before the divisions; measured 22 December: 0.3 club players per window who
    improve the team are affordable, against 2.8 free agents):

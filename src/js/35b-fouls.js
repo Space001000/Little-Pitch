@@ -120,6 +120,7 @@ function sendOff(m) {
   const b = M.ball;
   if (b.owner === m) b.owner = null;
   for (const q of M.ms) if (q.mark === m) q.mark = null;
+  dropOrders(m);
   M.ms.splice(M.ms.indexOf(m), 1);
   M.rec = [];
   M.sent = M.sent || [];

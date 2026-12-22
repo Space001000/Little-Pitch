@@ -219,6 +219,13 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.click('#mcard .gpa >> nth=0');
     if ((await p.locator('#mcard [data-gpj]').count()) !== 1) errs.push('no job after asking a player something');
     await shot('plan-pre');
+    /* a man on their striker, before kick-off */
+    await p.click('#mcard [data-gpv="them"]');
+    await p.click('#mcard .gpp .dng');
+    await p.click('#mcard [data-gpon^="mark"] >> nth=0');
+    if ((await p.locator('#mcard [data-gpj]').count()) !== 2) errs.push('no man-marking job');
+    await shot('plan-mark');
+    await overflow('plan-mark');
     await overflow('plan-pre');
     const xi = await p.evaluate(() => __lp.G.teams[0].squad.map(q => q.id).join());
     await p.click('#mcard [data-gpgo]');
@@ -231,6 +238,9 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.click('#names');
     if (await p.evaluate(() => { const c = document.querySelector('#match .ctl'); return c.scrollWidth > c.clientWidth + 1; }))
       errs.push('match buttons do not fit');
+    /* the marker has been told: he follows his man on the pitch */
+    if (!(await p.evaluate(() => { for (let i = 0; i < 300; i++) if (__lp.M.state === 'play' && !__lp.M.replay) __lp.step(); return __lp.M.ms.some(m => m.ti === 0 && m.man && m.man.ti === 1); })))
+      errs.push('nobody is man-marking');
     /* a substitution waits for the next dead ball; on a phone the plan opens over the match */
     const pl = tag === 'phone' ? '#mcard' : '#planSide';
     if (tag === 'phone') await p.click('#planBtn');

@@ -449,7 +449,10 @@ function think() {
     if (own && own.ti !== ti && M.hands !== own) {
       const gxo = ownGX(ti),
         gs = m => Math.abs(m.x - gxo) < Math.abs(own.x - gxo) - 0.5,
-        srt = free.filter(m => !m.gk).sort((a, c) => d2(a, own) - d2(c, own));
+        /* a man-marker isn't drawn away by somebody else's run, unless it comes right past him */
+        srt = free
+          .filter(m => !m.gk && !(m.man && m.man !== own && d2(m, own) > 4))
+          .sort((a, c) => d2(a, own) - d2(c, own));
       /* press as a team only in our pressing zone or on a trigger; otherwise the nearest man holds him up */
       let eng = null;
       if (pressNow(ti, own)) {
@@ -475,6 +478,7 @@ function think() {
         ch.add(srt[0]);
         srt[0].cont = true;
       }
+      for (const m of free) if ((m.man === own || m.dbl === own) && d2(m, own) < 14) ch.add(m);
       const gk = M.gks[ti];
       if (gk && gk.stun <= 0 && (d2(gk, own) < 7 || (!eng && Math.abs(own.x - gxo) < 20))) ch.add(gk);
     } else if (!own && !b.shot && !M.rs && !M.dead) {
@@ -576,6 +580,11 @@ function think() {
       m.rt -= DT;
       if (m.rt > 0) continue;
       m.rt = 0.25 + (1 - m.p.aw) * 0.9 + R() * 0.5;
+      if (m.man || m.dbl) {
+        if (m.man) manMark(m, poss);
+        else doubleUp(m, poss);
+        continue;
+      }
       offBall(m, poss);
       wingMove(m, poss);
       counterPace(m);

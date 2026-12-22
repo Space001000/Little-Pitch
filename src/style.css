@@ -3001,7 +3001,7 @@ body.onbOn {
 }
 .lpitch.gpp {
   aspect-ratio: auto;
-  height: 300px;
+  height: 280px;
   flex: none;
 }
 .gpp .dot {
@@ -3013,6 +3013,53 @@ body.onbOn {
 }
 .gpp .dot.job .nm {
   outline: 2px solid var(--acc);
+}
+.gpp .dot.dng .nm {
+  background: #ffd9d1;
+  color: #13261a;
+}
+.gpp .dot.sel .nm {
+  background: var(--acc);
+  color: var(--navy);
+}
+.gpp .dot.ours {
+  pointer-events: none;
+}
+.gpp .dot.ours .nm {
+  background: #ffd27a;
+  color: #13261a;
+}
+.gpln {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gpln path {
+  fill: none;
+  stroke: #ffd27a;
+  stroke-width: 3;
+}
+.gpk {
+  display: flex;
+  gap: 6px;
+}
+.gpk button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  padding: 4px;
+  font-size: 13px;
+}
+.gpk button[aria-pressed='true'] {
+  background: var(--selF);
+  color: #fff;
+  opacity: 1;
+}
+.gpk small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
 }
 .gpl {
   position: absolute;
@@ -3067,6 +3114,9 @@ body.onbOn {
 .gps > span {
   border: 2px dashed var(--line);
   color: var(--mute);
+}
+.gp .gpv button {
+  min-height: 34px;
 }
 .gps > button {
   border: 2px solid var(--acc);
