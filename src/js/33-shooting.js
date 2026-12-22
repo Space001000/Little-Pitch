@@ -73,6 +73,60 @@ function chipFor(b, gx, ty, hT, k) {
   }
   return null;
 }
+/* he gets there, but it's too hard or his touch is off: it goes through him, slower. Only when it was going in */
+function squirms(b, k, tip) {
+  const X = PREF.squirm,
+    pace = hyp(b.vx, b.vy),
+    p = clamp(
+      X.base + X.pace * Math.max(0, pace - 17) + X.hands * (60 - k.p.hnd) + (tip ? X.tip : 0),
+      0.005,
+      X.max
+    );
+  if (R() >= p) return false;
+  const vx = b.vx * 0.55,
+    vy = b.vy * 0.55,
+    vh = Math.min(b.vh, 1) * 0.5,
+    F = flight(b, ownGX(k.ti), vx, vy, vh, 0, b.h);
+  if (!F.in || Math.abs(F.y - PH / 2) > GW - 0.3 || F.h > BAR - 0.2) return false;
+  Object.assign(b, { vx, vy, vh });
+  return true;
+}
+/* a save he can't hold: his hands change where the ball goes. Round the nearest post or over the bar when it's
+   close enough to one, otherwise out to the side and away from his goal. Tried out first, so a ball he has
+   pushed away never ends up in his own net */
+function pushAway(b, k, out) {
+  const gx = ownGX(k.ti),
+    dr = dir(k.ti),
+    sg = Math.sign(b.y - PH / 2) || 1,
+    v = hyp(b.vx, b.vy),
+    room = Math.max(0.2, Math.abs(gx - b.x)),
+    a = R(),
+    c = R(),
+    clear = () => {
+      const F = flight(b, gx, b.vx, b.vy, b.vh, 0, b.h);
+      return !F.in || Math.abs(F.y - PH / 2) > GW + 0.35 || F.h > BAR + 0.25;
+    };
+  if (out) {
+    const vx = -dr * clamp(v * (0.35 + 0.2 * a), 3, 9),
+      T = room / Math.abs(vx),
+      side = (GW + 0.7 + 1.5 * c - Math.abs(b.y - PH / 2)) / T,
+      up = (BAR + 0.7 - b.h + 4.9 * T * T) / T;
+    /* the way that asks the least of his hands */
+    b.vx = vx;
+    if (b.h > 1.3 && up < 9 && up < side) {
+      b.vy *= 0.5;
+      b.vh = up;
+    } else {
+      b.vy = sg * side;
+      b.vh = 1 + 2 * c;
+    }
+    if (Math.min(side, b.h > 1.3 ? up : 99) < 10 && clear()) return;
+  }
+  b.vx = dr * (2 + 0.15 * v + 2.5 * a);
+  b.vy = sg * (5 + 4 * c);
+  b.h = Math.max(0.3, Math.min(b.h, 1.2));
+  b.vh = 2.5;
+}
 /* how good he is from the spot */
 const penSkill = p =>
   p.sho +

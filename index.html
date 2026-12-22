@@ -560,11 +560,12 @@ h3 {
   border-left: 3px solid var(--bad);
 }
 .hlg {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
 }
 .hlg div {
-  flex: 1;
+  min-width: 0;
   background: var(--chip);
   border-radius: 10px;
   padding: 8px;
@@ -575,7 +576,9 @@ h3 {
   font-size: 20px;
 }
 .hlg span {
+  display: block;
   font-size: 12px;
+  line-height: 1.25;
   color: var(--mute);
 }
 .modal .card {
@@ -5985,20 +5988,55 @@ function sprite(p, kit, frame) {
   SPR.set(key, cv);
   return cv;
 }
+/* the outer pixels of a sprite, row by row, measured from between his feet */
+function edgeOf(cv) {
+  if (cv.edge) return cv.edge;
+  const W = cv.width,
+    H = cv.height,
+    d = cv.getContext('2d').getImageData(0, 0, W, H).data,
+    ox = -7 - (cv.ox || 0),
+    oy = -20 - (cv.oy || 0),
+    E = [];
+  for (let y = 0; y < H; y++) {
+    let a = -1,
+      z = -1;
+    for (let x = 0; x < W; x++)
+      if (d[(y * W + x) * 4 + 3]) {
+        if (a < 0) a = x;
+        z = x;
+      }
+    if (a >= 0)
+      E.push([a + ox, y + oy], [z + 1 + ox, y + oy], [a + ox, y + 1 + oy], [z + 1 + ox, y + 1 + oy]);
+  }
+  return (cv.edge = E);
+}
+/* how far down a sprite reaches when turned by a around his middle */
+function lowest(cv, a, face) {
+  const s = Math.sin(a),
+    k = Math.cos(a);
+  let m = -99;
+  /* his body, not an outstretched arm */
+  for (const [x, y] of edgeOf(cv)) m = Math.max(m, clamp(x, -6, 6) * face * s + (y + 9) * k);
+  return m - 9;
+}
+/* a tilted man stays on the ground: a small lean turns around his feet, and the further he goes over, the more
+   he turns around his middle and comes down until his body touches the grass. hop lifts him off it on purpose */
 function drawGuy(c, cv, x, y, face, mode, hop) {
   x = Math.round(x);
   y = Math.round(y);
+  const a = mode === 'fall' ? (face > 0 ? -Math.PI / 2 : Math.PI / 2) : typeof mode === 'number' ? mode : 0,
+    flat = Math.abs(Math.sin(a)),
+    sw = Math.round(4 + 5 * flat * flat);
   c.fillStyle = 'rgba(10,30,15,.35)';
-  c.fillRect(x - 4, y, 8, 1);
-  c.fillRect(x - 3, y + 1, 6, 1);
+  c.fillRect(x - sw, y, 2 * sw, 1);
+  c.fillRect(x - sw + 1, y + 1, 2 * sw - 2, 1);
   c.save();
   c.translate(x, y - (hop | 0));
-  if (mode === 'fall') {
-    c.rotate(face > 0 ? -Math.PI / 2 : Math.PI / 2);
-    c.translate(0, 7);
-  } else if (typeof mode === 'number') {
+  if (a) {
+    const lean = Math.cos(a) > 0 ? clamp((1.1 - flat * 1.2) / 0.5, 0, 1) : 0;
+    c.translate(9 * Math.sin(a) * lean, Math.round(Math.max(0, lowest(cv, 0, face)) - lowest(cv, a, face)));
     c.translate(0, -9);
-    c.rotate(mode);
+    c.rotate(a);
     c.translate(0, 9);
   }
   if (face < 0) c.scale(-1, 1);
@@ -9575,7 +9613,8 @@ function boxRuns(ti, team, ch, second) {
 /* ===== 32-ball.js ===== */
 const GF = 4.2,
   KG = 0.005,
-  KA = 0.012;
+  KA = 0.012,
+  THROW_H = 2.1; /* metres up a throw-in leaves the hands */
 function phys(b) {
   if (b.h > 0 || b.vh > 0) {
     b.vh -= 9.8 * DT;
@@ -9700,7 +9739,7 @@ function kick(m, tx, ty, recv, kind, va) {
     sk = m.sparkKick ? 0.8 - (0.4 * pas) / 100 : 1;
   m.sparkKick = false;
   const err =
-    sk * Math.pow(1 - pas / 100, 1.3) * 0.4 +
+    (kind === 'throw' ? 0.6 : 1) * sk * Math.pow(1 - pas / 100, 1.3) * 0.4 +
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.03 : kind === 'clear' ? 0.25 : 0) +
@@ -9746,6 +9785,12 @@ function kick(m, tx, ty, recv, kind, va) {
             ? bendRound(m, b.x, b.y, tx, ty, tq)
             : 0;
     launch(b, b.x, b.y, tx, ty, vFly * pw, vh, spin);
+  } else if (kind === 'throw') {
+    /* from both hands over his head, in an arc that comes down at the other man's knees */
+    const v = clamp(6 + D * 0.5, 8, 12.5) * pw,
+      T = Math.max(0.2, (Math.exp(KA * D) - 1) / (KA * v));
+    launch(b, b.x, b.y, tx, ty, v, (0.6 - THROW_H + 4.9 * T * T) / T, 0);
+    b.h = THROW_H;
   } else
     launch(
       b,
@@ -9878,6 +9923,60 @@ function chipFor(b, gx, ty, hT, k) {
     if (S.F.in && S.F.P.every(q => Math.abs(q.x - k.x) > 1.1 || q.h > 2.9)) return { ...S, v };
   }
   return null;
+}
+/* he gets there, but it's too hard or his touch is off: it goes through him, slower. Only when it was going in */
+function squirms(b, k, tip) {
+  const X = PREF.squirm,
+    pace = hyp(b.vx, b.vy),
+    p = clamp(
+      X.base + X.pace * Math.max(0, pace - 17) + X.hands * (60 - k.p.hnd) + (tip ? X.tip : 0),
+      0.005,
+      X.max
+    );
+  if (R() >= p) return false;
+  const vx = b.vx * 0.55,
+    vy = b.vy * 0.55,
+    vh = Math.min(b.vh, 1) * 0.5,
+    F = flight(b, ownGX(k.ti), vx, vy, vh, 0, b.h);
+  if (!F.in || Math.abs(F.y - PH / 2) > GW - 0.3 || F.h > BAR - 0.2) return false;
+  Object.assign(b, { vx, vy, vh });
+  return true;
+}
+/* a save he can't hold: his hands change where the ball goes. Round the nearest post or over the bar when it's
+   close enough to one, otherwise out to the side and away from his goal. Tried out first, so a ball he has
+   pushed away never ends up in his own net */
+function pushAway(b, k, out) {
+  const gx = ownGX(k.ti),
+    dr = dir(k.ti),
+    sg = Math.sign(b.y - PH / 2) || 1,
+    v = hyp(b.vx, b.vy),
+    room = Math.max(0.2, Math.abs(gx - b.x)),
+    a = R(),
+    c = R(),
+    clear = () => {
+      const F = flight(b, gx, b.vx, b.vy, b.vh, 0, b.h);
+      return !F.in || Math.abs(F.y - PH / 2) > GW + 0.35 || F.h > BAR + 0.25;
+    };
+  if (out) {
+    const vx = -dr * clamp(v * (0.35 + 0.2 * a), 3, 9),
+      T = room / Math.abs(vx),
+      side = (GW + 0.7 + 1.5 * c - Math.abs(b.y - PH / 2)) / T,
+      up = (BAR + 0.7 - b.h + 4.9 * T * T) / T;
+    /* the way that asks the least of his hands */
+    b.vx = vx;
+    if (b.h > 1.3 && up < 9 && up < side) {
+      b.vy *= 0.5;
+      b.vh = up;
+    } else {
+      b.vy = sg * side;
+      b.vh = 1 + 2 * c;
+    }
+    if (Math.min(side, b.h > 1.3 ? up : 99) < 10 && clear()) return;
+  }
+  b.vx = dr * (2 + 0.15 * v + 2.5 * a);
+  b.vy = sg * (5 + 4 * c);
+  b.h = Math.max(0.3, Math.min(b.h, 1.2));
+  b.vh = 2.5;
 }
 /* how good he is from the spot */
 const penSkill = p =>
@@ -10323,6 +10422,14 @@ const PREF = {
     manCushion: 16, // + this times how much quicker his man is (0 to 0.6)
     dblBack: 8, // metres deeper a doubling midfielder stays when we have the ball
     pressMan: 5 // metres further (or less far) a second man goes to help press
+  },
+  /* a save that isn't enough: he gets a hand to it and it goes in anyway (squirms, 33-shooting.js) */
+  squirm: {
+    base: 0.03,
+    pace: 0.008, // + this for every m/s over 17
+    hands: 0.0025, // + this for every point of handling under 60 (and − above it)
+    tip: 0.04, // fingertips only
+    max: 0.25
   },
   /* tired legs (33v-legs.js) */
   legs: {
@@ -12344,6 +12451,7 @@ function ballStep() {
       b.lastT = M.t;
       b.kid++;
       b.spin = 0;
+      if (squirms(b, k, s.tip)) return;
       if (s.tip) {
         k.p.hl = k.p.hl || { bang: 0, head: 0, tip: 0, big: 0 };
         k.p.hl.tip++;
@@ -12358,19 +12466,7 @@ function ballStep() {
         s.tip ||
         R() < 0.15 + clamp((pace - 16) / 40, 0, 0.3) + clamp((60 - k.p.hnd) / 250, -0.06, 0.16)
       ) {
-        if (out) {
-          /* round the post or over the bar: it carries on over the line */
-          const sg = Math.sign(b.y - PH / 2) || (R() < 0.5 ? -1 : 1);
-          b.vx *= rnd(0.35, 0.55);
-          b.vy = sg * rnd(3, 6);
-          b.h = 1;
-          b.vh = rnd(2, 4);
-        } else {
-          b.vx = -b.vx * 0.3 + rnd(-2, 2);
-          b.vy = (R() < 0.5 ? -1 : 1) * rnd(5, 9);
-          b.h = 0.6;
-          b.vh = 2.5;
-        }
+        pushAway(b, k, out);
         if (k.dive > 0) {
           k.dive = 0;
           k.stun = 0.6;
@@ -12494,7 +12590,7 @@ function ballStep() {
         : lm && lm.ti === ti
           ? lm
           : M.ms.filter(q => q.ti === ti && !q.gk).sort((a, c) => d2(a, b) - d2(c, b))[0];
-    if (df) say(`In off ${lm.p.name}!`);
+    if (df) say(lm.gk ? `${lm.p.name} gets a hand to it, but it's in!` : `In off ${lm.p.name}!`);
     goal({
       m,
       ti,
@@ -12576,7 +12672,7 @@ function contests() {
     let p = mine
       ? 0.86 + (0.08 * (m.p.pas + m.p.drb)) / 100 - Math.max(0, 0.65 - pq) * 0.55
       : 0.5 + m.p.tac / 250;
-    p -= Math.max(0, sp - 15) / 40 + (b.h > 0.5 && !m.gk ? 0.15 : 0);
+    p -= Math.max(0, sp - 15) / 40 + (b.h > 0.5 && !m.gk && !(mine && b.thrower) ? 0.15 : 0);
     if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 16) p = mine ? 0.98 : 0.95;
     if (b.h > 0.9 && has(m.p, 'aerial')) p += 0.2;
     if (m === air) p = mine ? 0.9 : 0.96;
@@ -13290,7 +13386,6 @@ function rsTick() {
   b.off = null;
 }
 function throwBall(m) {
-  anim(m, 'ti', 0.3);
   const b = M.ball,
     ti = m.ti,
     dr = dir(ti);
@@ -13312,7 +13407,7 @@ function throwBall(m) {
   const opp = nearOpp(m),
     best = sideChoose(m, opts, opp ? d2(opp, m) : 9).t;
   if (best) {
-    kick(m, ...aimAt(m, best, 0.3), best, 'pass', 2.5);
+    kick(m, ...aimAt(m, best, 0.3), best, 'throw');
     if (chat() && R() < 0.25) say(`${m.p.name} throws it to ${best.p.name}.`);
   } else {
     const tx = clamp(b.x + dr * 10, 2, PW - 2),
@@ -13321,7 +13416,7 @@ function throwBall(m) {
     const mate = M.ms
       .filter(t => t.ti === ti && t !== m && !t.gk)
       .sort((a, c) => hyp(a.x - tx, a.y - ty) - hyp(c.x - tx, c.y - ty))[0];
-    kick(m, tx, ty, mate || null, 'pass', 3);
+    kick(m, tx, ty, mate || null, 'throw');
     if (chat() && R() < 0.4) say(`${m.p.name} throws it down the line.`);
   }
   /* the thrower may not touch it again until someone else has */
@@ -16021,7 +16116,7 @@ function celeLook(m) {
     case 'wheel':
       if (t > 1.3 && t < 1.9) {
         const q = F(1.3, 1.9);
-        return { mode: f * q * 6.283, hop: Math.round(Math.sin(Math.PI * q) * 4), fr: 'xa' };
+        return { mode: f * q * 6.283, hop: Math.round(Math.sin(Math.PI * q) * 2), fr: 'xa' };
       }
       return t >= 1.9 && t < 2.9 ? { mode: 'fall', hop: 0, fr: 'ly' } : null;
     case 'slide':
@@ -16107,7 +16202,8 @@ listeners.push((type, d) => {
     if (d.mine && b.h > 0.9) anim(m, 'ch', 0.32);
     else if (hyp(b.vx, b.vy) > 12 && b.h < 0.3) anim(m, 'st', 0.22);
   } else if (type === 'pass') {
-    if (m.head || d.kind === 'head') anim(m, 'hd', 0.4, { dive: m.rcvH != null && m.rcvH < 1.25 });
+    if (d.kind === 'throw') anim(m, 'ti', 0.4);
+    else if (m.head || d.kind === 'head') anim(m, 'hd', 0.4, { dive: m.rcvH != null && m.rcvH < 1.25 });
     else if (m.gk && M.hands === m)
       anim(
         m,
@@ -16308,7 +16404,7 @@ function idleLook(m, f) {
   return null;
 }
 /* a throw-in taker holds the ball up over his head (drawing only) */
-const heldH = () => (M && !M.replay && M.rs && M.rs.type === 'throw' && M.rs.carry ? 2.1 : null);
+const heldH = () => (M && !M.replay && M.rs && M.rs.type === 'throw' && M.rs.carry ? THROW_H : null);
 
 /* ===== 40-card-season.js ===== */
 /* ---------- player card ---------- */

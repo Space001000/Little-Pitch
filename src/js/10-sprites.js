@@ -777,20 +777,55 @@ function sprite(p, kit, frame) {
   SPR.set(key, cv);
   return cv;
 }
+/* the outer pixels of a sprite, row by row, measured from between his feet */
+function edgeOf(cv) {
+  if (cv.edge) return cv.edge;
+  const W = cv.width,
+    H = cv.height,
+    d = cv.getContext('2d').getImageData(0, 0, W, H).data,
+    ox = -7 - (cv.ox || 0),
+    oy = -20 - (cv.oy || 0),
+    E = [];
+  for (let y = 0; y < H; y++) {
+    let a = -1,
+      z = -1;
+    for (let x = 0; x < W; x++)
+      if (d[(y * W + x) * 4 + 3]) {
+        if (a < 0) a = x;
+        z = x;
+      }
+    if (a >= 0)
+      E.push([a + ox, y + oy], [z + 1 + ox, y + oy], [a + ox, y + 1 + oy], [z + 1 + ox, y + 1 + oy]);
+  }
+  return (cv.edge = E);
+}
+/* how far down a sprite reaches when turned by a around his middle */
+function lowest(cv, a, face) {
+  const s = Math.sin(a),
+    k = Math.cos(a);
+  let m = -99;
+  /* his body, not an outstretched arm */
+  for (const [x, y] of edgeOf(cv)) m = Math.max(m, clamp(x, -6, 6) * face * s + (y + 9) * k);
+  return m - 9;
+}
+/* a tilted man stays on the ground: a small lean turns around his feet, and the further he goes over, the more
+   he turns around his middle and comes down until his body touches the grass. hop lifts him off it on purpose */
 function drawGuy(c, cv, x, y, face, mode, hop) {
   x = Math.round(x);
   y = Math.round(y);
+  const a = mode === 'fall' ? (face > 0 ? -Math.PI / 2 : Math.PI / 2) : typeof mode === 'number' ? mode : 0,
+    flat = Math.abs(Math.sin(a)),
+    sw = Math.round(4 + 5 * flat * flat);
   c.fillStyle = 'rgba(10,30,15,.35)';
-  c.fillRect(x - 4, y, 8, 1);
-  c.fillRect(x - 3, y + 1, 6, 1);
+  c.fillRect(x - sw, y, 2 * sw, 1);
+  c.fillRect(x - sw + 1, y + 1, 2 * sw - 2, 1);
   c.save();
   c.translate(x, y - (hop | 0));
-  if (mode === 'fall') {
-    c.rotate(face > 0 ? -Math.PI / 2 : Math.PI / 2);
-    c.translate(0, 7);
-  } else if (typeof mode === 'number') {
+  if (a) {
+    const lean = Math.cos(a) > 0 ? clamp((1.1 - flat * 1.2) / 0.5, 0, 1) : 0;
+    c.translate(9 * Math.sin(a) * lean, Math.round(Math.max(0, lowest(cv, 0, face)) - lowest(cv, a, face)));
     c.translate(0, -9);
-    c.rotate(mode);
+    c.rotate(a);
     c.translate(0, 9);
   }
   if (face < 0) c.scale(-1, 1);

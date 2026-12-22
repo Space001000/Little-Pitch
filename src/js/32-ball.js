@@ -1,6 +1,7 @@
 const GF = 4.2,
   KG = 0.005,
-  KA = 0.012;
+  KA = 0.012,
+  THROW_H = 2.1; /* metres up a throw-in leaves the hands */
 function phys(b) {
   if (b.h > 0 || b.vh > 0) {
     b.vh -= 9.8 * DT;
@@ -125,7 +126,7 @@ function kick(m, tx, ty, recv, kind, va) {
     sk = m.sparkKick ? 0.8 - (0.4 * pas) / 100 : 1;
   m.sparkKick = false;
   const err =
-    sk * Math.pow(1 - pas / 100, 1.3) * 0.4 +
+    (kind === 'throw' ? 0.6 : 1) * sk * Math.pow(1 - pas / 100, 1.3) * 0.4 +
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.03 : kind === 'clear' ? 0.25 : 0) +
@@ -171,6 +172,12 @@ function kick(m, tx, ty, recv, kind, va) {
             ? bendRound(m, b.x, b.y, tx, ty, tq)
             : 0;
     launch(b, b.x, b.y, tx, ty, vFly * pw, vh, spin);
+  } else if (kind === 'throw') {
+    /* from both hands over his head, in an arc that comes down at the other man's knees */
+    const v = clamp(6 + D * 0.5, 8, 12.5) * pw,
+      T = Math.max(0.2, (Math.exp(KA * D) - 1) / (KA * v));
+    launch(b, b.x, b.y, tx, ty, v, (0.6 - THROW_H + 4.9 * T * T) / T, 0);
+    b.h = THROW_H;
   } else
     launch(
       b,

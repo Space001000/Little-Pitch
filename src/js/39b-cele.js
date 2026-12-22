@@ -75,7 +75,7 @@ function celeLook(m) {
     case 'wheel':
       if (t > 1.3 && t < 1.9) {
         const q = F(1.3, 1.9);
-        return { mode: f * q * 6.283, hop: Math.round(Math.sin(Math.PI * q) * 4), fr: 'xa' };
+        return { mode: f * q * 6.283, hop: Math.round(Math.sin(Math.PI * q) * 2), fr: 'xa' };
       }
       return t >= 1.9 && t < 2.9 ? { mode: 'fall', hop: 0, fr: 'ly' } : null;
     case 'slide':

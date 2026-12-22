@@ -260,6 +260,7 @@ function ballStep() {
       b.lastT = M.t;
       b.kid++;
       b.spin = 0;
+      if (squirms(b, k, s.tip)) return;
       if (s.tip) {
         k.p.hl = k.p.hl || { bang: 0, head: 0, tip: 0, big: 0 };
         k.p.hl.tip++;
@@ -274,19 +275,7 @@ function ballStep() {
         s.tip ||
         R() < 0.15 + clamp((pace - 16) / 40, 0, 0.3) + clamp((60 - k.p.hnd) / 250, -0.06, 0.16)
       ) {
-        if (out) {
-          /* round the post or over the bar: it carries on over the line */
-          const sg = Math.sign(b.y - PH / 2) || (R() < 0.5 ? -1 : 1);
-          b.vx *= rnd(0.35, 0.55);
-          b.vy = sg * rnd(3, 6);
-          b.h = 1;
-          b.vh = rnd(2, 4);
-        } else {
-          b.vx = -b.vx * 0.3 + rnd(-2, 2);
-          b.vy = (R() < 0.5 ? -1 : 1) * rnd(5, 9);
-          b.h = 0.6;
-          b.vh = 2.5;
-        }
+        pushAway(b, k, out);
         if (k.dive > 0) {
           k.dive = 0;
           k.stun = 0.6;
@@ -410,7 +399,7 @@ function ballStep() {
         : lm && lm.ti === ti
           ? lm
           : M.ms.filter(q => q.ti === ti && !q.gk).sort((a, c) => d2(a, b) - d2(c, b))[0];
-    if (df) say(`In off ${lm.p.name}!`);
+    if (df) say(lm.gk ? `${lm.p.name} gets a hand to it, but it's in!` : `In off ${lm.p.name}!`);
     goal({
       m,
       ti,
@@ -492,7 +481,7 @@ function contests() {
     let p = mine
       ? 0.86 + (0.08 * (m.p.pas + m.p.drb)) / 100 - Math.max(0, 0.65 - pq) * 0.55
       : 0.5 + m.p.tac / 250;
-    p -= Math.max(0, sp - 15) / 40 + (b.h > 0.5 && !m.gk ? 0.15 : 0);
+    p -= Math.max(0, sp - 15) / 40 + (b.h > 0.5 && !m.gk && !(mine && b.thrower) ? 0.15 : 0);
     if (m.gk && Math.abs(m.x - ownGX(m.ti)) < 16) p = mine ? 0.98 : 0.95;
     if (b.h > 0.9 && has(m.p, 'aerial')) p += 0.2;
     if (m === air) p = mine ? 0.9 : 0.96;

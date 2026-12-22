@@ -176,3 +176,7 @@ shots are few (5–6 a match) and go in often (about 40%).
 - ✅ Names on the pitch: your players' surnames under their feet, with a Names button to switch them off. Goal lines now fit how the goal went in.
 - ✅ Shots and keepers: each shot's flight is worked out with the real ball physics (strikeFor/flight in 33-shooting.js) and the keeper has to reach that path in time (keeperMeet). Low shots skid along the grass, curlers bend about twice as much, chips need a keeper well off his line, and a hard-struck ball leaves a trail along its real path.
 - ✅ Keepers stay in front of their goal line (GK_LINE), so a catch can't end up behind it and turn into an own goal when he passes.
+- ✅ Throw-ins are thrown: from both hands over the head, in an arc to a team-mate's knees (kind 'throw' in 32-ball.js).
+- ✅ Tilted poses stay on the ground (drawGuy in 10-sprites.js): small leans turn around the feet, big ones come down until the body touches the grass.
+- ✅ Parries go away from goal (pushAway in 33-shooting.js). Now and then a hard shot or poor handling still lets one squirm in (squirms, PREF.squirm).
+- 💬 Finishing and saving: about 6 in 10 shots on target go in, and the keeper's rating barely shows. Proposal waiting for a go.

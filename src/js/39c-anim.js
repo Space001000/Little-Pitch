@@ -16,7 +16,8 @@ listeners.push((type, d) => {
     if (d.mine && b.h > 0.9) anim(m, 'ch', 0.32);
     else if (hyp(b.vx, b.vy) > 12 && b.h < 0.3) anim(m, 'st', 0.22);
   } else if (type === 'pass') {
-    if (m.head || d.kind === 'head') anim(m, 'hd', 0.4, { dive: m.rcvH != null && m.rcvH < 1.25 });
+    if (d.kind === 'throw') anim(m, 'ti', 0.4);
+    else if (m.head || d.kind === 'head') anim(m, 'hd', 0.4, { dive: m.rcvH != null && m.rcvH < 1.25 });
     else if (m.gk && M.hands === m)
       anim(
         m,
@@ -217,4 +218,4 @@ function idleLook(m, f) {
   return null;
 }
 /* a throw-in taker holds the ball up over his head (drawing only) */
-const heldH = () => (M && !M.replay && M.rs && M.rs.type === 'throw' && M.rs.carry ? 2.1 : null);
+const heldH = () => (M && !M.replay && M.rs && M.rs.type === 'throw' && M.rs.carry ? THROW_H : null);

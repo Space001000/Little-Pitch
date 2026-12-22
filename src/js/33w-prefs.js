@@ -131,6 +131,14 @@ const PREF = {
     dblBack: 8, // metres deeper a doubling midfielder stays when we have the ball
     pressMan: 5 // metres further (or less far) a second man goes to help press
   },
+  /* a save that isn't enough: he gets a hand to it and it goes in anyway (squirms, 33-shooting.js) */
+  squirm: {
+    base: 0.03,
+    pace: 0.008, // + this for every m/s over 17
+    hands: 0.0025, // + this for every point of handling under 60 (and − above it)
+    tip: 0.04, // fingertips only
+    max: 0.25
+  },
   /* tired legs (33v-legs.js) */
   legs: {
     start: 60, // energy at kick-off for somebody with no freshness at all; 100 when fully fresh

@@ -237,7 +237,6 @@ function rsTick() {
   b.off = null;
 }
 function throwBall(m) {
-  anim(m, 'ti', 0.3);
   const b = M.ball,
     ti = m.ti,
     dr = dir(ti);
@@ -259,7 +258,7 @@ function throwBall(m) {
   const opp = nearOpp(m),
     best = sideChoose(m, opts, opp ? d2(opp, m) : 9).t;
   if (best) {
-    kick(m, ...aimAt(m, best, 0.3), best, 'pass', 2.5);
+    kick(m, ...aimAt(m, best, 0.3), best, 'throw');
     if (chat() && R() < 0.25) say(`${m.p.name} throws it to ${best.p.name}.`);
   } else {
     const tx = clamp(b.x + dr * 10, 2, PW - 2),
@@ -268,7 +267,7 @@ function throwBall(m) {
     const mate = M.ms
       .filter(t => t.ti === ti && t !== m && !t.gk)
       .sort((a, c) => hyp(a.x - tx, a.y - ty) - hyp(c.x - tx, c.y - ty))[0];
-    kick(m, tx, ty, mate || null, 'pass', 3);
+    kick(m, tx, ty, mate || null, 'throw');
     if (chat() && R() < 0.4) say(`${m.p.name} throws it down the line.`);
   }
   /* the thrower may not touch it again until someone else has */
