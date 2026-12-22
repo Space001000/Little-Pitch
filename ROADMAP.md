@@ -158,3 +158,4 @@ shots are few (5–6 a match) and go in often (about 40%).
   a trait and his ratings both point there. The rating on the pitch includes the cost of being out of position.
 - ✅ Club styles follow strength: strong clubs mostly have the ball, weak ones mostly sit deep or go long.
 - ✅ Running redrawn: eight frames, straight legs with one bend at the knee, stiff boots, a soft bounce.
+- ✅ Names on the pitch: your players' surnames under their feet, with a Names button to switch them off. Goal lines now fit how the goal went in.

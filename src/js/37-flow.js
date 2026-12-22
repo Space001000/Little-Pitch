@@ -117,6 +117,7 @@ function startReplay() {
     i: 0,
     acc: 0,
     log: clipLog(fr),
+    who: M.scorers.length ? M.scorers[M.scorers.length - 1].name : null,
     save: { ms: M.ms.map(m => [m.x, m.y, m.px, m.py, m.face, m.stun, m.dive, m.diveDir]), b: { ...M.ball } }
   };
 }
@@ -550,6 +551,7 @@ function postReplay(i) {
     acc: 0,
     log: g.clip.log || [],
     post: true,
+    who: g.name,
     lbl: `${g.name} ${g.c}`,
     save: {
       msList: M.ms,

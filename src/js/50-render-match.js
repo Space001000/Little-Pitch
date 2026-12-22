@@ -256,6 +256,7 @@ function draw() {
     if (M.replay.lbl) pxText(dc, M.replay.lbl, fs * 4, fs * 4.4, fs, 'rgba(0,0,0,.55)', '#fff');
     pxText(dc, 'tap to skip', W / 2, H - fs * 0.8, Math.round(11 * d), 'rgba(0,0,0,.55)', '#fff');
   }
+  drawNames(dc, at, k, sx, sy, d, W);
   /* mini-map, drawn straight onto the screen in chunky units so it never wobbles */
   const u = Math.max(2, Math.round(2 * d)),
     mw = Math.round(Math.min(64, (W / u) * 0.2)),

@@ -216,6 +216,12 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await p.waitForTimeout(1500);
     await shot('match');
     await overflow('match');
+    /* the names button switches, and the whole row fits */
+    await p.click('#names');
+    if ((await p.getAttribute('#names', 'aria-pressed')) !== 'false') errs.push('names button does not switch off');
+    await p.click('#names');
+    if (await p.evaluate(() => { const c = document.querySelector('#match .ctl'); return c.scrollWidth > c.clientWidth + 1; }))
+      errs.push('match buttons do not fit');
     await p.click('#skip');
     await p.waitForSelector('#modal.on #ftGo', { timeout: 60000 });
     await shot('fulltime');

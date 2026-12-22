@@ -1654,7 +1654,8 @@ select {
     font-size: 14px;
     flex: none;
   }
-  .ctl #mStyle {
+  .ctl #mStyle,
+  #skip .wide {
     display: none;
   }
   .ctl .sp {

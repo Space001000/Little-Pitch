@@ -1671,7 +1671,8 @@ select {
     font-size: 14px;
     flex: none;
   }
-  .ctl #mStyle {
+  .ctl #mStyle,
+  #skip .wide {
     display: none;
   }
   .ctl .sp {
@@ -3032,8 +3033,8 @@ body.onbOn {
         <div class="fig" id="pitchFig"><canvas id="pitch"></canvas></div>
         <div class="ctl">
           <button data-sp="1" aria-pressed="true">1×</button><button data-sp="2">2×</button
-          ><button data-sp="4">4×</button> <button id="zoom"></button><span class="sp"></span
-          ><span class="chip" id="mStyle"></span><button id="skip">Skip to full time</button>
+          ><button data-sp="4">4×</button> <button id="zoom"></button> <button id="names">Names</button><span class="sp"></span
+          ><span class="chip" id="mStyle"></span><button id="skip">Skip<span class="wide"> to full time</span></button>
         </div>
         <div class="ctl ctl2" id="shouts">
           <button id="subBtn">🔁 Subs</button><span class="shl">Shout:</span
@@ -8272,9 +8273,11 @@ const PW = 105,
   /* TEMPO: how much faster than real time play runs at 1x; MPS: match minutes per second of play */
   TEMPO = 1.3,
   MPS = 0.3 / TEMPO;
-let ZOOM = 'wide';
+let ZOOM = 'wide',
+  NAMES = true;
 try {
   ZOOM = localStorage.getItem('littlepitch.zoom') || 'wide';
+  NAMES = localStorage.getItem('littlepitch.names') !== 'off';
 } catch (e) {}
 let M = null,
   speed = 1,
@@ -11519,6 +11522,19 @@ function goalContext(s) {
   if (late && them - us >= 2) return ' A consolation, at least.';
   return '';
 }
+/* lines that fit how this one went in; M.ball has just been slowed to 0.6 by the net */
+function goalHow(s) {
+  const b = M.ball,
+    v = hyp(b.vx, b.vy) / 0.6,
+    n = s.m.p.name;
+  if (s.kind === 'chip') return [`GOAL! ${n} lifts it over the keeper!`, `GOAL! Up and over the keeper!`];
+  if (s.kind === 'curl') return [`GOAL! ${n} bends it in!`, `GOAL! Curled past the keeper!`];
+  if (s.kind === 'head') return [`GOAL! ${n} heads it in!`];
+  if (b.h > 1.5 && Math.abs(b.y - PH / 2) > 2)
+    return [`GOAL! Into the top corner!`, `GOAL! ${n} picks out the top corner!`];
+  if (b.h < 0.8 && v > 20) return [`GOAL! Low and hard, the keeper had no chance!`];
+  return [];
+}
 function goal(s) {
   refCall('goal', PW / 2, PH / 2);
   M.score[s.ti]++;
@@ -11570,9 +11586,7 @@ function goal(s) {
               `GOAL! What a finish from ${s.m.p.name}!`,
               `GOAL! ${s.m.p.name} slots it home!`,
               `GOAL! The net bulges!`,
-              ...(M.ball.h > 1.5
-                ? [`GOAL! Into the top corner!`, `GOAL! ${s.m.p.name} picks out the top corner!`]
-                : [`GOAL! Low and hard, the keeper had no chance!`])
+              ...goalHow(s)
             ]))) +
           (ast ? ` Assist: ${ast.p.name}.` : '') +
           goalContext(s),
@@ -12941,6 +12955,7 @@ function startReplay() {
     i: 0,
     acc: 0,
     log: clipLog(fr),
+    who: M.scorers.length ? M.scorers[M.scorers.length - 1].name : null,
     save: { ms: M.ms.map(m => [m.x, m.y, m.px, m.py, m.face, m.stun, m.dive, m.diveDir]), b: { ...M.ball } }
   };
 }
@@ -13374,6 +13389,7 @@ function postReplay(i) {
     acc: 0,
     log: g.clip.log || [],
     post: true,
+    who: g.name,
     lbl: `${g.name} ${g.c}`,
     save: {
       msList: M.ms,
@@ -17182,6 +17198,7 @@ function gotyPlay(i, back) {
       log: C.log || [],
       post: true,
       goty: true,
+      who: e.name,
       lbl: `${e.name}: ${e.desc}`,
       save: {}
     }
@@ -18011,6 +18028,7 @@ function draw() {
     if (M.replay.lbl) pxText(dc, M.replay.lbl, fs * 4, fs * 4.4, fs, 'rgba(0,0,0,.55)', '#fff');
     pxText(dc, 'tap to skip', W / 2, H - fs * 0.8, Math.round(11 * d), 'rgba(0,0,0,.55)', '#fff');
   }
+  drawNames(dc, at, k, sx, sy, d, W);
   /* mini-map, drawn straight onto the screen in chunky units so it never wobbles */
   const u = Math.max(2, Math.round(2 * d)),
     mw = Math.round(Math.min(64, (W / u) * 0.2)),
@@ -18141,6 +18159,54 @@ function frame(ts) {
   if (M.state !== 'ft' || M.replay) raf = requestAnimationFrame(frame);
 }
 
+/* ===== 51-names.js ===== */
+/* ---------- your players' names on the pitch: small, under their feet, looks only ----------
+   The man on the ball has his own tag above his head. Where names would overlap, the one nearest the ball stays
+   and the others fade out for a moment. In a replay only the scorer's name shows. */
+const NAME_A = 0.8,
+  NAME_FADE = 5; /* how much a name fades in or out per second */
+let namesT = 0;
+function drawNames(dc, at, k, sx, sy, d, W) {
+  const now = performance.now(),
+    dt = Math.min(0.1, (now - namesT) / 1000);
+  namesT = now;
+  const R_ = M.replay,
+    b = M.ball,
+    off = !NAMES || M.so || (!R_ && (M.cele || M.state !== 'play')),
+    fs = Math.round((W / d < 600 ? 9 : 11) * d),
+    put = [];
+  dc.save();
+  dc.textAlign = 'center';
+  dc.textBaseline = 'middle';
+  dc.lineJoin = 'round';
+  dc.font = `700 ${fs}px Nunito, sans-serif`;
+  const near = M.ms
+    .filter(m => (R_ ? m.p.name === R_.who : m.ti === 0))
+    /* a name that's showing holds its place a little longer, so two close together don't take turns */
+    .map(m => ({ m, ds: hyp(m.x - b.x, m.y - b.y) - (m._nm > 0.4 ? 4 : 0) }))
+    .sort((p, q) => p.ds - q.ds);
+  for (const { m } of near) {
+    const [ax, ay] = at(m),
+      x = ax * k + sx,
+      y = ay * k + sy + fs * 0.95,
+      w = dc.measureText(m.p.name).width,
+      hide =
+        off ||
+        m === b.owner ||
+        put.some(r => Math.abs(r[0] - x) < (r[2] + w) / 2 + 2 && Math.abs(r[1] - y) < fs);
+    if (!hide) put.push([x, y, w]);
+    m._nm = clamp((m._nm || 0) + (hide ? -1 : 1) * NAME_FADE * dt, 0, 1);
+    if (m._nm <= 0) continue;
+    dc.globalAlpha = NAME_A * m._nm;
+    dc.lineWidth = fs * 0.28;
+    dc.strokeStyle = 'rgba(12,38,20,.75)';
+    dc.strokeText(m.p.name, x, y);
+    dc.fillStyle = '#fff';
+    dc.fillText(m.p.name, x, y);
+  }
+  dc.restore();
+}
+
 /* ===== 60-main.js ===== */
 document.querySelectorAll('[data-sp]').forEach(b =>
   b.addEventListener('click', () => {
@@ -18148,6 +18214,17 @@ document.querySelectorAll('[data-sp]').forEach(b =>
     document.querySelectorAll('[data-sp]').forEach(x => x.setAttribute('aria-pressed', x === b));
   })
 );
+const nb = $('#names'),
+  nl = () => nb.setAttribute('aria-pressed', NAMES);
+nl();
+nb.onclick = () => {
+  NAMES = !NAMES;
+  try {
+    localStorage.setItem('littlepitch.names', NAMES ? 'on' : 'off');
+  } catch (e) {}
+  nl();
+  if (M) draw();
+};
 const zb = $('#zoom'),
   zl = () => (zb.textContent = ZOOM === 'close' ? 'Zoom: close' : 'Zoom: wide');
 zl();

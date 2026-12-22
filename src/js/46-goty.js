@@ -168,6 +168,7 @@ function gotyPlay(i, back) {
       log: C.log || [],
       post: true,
       goty: true,
+      who: e.name,
       lbl: `${e.name}: ${e.desc}`,
       save: {}
     }

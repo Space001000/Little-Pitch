@@ -4,6 +4,17 @@ document.querySelectorAll('[data-sp]').forEach(b =>
     document.querySelectorAll('[data-sp]').forEach(x => x.setAttribute('aria-pressed', x === b));
   })
 );
+const nb = $('#names'),
+  nl = () => nb.setAttribute('aria-pressed', NAMES);
+nl();
+nb.onclick = () => {
+  NAMES = !NAMES;
+  try {
+    localStorage.setItem('littlepitch.names', NAMES ? 'on' : 'off');
+  } catch (e) {}
+  nl();
+  if (M) draw();
+};
 const zb = $('#zoom'),
   zl = () => (zb.textContent = ZOOM === 'close' ? 'Zoom: close' : 'Zoom: wide');
 zl();

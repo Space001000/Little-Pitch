@@ -14,6 +14,19 @@ function goalContext(s) {
   if (late && them - us >= 2) return ' A consolation, at least.';
   return '';
 }
+/* lines that fit how this one went in; M.ball has just been slowed to 0.6 by the net */
+function goalHow(s) {
+  const b = M.ball,
+    v = hyp(b.vx, b.vy) / 0.6,
+    n = s.m.p.name;
+  if (s.kind === 'chip') return [`GOAL! ${n} lifts it over the keeper!`, `GOAL! Up and over the keeper!`];
+  if (s.kind === 'curl') return [`GOAL! ${n} bends it in!`, `GOAL! Curled past the keeper!`];
+  if (s.kind === 'head') return [`GOAL! ${n} heads it in!`];
+  if (b.h > 1.5 && Math.abs(b.y - PH / 2) > 2)
+    return [`GOAL! Into the top corner!`, `GOAL! ${n} picks out the top corner!`];
+  if (b.h < 0.8 && v > 20) return [`GOAL! Low and hard, the keeper had no chance!`];
+  return [];
+}
 function goal(s) {
   refCall('goal', PW / 2, PH / 2);
   M.score[s.ti]++;
@@ -65,9 +78,7 @@ function goal(s) {
               `GOAL! What a finish from ${s.m.p.name}!`,
               `GOAL! ${s.m.p.name} slots it home!`,
               `GOAL! The net bulges!`,
-              ...(M.ball.h > 1.5
-                ? [`GOAL! Into the top corner!`, `GOAL! ${s.m.p.name} picks out the top corner!`]
-                : [`GOAL! Low and hard, the keeper had no chance!`])
+              ...goalHow(s)
             ]))) +
           (ast ? ` Assist: ${ast.p.name}.` : '') +
           goalContext(s),
