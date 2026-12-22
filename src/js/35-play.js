@@ -1,6 +1,8 @@
 /* a few words on what the goal means: his second, the leveller, the winner, a consolation */
 function goalContext(s) {
   if (s.og) return '';
+  /* against the club he came from */
+  if (s.m.ti === 1 ? s.m.p.ex : M.oppT && s.m.p.from === M.oppT.name) return ' Against his old club!';
   const n = M.scorers.filter(x => x.pid === s.m.p.id).length,
     us = M.score[s.ti],
     them = M.score[1 - s.ti],

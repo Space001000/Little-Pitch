@@ -463,6 +463,8 @@ function fulltime() {
       gy = poisson(1.3 * Math.pow(ry / rx, 2.4));
     record(x, y, gx, gy);
     res.push([x, y, gx, gy]);
+    creditGoals(G.teams[x], gx);
+    creditGoals(G.teams[y], gy);
   }
   leagueCards(
     (M.cards || []).filter(c => c.id),

@@ -199,6 +199,7 @@ function newSeason() {
   ageSquads();
   G.teams.forEach(t => {
     t.row = blankRow();
+    t.rs = [];
     t.squad.forEach(p => {
       p.goals = 0;
       p.ast = 0;

@@ -172,6 +172,23 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
       await shot('club-' + s);
       await overflow('club-' + s);
     }
+    /* a club's page: its squad, one player, have him watched, ask his price */
+    await p.click('[data-cs="league"]');
+    await p.click('#panel [data-clb] >> nth=0');
+    if ((await p.locator('#mcard .cprow').count()) < 14) errs.push('club page shows no full squad');
+    await shot('clubpage');
+    await overflow('clubpage');
+    await p.click('#mcard .cprow >> nth=8');
+    await shot('clubplayer');
+    await p.click('#mcard [data-cpw]');
+    if (await p.$('#mcard [data-cpa]')) {
+      await p.click('#mcard [data-cpa]');
+      if (!(await p.$('#mcard [data-buy]'))) errs.push('no price after asking about a player');
+    }
+    await shot('clubplayer2');
+    await overflow('clubplayer2');
+    await p.click('#mcard [data-cpb]');
+    await p.click('#mcard [data-cpx]');
     await p.click('[data-cs="over"]');
     await p.click('[data-o="edit"]');
     await p.click('#onb [data-o="a1"] >> nth=0');

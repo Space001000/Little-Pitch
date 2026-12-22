@@ -46,6 +46,23 @@ function autoPick(T, comp = 'lg') {
   }
   T.squad = [...xi, ...bench, ...pool.sort((a, b) => ok(b) - ok(a))];
 }
+/* someone joined or left: our own line-up stays as it was set. Only the places of players who left are
+   filled, each by the best fit from the bench; anyone new starts on the bench */
+function keepXI(T, xi0) {
+  const sl = FORM[T.tactic.form],
+    xi = xi0.map(p => (T.squad.includes(p) ? p : null)),
+    rest = T.squad.filter(p => !xi.includes(p));
+  xi.forEach((p, i) => {
+    if (p || !rest.length) return;
+    const fit = q =>
+      rateAt(q, sl[i]) * (1 + 2 * comfort(npFit(q.np, sl[i]))) * (0.55 + (0.45 * q.fit) / 100) -
+      (avail(q) ? 0 : 1000);
+    const q = [...rest].sort((a, b) => fit(b) - fit(a))[0];
+    xi[i] = q;
+    rest.splice(rest.indexOf(q), 1);
+  });
+  T.squad = [...xi.filter(Boolean), ...rest];
+}
 const rating = T => {
   const sl = FORM[T.tactic.form];
   return T.squad.slice(0, 11).reduce((a, p, i) => a + rateAt(p, sl[i]), 0) / 11;
@@ -156,6 +173,7 @@ function poisson(l) {
   return k - 1;
 }
 function record(a, b, ga, gb) {
+  logResult(a, b, ga, gb);
   const A = G.teams[a].row,
     B = G.teams[b].row;
   A.p++;

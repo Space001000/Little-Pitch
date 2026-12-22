@@ -34,8 +34,19 @@ Reviewed on 15 December 2026, after the engine upkeep. In order:
      the air, chip, knee slide, lying down and getting up. New: hands on the head or knees after a miss, keepers
      claiming, holding and smothering the ball, appeals, the conceding side, full time, and linked arms in a
      shoot-out. A frame can mix arms and legs ('hh|r2'); reactions run on `M.rt` and pick with `RV()`.
-7. **Promotion and relegation** across a few divisions (needs 3), with a stadium that grows on screen.
-8. **Saves that survive updates:** a version number with step-by-step upgrades; export and import. Not urgent
+7. **A transfer market worth using** (before the divisions; measured 22 December: 0.3 club players per window who
+   improve the team are affordable, against 2.8 free agents):
+   - ✅ **Club pages** (`48-clubs.js`): every club's squad, form and way of playing, from the table, Today, cup ties and
+     offers; watch a player or ask his price. Sold players are marked, named on Today and in the commentary. Clubs
+     have their own transfer money and only bid when they have a use for him. Signing, selling and summer departures
+     no longer reshuffle our line-up (`keepXI`).
+   - 📋 **Deals:** a budget that follows the cash, 80% of sales into it, paying in two parts, counter-offers, reasons a
+     player is available. The money test gets a manager who buys.
+   - 📋 **Later:** loans, swaps, rivals for the same player, a busier end of the window. Loans after the divisions.
+   - 📋 **The team you inherit:** a previous manager with a formation and style the squad was built for (now 3.3
+     starters are out of position in the opening 4-4-2, and no formation fits well in six out of ten new clubs).
+8. **Promotion and relegation** across a few divisions (needs 3), with a stadium that grows on screen.
+9. **Saves that survive updates:** a version number with step-by-step upgrades; export and import. Not urgent
    for the owner; matters once other people keep a club going.
 - **Scouts who are sometimes wrong:** an early read can be a grade off and corrects itself as he keeps watching.
 - Tests come with each item (for example the money test above), not as a separate item.

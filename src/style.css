@@ -2578,12 +2578,6 @@ body.onbOn {
   color: #b06a00;
   letter-spacing: 0.04em;
 }
-td.lgl {
-  font-size: 13px;
-  color: var(--mute);
-  text-align: left;
-  padding-bottom: 8px;
-}
 /* ---------- player instructions ---------- */
 .insw {
   display: grid;
@@ -2834,4 +2828,140 @@ td.lgl {
   margin-top: 8px;
   font-size: 13px;
   color: var(--mute);
+}
+
+/* ---------- club pages ---------- */
+.clk {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+.vs .clk {
+  text-decoration: none;
+}
+.clk i {
+  font-style: normal;
+  color: var(--mute);
+  font-size: 20px;
+}
+.frm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.frm > span + span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 38px;
+  padding: 3px 0;
+  border-radius: 8px;
+  color: #fff;
+  background: #6d7a75;
+}
+.frm .frW {
+  background: #1f8a48 !important;
+}
+.frm .frL {
+  background: #c0443c !important;
+}
+.frm small {
+  font-size: 11px;
+}
+.cplist {
+  display: grid;
+  gap: 4px;
+}
+.cprow {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto 58px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 10px 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.cprow img {
+  width: 24px;
+  height: 34px;
+  image-rendering: pixelated;
+}
+.cprow.cpbn {
+  background: transparent;
+}
+.cprow.cpbn img {
+  opacity: 0.65;
+}
+.cpr {
+  text-align: right;
+  white-space: nowrap;
+}
+.cpg {
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.cpt {
+  font-style: normal;
+  font-weight: 700;
+  margin-left: 6px;
+  color: var(--mute);
+}
+.cpt.ex {
+  color: #b06a00;
+}
+.cpt.bad {
+  color: var(--bad);
+}
+.cpp {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 8px 0;
+}
+.cpp img {
+  width: 56px;
+  height: 84px;
+  image-rendering: pixelated;
+}
+.cpp h2 {
+  margin: 0;
+}
+.cprow .mnm {
+  grid-area: auto;
+}
+.cpback {
+  display: block;
+  margin: 0;
+  text-align: left;
+}
+@media (min-width: 900px) {
+  #mcard:has(.cpsq) {
+    width: 860px;
+    max-width: calc(100vw - 40px);
+  }
+  .cpsq {
+    columns: 2;
+    column-gap: 20px;
+  }
+  .cpsq section {
+    break-inside: avoid;
+  }
 }

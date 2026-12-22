@@ -252,9 +252,9 @@ function cupDay(el) {
     ro = rating(o),
     ban = US().squad.filter(p => p.cban > 0);
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Wednesday · ${CUP_N}, ${CUP_ROUNDS[G.cup.r].toLowerCase()}</span><span>${venue(t)}</span></div>
- <div class="vs">${badgeH(o)}<h2>${esc(o.name)}</h2></div>
+ <div class="vs">${clubBtn(o, `${badgeH(o)}<h2>${esc(o.name)}</h2><i>›</i>`)}</div>
  <div class="rowl"><span>${DIV_N[divOf(i)]} · ${o.tactic.form}, ${STYLES[o.tactic.style].name}</span></div>
- <p class="note" style="margin:0 0 6px">At ${esc(cupGround(t))}. ${clubLine(o, null)} If it's level after ninety minutes it goes to penalties.</p>
+ <p class="note" style="margin:0 0 6px">At ${esc(cupGround(t))}. ${clubLine(o, null)} If it's level after ninety minutes it goes to penalties.</p>${exLine(o)}
  ${ban.length ? `<p class="note" style="margin:0 0 6px">🟥 Suspended for this tie: ${ban.map(p => pName(p)).join(', ')}.</p>` : ''}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${o.col === '#eef3f7' ? '#9fb3c8' : o.col}"></i></div>
@@ -267,11 +267,11 @@ function cupLine() {
   const wk = CUP_WEEKS[G.cup.r];
   return `<button class="att" data-go="club:cup"><i>🏆</i><span>${CUP_N}, ${CUP_ROUNDS[G.cup.r].toLowerCase()}: ${esc(tieOpp(t).name)}, ${venue(t).toLowerCase()}, ${!(G.pre > 0) && wk === G.week ? 'this Wednesday' : `Wednesday of week ${wk + 1}`}</span><em>›</em></button>`;
 }
-function tieRow(t) {
+function tieRow(t, link) {
   const side = (i, right) => {
     const T = cupT(i),
       won = t.w === i,
-      nmH = `<span class="ctn"><b>${esc(T.name)}</b><small>${divOf(i) === 3 ? 'Our league' : DIV_N[divOf(i)]}</small></span>`;
+      nmH = `<span class="ctn"><b>${i && link === true ? clubBtn(T, esc(T.name)) : esc(T.name)}</b><small>${divOf(i) === 3 ? 'Our league' : DIV_N[divOf(i)]}</small></span>`;
     return `<span class="cts${right ? ' r' : ''}${t.w != null && !won ? ' out' : ''}${i === 0 ? ' me' : ''}">${right ? nmH + badgeH(T, 'badge sm') : badgeH(T, 'badge sm') + nmH}</span>`;
   };
   return `<div class="ctie">${side(t.h)}<span class="ctg">${t.w == null ? 'v' : `${t.gh} – ${t.ga}${t.ph != null ? `<small>${t.ph}–${t.pa} pens</small>` : ''}`}</span>${side(t.a, 1)}</div>`;
@@ -295,7 +295,7 @@ function cupHTML() {
  ${C.ties
    .map(
      (ts, r) =>
-       `<h3>${CUP_ROUNDS[r]} <small class="mut">week ${CUP_WEEKS[r] + 1}</small></h3>${ts.map(tieRow).join('')}`
+       `<h3>${CUP_ROUNDS[r]} <small class="mut">week ${CUP_WEEKS[r] + 1}</small></h3>${ts.map(t => tieRow(t, true)).join('')}`
    )
    .reverse()
    .join('')}${pastH}`;

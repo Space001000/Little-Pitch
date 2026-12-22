@@ -130,7 +130,7 @@ function marketReleased() {
   });
 }
 const mktPlayer = e =>
-  e.club < 0 ? e.p : (G.teams[e.club] && G.teams[e.club].squad.find(p => p.id === e.id)) || null;
+  e.club < 0 ? e.p : (cupT(e.club) && cupT(e.club).squad.find(p => p.id === e.id)) || null;
 /* the window the scout is already hearing about: the week before mid-season, and the last week of the season */
 const nextWinKey = () =>
   G.pre > 0 ? null : G.week === 5 ? `${G.season}-mid` : G.week === WEEKS - 1 ? `${G.season + 1}-pre` : null;
@@ -164,18 +164,24 @@ function scoutDays(n, notes) {
     const ch = p.list ? 0.09 : best(p) >= rating(T) + 6 ? 0.006 : 0;
     for (let d = 0; d < n; d++)
       if (R() < ch && !(G.offers || []).some(o => o.id === p.id)) {
-        const club = ri(1, G.teams.length - 1);
+        /* only a club that has a use for him and the money bids; for cover they pay less */
+        const who = buyersFor(p).filter(b => p.list || b.use === 'start');
+        if (!who.length) continue;
+        const { club, use, amt } = pick(who),
+          rate = !p.list ? 1.1 + 0.3 * R() : use === 'start' ? 0.85 + 0.3 * R() : 0.6 + 0.2 * R();
+        if (!p.list && amt < value(p) * 1.1) continue;
         (G.offers = G.offers || []).push({
           id: p.id,
           club,
-          fee: Math.round(value(p) * (p.list ? 0.75 + 0.35 * R() : 1.1 + 0.3 * R()))
+          use,
+          fee: Math.round(Math.min(amt, value(p) * rate))
         });
-        if (notes) notes.push(`📨 ${G.teams[club].name} bid ${money(G.offers.at(-1).fee)} for ${pName(p)}.`);
+        if (notes) notes.push(`📨 ${cupT(club).name} bid ${money(G.offers.at(-1).fee)} for ${pName(p)}.`);
       }
   }
 }
 function findAny(id) {
-  for (const T of G.teams) {
+  for (const T of [...G.teams, ...(G.ext || [])]) {
     const p = T.squad.find(q => q.id === id);
     if (p) return p;
   }
@@ -184,7 +190,7 @@ function findAny(id) {
 }
 /* facing a team teaches you a little about everyone on the pitch */
 function learnFromMatch() {
-  if (!G.club || !M || !G.teams.includes(M.oppT)) return;
+  if (!G.club || !M || !M.oppT) return;
   for (const m of M.ms) if (m.ti === 1) learn(m.p.id, 0.12);
 }
 
@@ -260,8 +266,10 @@ function buy(e, fee) {
     C = G.club;
   if (!p) return;
   if (e.club >= 0) {
-    const X = G.teams[e.club];
+    const X = cupT(e.club);
     X.squad = X.squad.filter(q => q !== p);
+    bankOf(X).amt += fee;
+    p.from = X.name;
     refill(X);
     autoPick(X);
   }
@@ -271,6 +279,7 @@ function buy(e, fee) {
   p.inj = 0;
   p.list = false;
   delete p.relFrom;
+  delete p.ex;
   /* what your scout saw is now known for sure */
   if (seen(p, e) >= 0.85) for (const t of p.tr || []) t.found = true;
   (G.kn = G.kn || {})[p.id] = 1;
@@ -279,7 +288,6 @@ function buy(e, fee) {
   if (fee) book(e.club < 0 ? `Signing-on bonus for ${nm(p)}` : `Signed ${nm(p)}`, -fee);
   G.mkt.list = G.mkt.list.filter(x => x !== e);
   G.watch = (G.watch || []).filter(id => id !== p.id);
-  autoPick(T);
   save();
 }
 function refill(X) {
@@ -301,13 +309,22 @@ function sell(o) {
     p = T.squad.find(q => q.id === o.id);
   G.offers = (G.offers || []).filter(x => x !== o);
   if (!p || T.squad.length <= 14) return;
+  const xi0 = T.squad.slice(0, 11);
   T.squad = T.squad.filter(q => q !== p);
-  const X = G.teams[o.club];
+  keepXI(T, xi0);
+  const X = cupT(o.club);
   p.list = false;
+  /* a clean start there, but we remember him, and know him well */
+  for (const k of ['ask', 'out', 'renew', 'lastYr', 'trial', 'from']) delete p[k];
+  p.ex = G.season;
+  p.num = Math.max(0, ...X.squad.map(q => q.num || 0)) + 1;
+  p.wage = fairWage(p);
+  p.con = 3;
+  (G.kn = G.kn || {})[p.id] = 1;
+  bankOf(X).amt -= o.fee;
   X.squad.push(p);
   book(`Sold ${nm(p)} to ${X.name}`, o.fee);
   G.club.budget += Math.round(o.fee * 0.5);
-  autoPick(T);
   autoPick(X);
   save();
 }
@@ -370,7 +387,7 @@ function renderTransfers() {
      ? `<h3>Offers for your players</h3>${offers
          .map(o => {
            const p = T.squad.find(q => q.id === o.id);
-           return `<div class="ctr"><span><b>${esc(G.teams[o.club].name)}</b> offer <b>${money(o.fee)}</b> for ${pName(p)} (value ${money(value(p))})</span><span><button class="opt" data-acc="${o.id}">Accept</button><button class="opt" data-dec="${o.id}">Decline</button></span></div>`;
+           return `<div class="ctr"><span>${clubBtn(cupT(o.club), `<b>${esc(cupT(o.club).name)}</b>`)} offer <b>${money(o.fee)}</b> for ${pName(p)} (value ${money(value(p))}).${o.use ? ` ${bidWhy(p, o.use)}` : ''}</span><span><button class="opt" data-acc="${o.id}">Accept</button><button class="opt" data-dec="${o.id}">Decline</button></span></div>`;
          })
          .join('')}`
      : ''
@@ -380,7 +397,7 @@ function renderTransfers() {
  ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: ${G.mkt.tip.short ? `we're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}` : `we could do with a better ${{ GK: 'keeper', DF: 'defender', MF: 'midfielder', FW: 'forward' }[G.mkt.tip.need]}`}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>. <button class="lnk" data-mshow="1">Show me</button></div>` : ''}
  <h3>${G.mkt && G.mkt.preview ? "Players we've heard about" : 'On the market'}</h3>${G.mkt && G.mkt.preview ? `<p class="note">The window opens ${G.week === 5 ? 'next week' : 'in pre-season'}. These are the players likely to be available, so you can start scouting them now.</p>` : ''}${
    !G.mkt
-     ? `<p class="note">The market fills up when the window opens (${nextWin}). You can still scout players at other clubs: tap a club's player on the League tab... or just wait for the window.</p>`
+     ? `<p class="note">The market fills up when the window opens (${nextWin}). You can still scout players at other clubs: tap a club in the League table to see its squad.</p>`
      : `<div class="mfil"><div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-mf="${f}" aria-pressed="${mktF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
  <select id="mkS" aria-label="Sort by">${MKT_SORTS.map(([k, n]) => `<option value="${k}"${mktS === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
  <div class="segs"><button data-mt="aff" aria-pressed="${mktAff}">Can afford</button><button data-mt="wat" aria-pressed="${mktWat}">Watching</button></div></div>
@@ -391,7 +408,7 @@ function renderTransfers() {
          .map(({ e, p }) => {
            const kn = seen(p, e),
              w = (G.watch || []).includes(p.id),
-             club = e.club < 0 ? null : G.teams[e.club],
+             club = e.club < 0 ? null : cupT(e.club),
              ok = affordable(e, p);
            return `<div class="mrow${mktSel === p.id ? ' sel' : ''}"><button class="mmain" data-mk="${p.id}"><img src="${sprURL(club || FREE_KIT, p)}" alt=""><span class="mnm"><b>${pName(p)}${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</b><small>${p.np} · age ${p.age}</small></span><span class="mcl">${club ? esc(club.name) : p.relFrom ? `<i>Released by ${esc(p.relFrom)}</i>` : '<i>Free agent</i>'}</span><span class="mov"><b>${rangeTxt(ovrRange(p, kn))}</b><small class="fit" title="Scouted ${Math.round(kn * 100)}%"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></small></span><span class="mfee${ok ? '' : ' neg'}">${club ? money(e.ask) : `${money(e.ask)}<small> to sign</small>`}</span></button>${w ? '<span class="mwat">🔭</span>' : `<button class="opt" data-wat="${p.id}">Scout</button>`}${mktSel === p.id ? `<div class="mdet">${detailHTML(e, p)}</div>` : ''}</div>`;
          })
@@ -405,10 +422,12 @@ function renderTransfers() {
 function detailHTML(e, p) {
   const fee = e.ask,
     wage = buyWage(p, e),
-    why = canBuy(e, p, fee, wage);
+    why = canBuy(e, p, fee, wage),
+    /* a lower offer can fit the budget when the full price doesn't */
+    whyLow = canBuy(e, p, Math.round(fee * 0.8), wage);
   return `<div class="mkd">${scoutHTML(p, e)}${typeKnown(p) && p.story ? `<p class="note">${esc(p.story)}</p>` : ''}<div class="rowl"><span>Wants ${money(wage)}/wk on a 3-season deal</span><span>${p.np} · ${NP_NAME[p.np]} · ${NATIONS.find(n => n.c === p.nat)?.n || ''}</span></div>
  ${why ? `<p class="note" style="color:#e2574c">${esc(why)}</p>` : ''}
- <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${e.club < 0 ? `Sign him · ${money(fee)} bonus` : `Pay ${money(fee)}`}</button>${e.club >= 0 ? `<button class="opt" data-low="${p.id}" ${why ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
+ <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${e.club < 0 ? `Sign him · ${money(fee)} bonus` : `Pay ${money(fee)}`}</button>${e.club >= 0 ? `<button class="opt" data-low="${p.id}" ${whyLow ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
 }
 function transfersClick(e) {
   if (standoutClick(e)) return true;
@@ -443,7 +462,7 @@ function transfersClick(e) {
         if (yes) buy(en, Math.round(en.ask * 0.8));
         else {
           en.ask = Math.round(en.ask * 1.05);
-          toast(`${G.teams[en.club].name} turn it down, and raise the price a little.`);
+          toast(`${cupT(en.club).name} turn it down, and raise the price a little.`);
         }
       }
       mktSel = null;

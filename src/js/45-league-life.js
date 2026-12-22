@@ -39,7 +39,9 @@ function leagueSummer() {
     used = new Set(G.teams.flatMap(T => T.squad.map(p => p.name)));
   /* our players who told us last summer that it would be their last season */
   const going = us.squad.filter(p => p.lastYr);
+  const xi0 = us.squad.slice(0, 11);
   us.squad = us.squad.filter(p => !p.lastYr);
+  keepXI(us, xi0);
   for (const p of going)
     news.ret.push({ p: nm(p), club: us.name, ours: true, legend: p.ptype === 'legend', apps: p.apps });
   /* and those who decide now that this coming season is their last */

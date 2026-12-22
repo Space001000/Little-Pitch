@@ -193,7 +193,6 @@ function youthClick(e) {
         p.num = Math.max(0, ...US().squad.map(q => q.num || 0)) + 1;
         US().squad.push(p);
         G.club.sup += 60;
-        autoPick(US());
       } else if (a.dataset.yout) p.yd = 'out';
     }
     save();
@@ -243,7 +242,6 @@ function standoutClick(e) {
     y.p.yd = 'in';
     y.p.num = Math.max(0, ...US().squad.map(q => q.num || 0)) + 1;
     US().squad.push(y.p);
-    autoPick(US());
     G.ystand.p = { yd: 'in' };
   } else if (e.target.closest('[data-ysout]')) G.ystand.p = { yd: 'out' };
   else return false;

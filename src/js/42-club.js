@@ -216,6 +216,7 @@ function clubNewSeason() {
     }
   for (const p of T.squad) delete p.renew;
   minutesNewSeason();
+  const xi0 = T.squad.slice(0, 11);
   T.squad = T.squad.filter(p => !gone.includes(p));
   C.left = gone.map(nm);
   /* never fewer than 14: the club takes on cheap trialists */
@@ -234,7 +235,7 @@ function clubNewSeason() {
     p.trial = true;
     T.squad.push(p);
   }
-  autoPick(T);
+  keepXI(T, xi0);
   G.pre = PRE_WEEKS;
   boardTarget();
   wishT();

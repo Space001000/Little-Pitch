@@ -108,9 +108,9 @@ function renderNext() {
       .slice(0, 11)
       .find(p => p.ban > 0);
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? 'Home' : 'Away'}</span><span>${[inj ? `🩹 ${inj} injured` : '', ban ? `🟥 ${ban} suspended` : ''].filter(Boolean).join(' · ')}</span></div>
- <div class="vs">${badgeH(opp)}<h2>${esc(opp.name)}</h2></div>
+ <div class="vs">${clubBtn(opp, `${badgeH(opp)}<h2>${esc(opp.name)}</h2><i>›</i>`)}</div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
- <p class="note" style="margin:0 0 6px">${h === 0 ? `At ${esc(groundOf(US()))}, about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected.` : `At ${esc(groundOf(opp))}.`} ${tag}${clubLine(opp, null)}</p>${oppStory(opp)}${oppBan ? `<p class="note" style="margin:0 0 6px">🟥 ${esc(oppBan.name)} is suspended for them.</p>` : ''}
+ <p class="note" style="margin:0 0 6px">${h === 0 ? `At ${esc(groundOf(US()))}, about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected.` : `At ${esc(groundOf(opp))}.`} ${tag}${clubLine(opp, null)}</p>${oppStory(opp)}${exLine(opp)}${oppBan ? `<p class="note" style="margin:0 0 6px">🟥 ${esc(oppBan.name)} is suspended for them.</p>` : ''}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
  <div class="rowl"><span>Plan: ${US().tactic.form}, ${STYLES[US().tactic.style].name}</span><span>Familiarity ${Math.round(US().fam[US().tactic.style])}</span></div>
@@ -491,7 +491,6 @@ function ourPoints() {
         .join('') || '<p class="note" style="margin:0">None yet.</p>';
   return `<div class="pts2"><div><h3>Our scorers</h3>${top('goals', 'goals')}</div><div><h3>Our assists</h3>${top('ast', 'assists')}</div></div>`;
 }
-let lgSel = -1;
 function renderLeague() {
   const rows = table(),
     ch = champOf(),
@@ -500,9 +499,10 @@ function renderLeague() {
  ${rows
    .map((x, k) => {
      const r = x.t.row;
-     return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td>${x.i ? `<button class="lnk" data-lg="${x.i}">${badgeH(x.t, 'badge sm')}${esc(x.t.name)}</button>` : `${badgeH(x.t, 'badge sm')}${esc(x.t.name)}`}</td><td>${x.t === ch ? '<span class="lgt">CHAMPIONS</span>' : x.t === rv ? '<span class="lgt">RIVALS</span>' : ''}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>${lgSel === x.i ? `<tr><td></td><td colspan="10" class="lgl">${clubLine(x.t, null)}</td></tr>` : ''}`;
+     return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td>${x.i ? `<button class="lnk" data-clb="${x.i}">${badgeH(x.t, 'badge sm')}${esc(x.t.name)}</button>` : `${badgeH(x.t, 'badge sm')}${esc(x.t.name)}`}</td><td>${x.t === ch ? '<span class="lgt">CHAMPIONS</span>' : x.t === rv ? '<span class="lgt">RIVALS</span>' : ''}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
    })
    .join('')}</tbody></table></div>
+ <p class="note">Tap a club to see its squad.</p>
  ${ourPoints()}
  ${G.last ? `<h3>Week ${G.last.week} results</h3>${resultsList(G.last.res)}` : '<p class="note" style="margin-top:12px">No matches played yet this season.</p>'}
  ${G.history.length ? `<h3>Past seasons</h3>${G.history.map(h => `<div class="rowl"><span>Season ${h.s}</span><span>${h.pos}${['th', 'st', 'nd', 'rd'][h.pos] || 'th'} · ${h.pts} pts</span></div>`).join('')}` : ''}`;
@@ -611,12 +611,8 @@ if (typeof addEventListener === 'function')
     if (tab === 'today' && wide()) renderPanel();
   });
 $('#panel').addEventListener('click', e => {
-  const lg = e.target.closest('[data-lg]');
-  if (lg) {
-    lgSel = lgSel === +lg.dataset.lg ? -1 : +lg.dataset.lg;
-    renderPanel();
-    return;
-  }
+  /* a club's name opens its page (48-clubs.js) */
+  if (e.target.closest('[data-clb]')) return;
   const tf = e.target.closest('[data-trf],[data-trx]');
   if (tf) {
     if (tf.dataset.trf) trF = tf.dataset.trf;

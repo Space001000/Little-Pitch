@@ -2595,12 +2595,6 @@ body.onbOn {
   color: #b06a00;
   letter-spacing: 0.04em;
 }
-td.lgl {
-  font-size: 13px;
-  color: var(--mute);
-  text-align: left;
-  padding-bottom: 8px;
-}
 /* ---------- player instructions ---------- */
 .insw {
   display: grid;
@@ -2851,6 +2845,142 @@ td.lgl {
   margin-top: 8px;
   font-size: 13px;
   color: var(--mute);
+}
+
+/* ---------- club pages ---------- */
+.clk {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+.vs .clk {
+  text-decoration: none;
+}
+.clk i {
+  font-style: normal;
+  color: var(--mute);
+  font-size: 20px;
+}
+.frm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.frm > span + span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 38px;
+  padding: 3px 0;
+  border-radius: 8px;
+  color: #fff;
+  background: #6d7a75;
+}
+.frm .frW {
+  background: #1f8a48 !important;
+}
+.frm .frL {
+  background: #c0443c !important;
+}
+.frm small {
+  font-size: 11px;
+}
+.cplist {
+  display: grid;
+  gap: 4px;
+}
+.cprow {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto 58px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 10px 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.cprow img {
+  width: 24px;
+  height: 34px;
+  image-rendering: pixelated;
+}
+.cprow.cpbn {
+  background: transparent;
+}
+.cprow.cpbn img {
+  opacity: 0.65;
+}
+.cpr {
+  text-align: right;
+  white-space: nowrap;
+}
+.cpg {
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.cpt {
+  font-style: normal;
+  font-weight: 700;
+  margin-left: 6px;
+  color: var(--mute);
+}
+.cpt.ex {
+  color: #b06a00;
+}
+.cpt.bad {
+  color: var(--bad);
+}
+.cpp {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 8px 0;
+}
+.cpp img {
+  width: 56px;
+  height: 84px;
+  image-rendering: pixelated;
+}
+.cpp h2 {
+  margin: 0;
+}
+.cprow .mnm {
+  grid-area: auto;
+}
+.cpback {
+  display: block;
+  margin: 0;
+  text-align: left;
+}
+@media (min-width: 900px) {
+  #mcard:has(.cpsq) {
+    width: 860px;
+    max-width: calc(100vw - 40px);
+  }
+  .cpsq {
+    columns: 2;
+    column-gap: 20px;
+  }
+  .cpsq section {
+    break-inside: avoid;
+  }
 }
       @media (prefers-reduced-motion: reduce) {
         .go:active {
@@ -4247,6 +4377,23 @@ function autoPick(T, comp = 'lg') {
   }
   T.squad = [...xi, ...bench, ...pool.sort((a, b) => ok(b) - ok(a))];
 }
+/* someone joined or left: our own line-up stays as it was set. Only the places of players who left are
+   filled, each by the best fit from the bench; anyone new starts on the bench */
+function keepXI(T, xi0) {
+  const sl = FORM[T.tactic.form],
+    xi = xi0.map(p => (T.squad.includes(p) ? p : null)),
+    rest = T.squad.filter(p => !xi.includes(p));
+  xi.forEach((p, i) => {
+    if (p || !rest.length) return;
+    const fit = q =>
+      rateAt(q, sl[i]) * (1 + 2 * comfort(npFit(q.np, sl[i]))) * (0.55 + (0.45 * q.fit) / 100) -
+      (avail(q) ? 0 : 1000);
+    const q = [...rest].sort((a, b) => fit(b) - fit(a))[0];
+    xi[i] = q;
+    rest.splice(rest.indexOf(q), 1);
+  });
+  T.squad = [...xi.filter(Boolean), ...rest];
+}
 const rating = T => {
   const sl = FORM[T.tactic.form];
   return T.squad.slice(0, 11).reduce((a, p, i) => a + rateAt(p, sl[i]), 0) / 11;
@@ -4357,6 +4504,7 @@ function poisson(l) {
   return k - 1;
 }
 function record(a, b, ga, gb) {
+  logResult(a, b, ga, gb);
   const A = G.teams[a].row,
     B = G.teams[b].row;
   A.p++;
@@ -5896,9 +6044,9 @@ function renderNext() {
       .slice(0, 11)
       .find(p => p.ban > 0);
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? 'Home' : 'Away'}</span><span>${[inj ? `🩹 ${inj} injured` : '', ban ? `🟥 ${ban} suspended` : ''].filter(Boolean).join(' · ')}</span></div>
- <div class="vs">${badgeH(opp)}<h2>${esc(opp.name)}</h2></div>
+ <div class="vs">${clubBtn(opp, `${badgeH(opp)}<h2>${esc(opp.name)}</h2><i>›</i>`)}</div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
- <p class="note" style="margin:0 0 6px">${h === 0 ? `At ${esc(groundOf(US()))}, about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected.` : `At ${esc(groundOf(opp))}.`} ${tag}${clubLine(opp, null)}</p>${oppStory(opp)}${oppBan ? `<p class="note" style="margin:0 0 6px">🟥 ${esc(oppBan.name)} is suspended for them.</p>` : ''}
+ <p class="note" style="margin:0 0 6px">${h === 0 ? `At ${esc(groundOf(US()))}, about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected.` : `At ${esc(groundOf(opp))}.`} ${tag}${clubLine(opp, null)}</p>${oppStory(opp)}${exLine(opp)}${oppBan ? `<p class="note" style="margin:0 0 6px">🟥 ${esc(oppBan.name)} is suspended for them.</p>` : ''}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
  <div class="rowl"><span>Plan: ${US().tactic.form}, ${STYLES[US().tactic.style].name}</span><span>Familiarity ${Math.round(US().fam[US().tactic.style])}</span></div>
@@ -6279,7 +6427,6 @@ function ourPoints() {
         .join('') || '<p class="note" style="margin:0">None yet.</p>';
   return `<div class="pts2"><div><h3>Our scorers</h3>${top('goals', 'goals')}</div><div><h3>Our assists</h3>${top('ast', 'assists')}</div></div>`;
 }
-let lgSel = -1;
 function renderLeague() {
   const rows = table(),
     ch = champOf(),
@@ -6288,9 +6435,10 @@ function renderLeague() {
  ${rows
    .map((x, k) => {
      const r = x.t.row;
-     return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td>${x.i ? `<button class="lnk" data-lg="${x.i}">${badgeH(x.t, 'badge sm')}${esc(x.t.name)}</button>` : `${badgeH(x.t, 'badge sm')}${esc(x.t.name)}`}</td><td>${x.t === ch ? '<span class="lgt">CHAMPIONS</span>' : x.t === rv ? '<span class="lgt">RIVALS</span>' : ''}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>${lgSel === x.i ? `<tr><td></td><td colspan="10" class="lgl">${clubLine(x.t, null)}</td></tr>` : ''}`;
+     return `<tr class="${x.i === 0 ? 'me' : ''}"><td>${k + 1}</td><td>${x.i ? `<button class="lnk" data-clb="${x.i}">${badgeH(x.t, 'badge sm')}${esc(x.t.name)}</button>` : `${badgeH(x.t, 'badge sm')}${esc(x.t.name)}`}</td><td>${x.t === ch ? '<span class="lgt">CHAMPIONS</span>' : x.t === rv ? '<span class="lgt">RIVALS</span>' : ''}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
    })
    .join('')}</tbody></table></div>
+ <p class="note">Tap a club to see its squad.</p>
  ${ourPoints()}
  ${G.last ? `<h3>Week ${G.last.week} results</h3>${resultsList(G.last.res)}` : '<p class="note" style="margin-top:12px">No matches played yet this season.</p>'}
  ${G.history.length ? `<h3>Past seasons</h3>${G.history.map(h => `<div class="rowl"><span>Season ${h.s}</span><span>${h.pos}${['th', 'st', 'nd', 'rd'][h.pos] || 'th'} · ${h.pts} pts</span></div>`).join('')}` : ''}`;
@@ -6399,12 +6547,8 @@ if (typeof addEventListener === 'function')
     if (tab === 'today' && wide()) renderPanel();
   });
 $('#panel').addEventListener('click', e => {
-  const lg = e.target.closest('[data-lg]');
-  if (lg) {
-    lgSel = lgSel === +lg.dataset.lg ? -1 : +lg.dataset.lg;
-    renderPanel();
-    return;
-  }
+  /* a club's name opens its page (48-clubs.js) */
+  if (e.target.closest('[data-clb]')) return;
   const tf = e.target.closest('[data-trf],[data-trx]');
   if (tf) {
     if (tf.dataset.trf) trF = tf.dataset.trf;
@@ -10944,6 +11088,8 @@ function headToMate(m, press) {
 /* a few words on what the goal means: his second, the leveller, the winner, a consolation */
 function goalContext(s) {
   if (s.og) return '';
+  /* against the club he came from */
+  if (s.m.ti === 1 ? s.m.p.ex : M.oppT && s.m.p.from === M.oppT.name) return ' Against his old club!';
   const n = M.scorers.filter(x => x.pid === s.m.p.id).length,
     us = M.score[s.ti],
     them = M.score[1 - s.ti],
@@ -12723,6 +12869,8 @@ function fulltime() {
       gy = poisson(1.3 * Math.pow(ry / rx, 2.4));
     record(x, y, gx, gy);
     res.push([x, y, gx, gy]);
+    creditGoals(G.teams[x], gx);
+    creditGoals(G.teams[y], gy);
   }
   leagueCards(
     (M.cards || []).filter(c => c.id),
@@ -14442,6 +14590,7 @@ function newSeason() {
   ageSquads();
   G.teams.forEach(t => {
     t.row = blankRow();
+    t.rs = [];
     t.squad.forEach(p => {
       p.goals = 0;
       p.ast = 0;
@@ -15104,6 +15253,7 @@ function clubNewSeason() {
     }
   for (const p of T.squad) delete p.renew;
   minutesNewSeason();
+  const xi0 = T.squad.slice(0, 11);
   T.squad = T.squad.filter(p => !gone.includes(p));
   C.left = gone.map(nm);
   /* never fewer than 14: the club takes on cheap trialists */
@@ -15122,7 +15272,7 @@ function clubNewSeason() {
     p.trial = true;
     T.squad.push(p);
   }
-  autoPick(T);
+  keepXI(T, xi0);
   G.pre = PRE_WEEKS;
   boardTarget();
   wishT();
@@ -15529,7 +15679,7 @@ function marketReleased() {
   });
 }
 const mktPlayer = e =>
-  e.club < 0 ? e.p : (G.teams[e.club] && G.teams[e.club].squad.find(p => p.id === e.id)) || null;
+  e.club < 0 ? e.p : (cupT(e.club) && cupT(e.club).squad.find(p => p.id === e.id)) || null;
 /* the window the scout is already hearing about: the week before mid-season, and the last week of the season */
 const nextWinKey = () =>
   G.pre > 0 ? null : G.week === 5 ? `${G.season}-mid` : G.week === WEEKS - 1 ? `${G.season + 1}-pre` : null;
@@ -15563,18 +15713,24 @@ function scoutDays(n, notes) {
     const ch = p.list ? 0.09 : best(p) >= rating(T) + 6 ? 0.006 : 0;
     for (let d = 0; d < n; d++)
       if (R() < ch && !(G.offers || []).some(o => o.id === p.id)) {
-        const club = ri(1, G.teams.length - 1);
+        /* only a club that has a use for him and the money bids; for cover they pay less */
+        const who = buyersFor(p).filter(b => p.list || b.use === 'start');
+        if (!who.length) continue;
+        const { club, use, amt } = pick(who),
+          rate = !p.list ? 1.1 + 0.3 * R() : use === 'start' ? 0.85 + 0.3 * R() : 0.6 + 0.2 * R();
+        if (!p.list && amt < value(p) * 1.1) continue;
         (G.offers = G.offers || []).push({
           id: p.id,
           club,
-          fee: Math.round(value(p) * (p.list ? 0.75 + 0.35 * R() : 1.1 + 0.3 * R()))
+          use,
+          fee: Math.round(Math.min(amt, value(p) * rate))
         });
-        if (notes) notes.push(`📨 ${G.teams[club].name} bid ${money(G.offers.at(-1).fee)} for ${pName(p)}.`);
+        if (notes) notes.push(`📨 ${cupT(club).name} bid ${money(G.offers.at(-1).fee)} for ${pName(p)}.`);
       }
   }
 }
 function findAny(id) {
-  for (const T of G.teams) {
+  for (const T of [...G.teams, ...(G.ext || [])]) {
     const p = T.squad.find(q => q.id === id);
     if (p) return p;
   }
@@ -15583,7 +15739,7 @@ function findAny(id) {
 }
 /* facing a team teaches you a little about everyone on the pitch */
 function learnFromMatch() {
-  if (!G.club || !M || !G.teams.includes(M.oppT)) return;
+  if (!G.club || !M || !M.oppT) return;
   for (const m of M.ms) if (m.ti === 1) learn(m.p.id, 0.12);
 }
 
@@ -15659,8 +15815,10 @@ function buy(e, fee) {
     C = G.club;
   if (!p) return;
   if (e.club >= 0) {
-    const X = G.teams[e.club];
+    const X = cupT(e.club);
     X.squad = X.squad.filter(q => q !== p);
+    bankOf(X).amt += fee;
+    p.from = X.name;
     refill(X);
     autoPick(X);
   }
@@ -15670,6 +15828,7 @@ function buy(e, fee) {
   p.inj = 0;
   p.list = false;
   delete p.relFrom;
+  delete p.ex;
   /* what your scout saw is now known for sure */
   if (seen(p, e) >= 0.85) for (const t of p.tr || []) t.found = true;
   (G.kn = G.kn || {})[p.id] = 1;
@@ -15678,7 +15837,6 @@ function buy(e, fee) {
   if (fee) book(e.club < 0 ? `Signing-on bonus for ${nm(p)}` : `Signed ${nm(p)}`, -fee);
   G.mkt.list = G.mkt.list.filter(x => x !== e);
   G.watch = (G.watch || []).filter(id => id !== p.id);
-  autoPick(T);
   save();
 }
 function refill(X) {
@@ -15700,13 +15858,22 @@ function sell(o) {
     p = T.squad.find(q => q.id === o.id);
   G.offers = (G.offers || []).filter(x => x !== o);
   if (!p || T.squad.length <= 14) return;
+  const xi0 = T.squad.slice(0, 11);
   T.squad = T.squad.filter(q => q !== p);
-  const X = G.teams[o.club];
+  keepXI(T, xi0);
+  const X = cupT(o.club);
   p.list = false;
+  /* a clean start there, but we remember him, and know him well */
+  for (const k of ['ask', 'out', 'renew', 'lastYr', 'trial', 'from']) delete p[k];
+  p.ex = G.season;
+  p.num = Math.max(0, ...X.squad.map(q => q.num || 0)) + 1;
+  p.wage = fairWage(p);
+  p.con = 3;
+  (G.kn = G.kn || {})[p.id] = 1;
+  bankOf(X).amt -= o.fee;
   X.squad.push(p);
   book(`Sold ${nm(p)} to ${X.name}`, o.fee);
   G.club.budget += Math.round(o.fee * 0.5);
-  autoPick(T);
   autoPick(X);
   save();
 }
@@ -15769,7 +15936,7 @@ function renderTransfers() {
      ? `<h3>Offers for your players</h3>${offers
          .map(o => {
            const p = T.squad.find(q => q.id === o.id);
-           return `<div class="ctr"><span><b>${esc(G.teams[o.club].name)}</b> offer <b>${money(o.fee)}</b> for ${pName(p)} (value ${money(value(p))})</span><span><button class="opt" data-acc="${o.id}">Accept</button><button class="opt" data-dec="${o.id}">Decline</button></span></div>`;
+           return `<div class="ctr"><span>${clubBtn(cupT(o.club), `<b>${esc(cupT(o.club).name)}</b>`)} offer <b>${money(o.fee)}</b> for ${pName(p)} (value ${money(value(p))}).${o.use ? ` ${bidWhy(p, o.use)}` : ''}</span><span><button class="opt" data-acc="${o.id}">Accept</button><button class="opt" data-dec="${o.id}">Decline</button></span></div>`;
          })
          .join('')}`
      : ''
@@ -15779,7 +15946,7 @@ function renderTransfers() {
  ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: ${G.mkt.tip.short ? `we're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}` : `we could do with a better ${{ GK: 'keeper', DF: 'defender', MF: 'midfielder', FW: 'forward' }[G.mkt.tip.need]}`}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>. <button class="lnk" data-mshow="1">Show me</button></div>` : ''}
  <h3>${G.mkt && G.mkt.preview ? "Players we've heard about" : 'On the market'}</h3>${G.mkt && G.mkt.preview ? `<p class="note">The window opens ${G.week === 5 ? 'next week' : 'in pre-season'}. These are the players likely to be available, so you can start scouting them now.</p>` : ''}${
    !G.mkt
-     ? `<p class="note">The market fills up when the window opens (${nextWin}). You can still scout players at other clubs: tap a club's player on the League tab... or just wait for the window.</p>`
+     ? `<p class="note">The market fills up when the window opens (${nextWin}). You can still scout players at other clubs: tap a club in the League table to see its squad.</p>`
      : `<div class="mfil"><div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-mf="${f}" aria-pressed="${mktF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
  <select id="mkS" aria-label="Sort by">${MKT_SORTS.map(([k, n]) => `<option value="${k}"${mktS === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
  <div class="segs"><button data-mt="aff" aria-pressed="${mktAff}">Can afford</button><button data-mt="wat" aria-pressed="${mktWat}">Watching</button></div></div>
@@ -15790,7 +15957,7 @@ function renderTransfers() {
          .map(({ e, p }) => {
            const kn = seen(p, e),
              w = (G.watch || []).includes(p.id),
-             club = e.club < 0 ? null : G.teams[e.club],
+             club = e.club < 0 ? null : cupT(e.club),
              ok = affordable(e, p);
            return `<div class="mrow${mktSel === p.id ? ' sel' : ''}"><button class="mmain" data-mk="${p.id}"><img src="${sprURL(club || FREE_KIT, p)}" alt=""><span class="mnm"><b>${pName(p)}${p.gem && kn >= 0.5 ? ' 💎' : ''}${G.mkt.tip && G.mkt.tip.id === p.id ? ' 💡' : ''}</b><small>${p.np} · age ${p.age}</small></span><span class="mcl">${club ? esc(club.name) : p.relFrom ? `<i>Released by ${esc(p.relFrom)}</i>` : '<i>Free agent</i>'}</span><span class="mov"><b>${rangeTxt(ovrRange(p, kn))}</b><small class="fit" title="Scouted ${Math.round(kn * 100)}%"><i style="width:${Math.round(kn * 100)}%;background:#5b8def"></i></small></span><span class="mfee${ok ? '' : ' neg'}">${club ? money(e.ask) : `${money(e.ask)}<small> to sign</small>`}</span></button>${w ? '<span class="mwat">🔭</span>' : `<button class="opt" data-wat="${p.id}">Scout</button>`}${mktSel === p.id ? `<div class="mdet">${detailHTML(e, p)}</div>` : ''}</div>`;
          })
@@ -15804,10 +15971,12 @@ function renderTransfers() {
 function detailHTML(e, p) {
   const fee = e.ask,
     wage = buyWage(p, e),
-    why = canBuy(e, p, fee, wage);
+    why = canBuy(e, p, fee, wage),
+    /* a lower offer can fit the budget when the full price doesn't */
+    whyLow = canBuy(e, p, Math.round(fee * 0.8), wage);
   return `<div class="mkd">${scoutHTML(p, e)}${typeKnown(p) && p.story ? `<p class="note">${esc(p.story)}</p>` : ''}<div class="rowl"><span>Wants ${money(wage)}/wk on a 3-season deal</span><span>${p.np} · ${NP_NAME[p.np]} · ${NATIONS.find(n => n.c === p.nat)?.n || ''}</span></div>
  ${why ? `<p class="note" style="color:#e2574c">${esc(why)}</p>` : ''}
- <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${e.club < 0 ? `Sign him · ${money(fee)} bonus` : `Pay ${money(fee)}`}</button>${e.club >= 0 ? `<button class="opt" data-low="${p.id}" ${why ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
+ <div class="seg"><button class="go" data-buy="${p.id}" ${why ? 'disabled' : ''}>${e.club < 0 ? `Sign him · ${money(fee)} bonus` : `Pay ${money(fee)}`}</button>${e.club >= 0 ? `<button class="opt" data-low="${p.id}" ${whyLow ? 'disabled' : ''}>Offer ${money(Math.round(fee * 0.8))}</button>` : ''}</div></div>`;
 }
 function transfersClick(e) {
   if (standoutClick(e)) return true;
@@ -15842,7 +16011,7 @@ function transfersClick(e) {
         if (yes) buy(en, Math.round(en.ask * 0.8));
         else {
           en.ask = Math.round(en.ask * 1.05);
-          toast(`${G.teams[en.club].name} turn it down, and raise the price a little.`);
+          toast(`${cupT(en.club).name} turn it down, and raise the price a little.`);
         }
       }
       mktSel = null;
@@ -16069,7 +16238,6 @@ function youthClick(e) {
         p.num = Math.max(0, ...US().squad.map(q => q.num || 0)) + 1;
         US().squad.push(p);
         G.club.sup += 60;
-        autoPick(US());
       } else if (a.dataset.yout) p.yd = 'out';
     }
     save();
@@ -16119,7 +16287,6 @@ function standoutClick(e) {
     y.p.yd = 'in';
     y.p.num = Math.max(0, ...US().squad.map(q => q.num || 0)) + 1;
     US().squad.push(y.p);
-    autoPick(US());
     G.ystand.p = { yd: 'in' };
   } else if (e.target.closest('[data-ysout]')) G.ystand.p = { yd: 'out' };
   else return false;
@@ -16170,7 +16337,9 @@ function leagueSummer() {
     used = new Set(G.teams.flatMap(T => T.squad.map(p => p.name)));
   /* our players who told us last summer that it would be their last season */
   const going = us.squad.filter(p => p.lastYr);
+  const xi0 = us.squad.slice(0, 11);
   us.squad = us.squad.filter(p => !p.lastYr);
+  keepXI(us, xi0);
   for (const p of going)
     news.ret.push({ p: nm(p), club: us.name, ours: true, legend: p.ptype === 'legend', apps: p.apps });
   /* and those who decide now that this coming season is their last */
@@ -16749,9 +16918,9 @@ function cupDay(el) {
     ro = rating(o),
     ban = US().squad.filter(p => p.cban > 0);
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Wednesday · ${CUP_N}, ${CUP_ROUNDS[G.cup.r].toLowerCase()}</span><span>${venue(t)}</span></div>
- <div class="vs">${badgeH(o)}<h2>${esc(o.name)}</h2></div>
+ <div class="vs">${clubBtn(o, `${badgeH(o)}<h2>${esc(o.name)}</h2><i>›</i>`)}</div>
  <div class="rowl"><span>${DIV_N[divOf(i)]} · ${o.tactic.form}, ${STYLES[o.tactic.style].name}</span></div>
- <p class="note" style="margin:0 0 6px">At ${esc(cupGround(t))}. ${clubLine(o, null)} If it's level after ninety minutes it goes to penalties.</p>
+ <p class="note" style="margin:0 0 6px">At ${esc(cupGround(t))}. ${clubLine(o, null)} If it's level after ninety minutes it goes to penalties.</p>${exLine(o)}
  ${ban.length ? `<p class="note" style="margin:0 0 6px">🟥 Suspended for this tie: ${ban.map(p => pName(p)).join(', ')}.</p>` : ''}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${o.col === '#eef3f7' ? '#9fb3c8' : o.col}"></i></div>
@@ -16764,11 +16933,11 @@ function cupLine() {
   const wk = CUP_WEEKS[G.cup.r];
   return `<button class="att" data-go="club:cup"><i>🏆</i><span>${CUP_N}, ${CUP_ROUNDS[G.cup.r].toLowerCase()}: ${esc(tieOpp(t).name)}, ${venue(t).toLowerCase()}, ${!(G.pre > 0) && wk === G.week ? 'this Wednesday' : `Wednesday of week ${wk + 1}`}</span><em>›</em></button>`;
 }
-function tieRow(t) {
+function tieRow(t, link) {
   const side = (i, right) => {
     const T = cupT(i),
       won = t.w === i,
-      nmH = `<span class="ctn"><b>${esc(T.name)}</b><small>${divOf(i) === 3 ? 'Our league' : DIV_N[divOf(i)]}</small></span>`;
+      nmH = `<span class="ctn"><b>${i && link === true ? clubBtn(T, esc(T.name)) : esc(T.name)}</b><small>${divOf(i) === 3 ? 'Our league' : DIV_N[divOf(i)]}</small></span>`;
     return `<span class="cts${right ? ' r' : ''}${t.w != null && !won ? ' out' : ''}${i === 0 ? ' me' : ''}">${right ? nmH + badgeH(T, 'badge sm') : badgeH(T, 'badge sm') + nmH}</span>`;
   };
   return `<div class="ctie">${side(t.h)}<span class="ctg">${t.w == null ? 'v' : `${t.gh} – ${t.ga}${t.ph != null ? `<small>${t.ph}–${t.pa} pens</small>` : ''}`}</span>${side(t.a, 1)}</div>`;
@@ -16792,7 +16961,7 @@ function cupHTML() {
  ${C.ties
    .map(
      (ts, r) =>
-       `<h3>${CUP_ROUNDS[r]} <small class="mut">week ${CUP_WEEKS[r] + 1}</small></h3>${ts.map(tieRow).join('')}`
+       `<h3>${CUP_ROUNDS[r]} <small class="mut">week ${CUP_WEEKS[r] + 1}</small></h3>${ts.map(t => tieRow(t, true)).join('')}`
    )
    .reverse()
    .join('')}${pastH}`;
@@ -16814,6 +16983,244 @@ function ftCupHTML(o) {
   ${nxt ? `<div class="res">Next: ${CUP_ROUNDS[G.cup.r].toLowerCase()} against <b>${esc(tieOpp(nxt).name)}</b> (${DIV_N[divOf(nxt.h === 0 ? nxt.a : nxt.h)]}), ${venue(nxt).toLowerCase()}, in week ${CUP_WEEKS[G.cup.r] + 1}.</div>` : ''}
   ${o.money.length ? `<div class="res">💰 ${o.money.join('<br>')}</div>` : ''}${grewHTML()}${(M.disc2 || []).map(t => `<div class="res">${esc(t)}</div>`).join('')}
   ${o.fin ? '' : `<h3>${CUP_ROUNDS[o.r]}</h3>${G.cup.ties[o.r].map(tieRow).join('')}`}<button class="go" id="ftGo" style="margin-top:14px">Back to the clubhouse</button>`;
+}
+
+/* ===== 48-clubs.js ===== */
+/* ---------- club pages: any club's squad, results and way of playing, and asking about its players ----------
+   A club is named by its number: 0-7 our league (G.teams), 8 and up the clubs outside it (G.ext), as in cupT. */
+let clubV = null; /* the page that is open: { i: club, id: player looked at } */
+const clubNo = T => (G.teams.includes(T) ? G.teams.indexOf(T) : 8 + (G.ext || []).indexOf(T));
+const clubBtn = (T, inner) => `<button class="clk" data-clb="${clubNo(T)}">${inner}</button>`;
+
+/* the last five league results of every club */
+function logResult(a, b, ga, gb) {
+  const put = (T, o, h, f, g) => {
+    T.rs = [...(T.rs || []), { o, h, f, g }].slice(-5);
+  };
+  put(G.teams[a], b, 1, ga, gb);
+  put(G.teams[b], a, 0, gb, ga);
+}
+/* matches we don't see still have scorers: mostly forwards, mostly the good finishers */
+function creditGoals(T, n) {
+  const xi = T.squad
+    .slice(0, 11)
+    .map(p => [p, { FW: 5, MF: 2, DF: 0.5, GK: 0 }[p.pos] * Math.pow((p.sho || 1) / 60, 2)]);
+  for (; n > 0; n--) {
+    let r = RV() * xi.reduce((a, x) => a + x[1], 0);
+    const hit = xi.find(x => (r -= x[1]) <= 0 && x[1] > 0);
+    if (hit) hit[0].goals = (hit[0].goals || 0) + 1;
+  }
+}
+
+/* ----- what a club can spend on players this season ----- */
+function bankOf(T) {
+  if (!T.bank || T.bank.s !== G.season) {
+    const one = Math.pow(Math.max(4, T.lvl - 18), 2);
+    T.bank = { s: G.season, amt: Math.round(one * (0.9 + 1.1 * hashN(T.name + G.season))) };
+  }
+  return T.bank;
+}
+/* does this club have a use for him: 'start', 'cover', or not at all */
+function useFor(T, p) {
+  if (T.squad.length >= SQ_MAX) return null;
+  const n = { GK: 1, DF: 4, MF: 4, FW: 2 }[p.pos],
+    line = T.squad
+      .filter(q => q.pos === p.pos)
+      .map(best)
+      .sort((a, b) => b - a),
+    v = best(p);
+  if (line.length < n || v > line[n - 1] + 1) return 'start';
+  return line.length < LINE_MIN[p.pos] + 1 || v > line.at(-1) + 1 ? 'cover' : null;
+}
+/* the clubs that would bid for him now, and what they'd pay at most */
+function buyersFor(p) {
+  extReady();
+  const out = [];
+  [...G.teams, ...G.ext].forEach((T, club) => {
+    if (!club) return;
+    const use = useFor(T, p),
+      amt = bankOf(T).amt;
+    if (use && amt >= value(p) * (use === 'start' ? 0.8 : 0.55)) out.push({ club, use, amt });
+  });
+  return out;
+}
+const LINE_N = { GK: 'keeper', DF: 'defender', MF: 'midfielder', FW: 'forward' };
+const bidWhy = (p, use) =>
+  use === 'start'
+    ? `They see him in their first eleven.`
+    : `They want another ${LINE_N[p.pos]} for the bench.`;
+
+/* ----- asking about a player who isn't on the market ----- */
+const mktEntry = id => G.mkt && G.mkt.list.find(e => e.id === id);
+function askAbout(i, p) {
+  const T = cupT(i);
+  if (!winOpen()) return;
+  ensureMarket();
+  if (mktEntry(p.id)) return;
+  const starts = T.squad.indexOf(p) < 11,
+    thin = T.squad.filter(q => q.pos === p.pos).length <= LINE_MIN[p.pos],
+    h = hashN(p.id + 'ask');
+  G.mkt.list.push({
+    id: p.id,
+    club: i,
+    asked: true,
+    ask: Math.round(value(p) * (starts ? 1.5 + 0.4 * h : 1.15 + 0.25 * h) * (thin ? 1.1 : 1))
+  });
+  save();
+}
+/* regulars at a club in a higher division won't step down */
+const wontCome = (i, p) => divOf(i) < 3 && cupT(i).squad.indexOf(p) < 11;
+
+/* ----- players we sold ----- */
+const exOf = T => T.squad.filter(p => p.ex);
+function exLine(T) {
+  const p = exOf(T).filter(q => T.squad.indexOf(q) < 11);
+  return p.length
+    ? `<p class="note" style="margin:0 0 6px">👋 ${p.map(q => `<b>${pName(q)}</b>`).join(' and ')} played for us before. ${p.length > 1 ? 'They start' : 'He starts'} against us this time.</p>`
+    : '';
+}
+
+/* ----- the page ----- */
+const posIn = T => table().findIndex(x => x.t === T) + 1;
+function clubHead(i, T) {
+  const div = divOf(i),
+    r = T.row,
+    tag = T === champOf() ? 'Champions last season' : T === rivalOf() ? 'Our rivals' : '';
+  return `<div class="vs">${badgeH(T)}<div><h2>${esc(T.name)}</h2><small class="mut">${i < 8 ? `${ord(posIn(T))} in ${esc(G.div || DIVISION)}` : DIV_N[div]} · ${esc(groundOf(T))}${tag ? ` · ${tag}` : ''}</small></div></div>
+ <p class="note" style="margin:6px 0 8px">${clubLine(T, null)}</p>
+ <div class="clubg"><div class="kpi"><span>Plays</span><b>${T.tactic.form}</b><small>${STYLES[T.tactic.style].name}</small></div>
+ <div class="kpi"><span>Their eleven</span><b>${rating(T).toFixed(0)}</b><small>ours is ${rating(US()).toFixed(0)}</small></div>
+ ${r && r.p ? `<div class="kpi"><span>Goals</span><b>${r.gf} – ${r.ga}</b><small>${r.pts} points from ${r.p}</small></div>` : ''}</div>
+ ${
+   T.rs && T.rs.length
+     ? `<div class="frm"><span>Last matches</span>${T.rs
+         .map(x => {
+           const w = x.f > x.g ? 'W' : x.f < x.g ? 'L' : 'D';
+           return `<span class="fr${w}" title="${x.h ? 'Home to' : 'Away at'} ${esc(G.teams[x.o].name)}"><b>${w}</b><small>${x.f}–${x.g}</small></span>`;
+         })
+         .join('')}</div>`
+     : ''
+ }`;
+}
+function clubPageHTML() {
+  const { i } = clubV,
+    T = cupT(i),
+    seen1 = p => seen(p, { club: i }),
+    rk = p => ovrRange(p, seen1(p)),
+    lines = [
+      ['GK', 'Keepers'],
+      ['DF', 'Defenders'],
+      ['MF', 'Midfielders'],
+      ['FW', 'Forwards']
+    ],
+    top = [...T.squad].sort((a, b) => (b.goals || 0) - (a.goals || 0))[0];
+  return `${clubHead(i, T)}
+ ${top && top.goals ? `<p class="note" style="margin:8px 0 0">Top scorer: <b>${pName(top)}</b>, ${top.goals} goal${top.goals > 1 ? 's' : ''}.</p>` : ''}
+ <div class="cpsq">${lines
+   .map(
+     ([k, n]) =>
+       `<section><h3>${n}</h3><div class="cplist">${T.squad
+         .filter(p => p.pos === k)
+         .sort((a, b) => rk(b)[1] - rk(a)[1])
+         .map(p => {
+           const e = mktEntry(p.id),
+             st = T.squad.indexOf(p) < 11,
+             tags = [
+               p.ex ? '<em class="cpt ex">played for us</em>' : '',
+               e && winOpen() ? '<em class="cpt">for sale</em>' : '',
+               p.inj > 0 ? '<em class="cpt bad">injured</em>' : '',
+               i < 8 && p.ban > 0 ? '<em class="cpt bad">suspended</em>' : '',
+               (G.watch || []).includes(p.id) ? '<em class="cpt">🔭</em>' : ''
+             ].join('');
+           return `<button class="cprow${st ? '' : ' cpbn'}" data-cpp="${p.id}"><img src="${sprURL(T, p)}" alt=""><span class="mnm"><b>${pName(p)}</b><small>${p.np} · age ${p.age}${st ? '' : ' · bench'}${tags}</small></span>${p.goals ? `<span class="cpg">⚽ ${p.goals}</span>` : '<span></span>'}<b class="cpr">${rangeTxt(rk(p))}</b></button>`;
+         })
+         .join('')}</div></section>`
+   )
+   .join('')}</div>
+ <p class="note">Ratings get more precise when your scout watches a player, or when you play against him.</p>
+ <button class="go" data-cpx="1" style="margin-top:12px">Close</button>`;
+}
+function clubPlayerHTML() {
+  const { i, id } = clubV,
+    T = cupT(i),
+    p = T.squad.find(q => q.id === id),
+    e = mktEntry(id),
+    w = (G.watch || []).includes(id);
+  const deal = !winOpen()
+    ? `<p class="note">You can ask about him when the transfer window opens, in ${G.week < 6 ? 'week 7' : 'pre-season'}.</p>`
+    : wontCome(i, p)
+      ? `<p class="note">He plays every week in a higher division. He won't step down to join us.</p>`
+      : e
+        ? `<p class="note">${e.asked ? (T.squad.indexOf(p) < 11 ? `${esc(T.name)} don't want to lose him, so they're asking a lot.` : `${esc(T.name)} would let him go for the right price.`) : `${esc(T.name)} have put him up for sale.`}</p>`
+        : `<button class="opt" data-cpa="1">Ask what he would cost</button>`;
+  return `<button class="lnk cpback" data-cpb="1">‹ ${esc(T.name)}</button>
+ <div class="cpp"><img src="${sprURL(T, p)}" alt=""><div><h2>${esc(p.first)} ${esc(p.name)}</h2><small class="mut">${NP_NAME[p.np]} · age ${p.age} · ${NATIONS.find(n => n.c === p.nat)?.n || ''} · rating ${rangeTxt(ovrRange(p, seen(p, { club: i })))}${p.goals ? ` · ${p.goals} goal${p.goals > 1 ? 's' : ''}` : ''}</small>
+ ${p.ex ? `<p class="note" style="margin:4px 0 0">Played for us until season ${p.ex}.</p>` : ''}</div></div>
+ ${e && winOpen() && !wontCome(i, p) ? detailHTML(e, p) : `<div class="mkd">${scoutHTML(p, { club: i })}</div>`}
+ ${deal}
+ <div class="seg" style="margin-top:8px"><button class="opt${w ? ' on' : ''}" data-cpw="1" aria-pressed="${w}">${w ? '🔭 Being watched · stop' : `🔭 Have him watched (${(G.watch || []).length}/${watchMax()})`}</button></div>
+ <button class="go" data-cpx="1" style="margin-top:12px">Close</button>`;
+}
+function clubPageDraw(keep) {
+  const at = $('#mcard').scrollTop;
+  /* he has just moved to us: back to the squad */
+  if (clubV.id && !cupT(clubV.i).squad.some(q => q.id === clubV.id)) clubV.id = null;
+  openModal(clubV.id ? clubPlayerHTML() : clubPageHTML());
+  if (keep) $('#mcard').scrollTop = at;
+}
+function openClub(i) {
+  if (!i || !cupT(i)) return;
+  clubV = { i, id: null };
+  clubPageDraw();
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-clb]');
+    if (b) openClub(+b.dataset.clb);
+  });
+  $('#mcard').addEventListener('click', e => {
+    const t = e.target.closest(
+      '[data-cpp],[data-cpb],[data-cpx],[data-cpa],[data-cpw],[data-buy],[data-low]'
+    );
+    if (!t || !clubV) return;
+    const d = t.dataset;
+    if (d.cpx) {
+      clubV = null;
+      closeModal();
+      renderHub();
+      return;
+    }
+    if (d.cpp) {
+      clubV.at = $('#mcard').scrollTop;
+      clubV.id = d.cpp;
+      clubPageDraw();
+      return;
+    }
+    if (d.cpb) {
+      clubV.id = null;
+      clubPageDraw();
+      $('#mcard').scrollTop = clubV.at || 0;
+      return;
+    }
+    if (d.cpa)
+      askAbout(
+        clubV.i,
+        cupT(clubV.i).squad.find(q => q.id === clubV.id)
+      );
+    if (d.cpw) {
+      const w = (G.watch = G.watch || []);
+      if (w.includes(clubV.id)) G.watch = w.filter(x => x !== clubV.id);
+      else if (w.length >= watchMax()) toast(`Your scout can watch ${watchMax()} players at a time.`);
+      else w.push(clubV.id);
+      save();
+    }
+    if (d.buy || d.low) {
+      const p = cupT(clubV.i).squad.find(q => q.id === clubV.id);
+      transfersClick(e);
+      if (US().squad.includes(p)) toast(`${p.name} has signed for us.`);
+    }
+    clubPageDraw(true);
+  });
 }
 
 /* ===== 50-render-match.js ===== */
