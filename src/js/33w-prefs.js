@@ -131,6 +131,24 @@ const PREF = {
     dblBack: 8, // metres deeper a doubling midfielder stays when we have the ball
     pressMan: 5 // metres further (or less far) a second man goes to help press
   },
+  /* tired legs (33v-legs.js) */
+  legs: {
+    start: 60, // energy at kick-off for somebody with no freshness at all; 100 when fully fresh
+    use: 3, // how fast a match empties the legs
+    late: 0.8, // this much faster by the 90th minute, growing from the 55th
+    stale: 120, // a player at 60 freshness tires (100 − 60) / this faster
+    from: 70, // below this it starts to show
+    pace: 0.2, // pace lost with nothing left
+    pass: 0.07, // extra passing error with nothing left
+    shot: 1.4, // extra spread on a shot
+    duel: 0.13, // off his chance in a duel
+    touch: 0.12, // extra chance of a heavy first touch
+    mark: 2.5, // metres further off his man
+    react: 0.6, // this much slower to react off the ball
+    weekBase: 6, // what a full match takes out of anyone's week
+    week: 0.14, // + this share of the energy he used
+    super: 0.05 // what a supersub gains
+  },
   /* how the other manager reacts during a match (38d-managers.js); a stubborn one never does */
   mgr: {
     known: { sharp: 3, steady: 6 }, // season goals that earn our man a marker from kick-off

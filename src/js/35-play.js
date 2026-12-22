@@ -506,7 +506,8 @@ function contests() {
         sp > 5 &&
         R() <
           Math.pow(1 - (0.3 * m.p.pas + 0.2 * m.p.drb + 0.5 * tecOf(m.p)) / 100, 1.5) * 0.42 +
-            Math.max(0, 0.6 - pq) * 0.35
+            Math.max(0, 0.6 - pq) * 0.35 +
+            PREF.legs.touch * tiredOf(m)
       ) {
         const a = Math.atan2(b.vy, b.vx) + rnd(-1, 1),
           v = rnd(3, 5);

@@ -19,7 +19,7 @@ function manAhead(m, r) {
 /* called when a player on the ball is about to decide: does inspiration strike? */
 function sparkCheck(m, D, press) {
   if (m.gk || m.sl[2] === 'DF' || M.gkTake || M.hands === m || M.rs) return;
-  if ((m.sparkCD || 0) > M.t || m.fit < 35) return;
+  if ((m.sparkCD || 0) > M.t || m.fit < 25) return;
   const ti = m.ti,
     b = M.ball,
     p = m.p,

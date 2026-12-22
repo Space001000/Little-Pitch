@@ -288,7 +288,8 @@ function offBall(m, poss) {
       const near = b.recv === q ? 0 : clamp((dBall - 9) * 0.28, 0, 6) + clamp((d - 24) * 0.08, 0, 3),
         cbK = insOf(m) ? insK(m, 'cb') : 0,
         tight =
-          (1.8 + near + (1 - m.p.aw) * 1.5 + (has(m.p, 'watch') ? 2.5 : 0)) * (1 - PREF.ins.stepTight * cbK),
+          (1.8 + near + (1 - m.p.aw) * 1.5 + (has(m.p, 'watch') ? 2.5 : 0)) * (1 - PREF.ins.stepTight * cbK) +
+          PREF.legs.mark * tiredOf(m),
         zone = b.recv === q ? 0.1 : clamp((dBall - 12) / 30, 0.2, 0.55);
       const mx = q.x + ((gx - q.x) / d) * tight + (b.x - q.x) * 0.12,
         my = q.y + ((gy - q.y) / d) * tight + (b.y - q.y) * 0.18;
@@ -579,7 +580,7 @@ function think() {
       }
       m.rt -= DT;
       if (m.rt > 0) continue;
-      m.rt = 0.25 + (1 - m.p.aw) * 0.9 + R() * 0.5;
+      m.rt = (0.25 + (1 - m.p.aw) * 0.9 + R() * 0.5) * (1 + PREF.legs.react * tiredOf(m));
       if (m.man || m.dbl) {
         if (m.man) manMark(m, poss);
         else doubleUp(m, poss);
@@ -642,7 +643,7 @@ function move(m) {
     (1 + (m.cf || 0)) *
     (m.inj ? 0.72 : 1) *
     (has(m.p, 'speed') ? 1.07 : 1) *
-    (0.72 + (0.28 * m.fit) / 100) *
+    legsPace(m) *
     (own ? (sparkOn(m, 'burst') ? 0.97 : 0.64 + (0.24 * m.p.drb) / 100) : 1) *
     (sparkOn(m, 'burst') && !own ? 1.04 : 1) *
     (m.skill && !m.skill.done ? 0.15 : 1);
@@ -687,15 +688,7 @@ function move(m) {
   m.y = clamp(m.y + m.vy * DT, -1 - out, PH + 1 + out);
   const sp = hyp(m.vx, m.vy);
   m.ph += sp * DT * 2.4;
-  m.fit = Math.max(
-    15,
-    m.fit -
-      ((DT * MPS) / 0.5) *
-        (has(m.p, 'engine') ? 0.5 : 1) *
-        (1 + (M.teams[m.ti].tactic.press || 0) * PREF.plan.pressLegs) *
-        (0.045 + (sp / sMax) * 0.1) *
-        (1.45 - m.p.sta / 100)
-  );
+  m.fit = Math.max(5, m.fit - legsUse(m, sp / sMax));
   if (Math.abs(m.vx) > 0.4) m.face = Math.sign(m.vx);
 }
 /* ball physics: grass friction, air drag, bounces, spin */

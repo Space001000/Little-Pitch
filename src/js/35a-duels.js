@@ -50,7 +50,7 @@ function duel(m, own) {
   m.tcd = rnd(0.35, 0.8) * (1.4 - p.agg);
   emit('tackle', { m, own, result: 'try' });
   const wall = has(p, 'wall') ? 0.12 : 0,
-    tired = (own.fit < 45 ? 0.05 : 0) - (m.fit < 45 ? 0.05 : 0),
+    tired = PREF.legs.duel * (tiredOf(own) - tiredOf(m)),
     skill =
       (p.tac - (0.7 * q.drb + 0.3 * tecOf(q))) / 100 +
       (p.str - q.str) / 300 +

@@ -129,7 +129,7 @@ function kick(m, tx, ty, recv, kind, va) {
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.03 : kind === 'clear' ? 0.25 : 0) +
-    (m.fit < 45 ? 0.03 : 0) -
+    PREF.legs.pass * tiredOf(m) -
     (kind === 'cross' && has(m.p, 'crosser') ? 0.03 : 0) -
     (m.setKick && has(m.p, 'dead') ? 0.05 : 0) -
     (m.setKick ? (tecOf(m.p) - 50) / 1500 : 0);

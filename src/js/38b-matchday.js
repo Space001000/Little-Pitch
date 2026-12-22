@@ -63,6 +63,7 @@ function makeSub(m, pIn) {
   (M.subOff = M.subOff || []).push({
     p: pOut,
     fit: m.fit,
+    fit0: m.fit0,
     ti: m.ti,
     gk: m.gk,
     sl: m.sl,
@@ -78,7 +79,9 @@ function makeSub(m, pIn) {
     p: pIn,
     on: M.t,
     cap: false,
-    fit: pIn.fit,
+    fit: legsAt(pIn),
+    fit0: legsAt(pIn),
+    sup: M.t * MPS >= 60,
     inj: false,
     yel: false,
     stun: 0,
@@ -89,7 +92,7 @@ function makeSub(m, pIn) {
     carry: null,
     run: 0,
     ins: null,
-    cf: comfAt(pIn, m.sl) + (m.ti === M.home ? M.lift || 0 : 0)
+    cf: comfAt(pIn, m.sl) + (m.ti === M.home ? M.lift || 0 : 0) + superOn(pIn, M.t * MPS)
   });
   say(`${pIn.name} comes on for ${pOut.name}.`, '🔁');
   giveArmband();
@@ -185,7 +188,7 @@ function aiSubs() {
   if (!worst)
     for (const m of M.ms) {
       if (m.ti !== ti || m.gk || (M.wait || []).some(w => w.m === m)) continue;
-      const need = m.fit < 58 ? 60 - m.fit : 0;
+      const need = m.fit < 52 ? 60 - m.fit : 0;
       if (need > 0 && (!worst || need > worst[1])) worst = [m, need];
     }
   if (!hurt) M.aiSubT = mn + 6;

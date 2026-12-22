@@ -150,6 +150,14 @@ const TRAITS = {
     need: 2,
     how: 'a reflex save'
   },
+  super: {
+    n: 'Supersub',
+    d: 'Comes on after the hour and runs at tired defenders.',
+    ok: () => false, // never drawn with the others: see subTrait
+    w: 0,
+    need: 3,
+    how: 'changing matches from the bench'
+  },
   nervy: {
     n: 'Nervy',
     flaw: 1,
@@ -233,6 +241,17 @@ function addStats(p) {
   if (p.str == null)
     p.str = clamp(Math.round(0.5 * p.tac + 0.3 * p.sta + 0.2 * (100 - p.pac) + (p.tall ? 7 : 0)), 8, 95);
 }
+/* about one in twenty is a supersub; also in saves from before the trait existed */
+function subTrait(p) {
+  if (p.sbv) return;
+  p.sbv = 1;
+  if (
+    p.pos !== 'GK' &&
+    hashN(p.name + p.str + p.sta + p.pac + 'super') < 0.05 &&
+    p.tr.filter(t => !TRAITS[t.id].flaw).length < 2
+  )
+    p.tr.push({ id: 'super', ev: 0 });
+}
 function persona(p) {
   addStats(p);
   addGrowth(p);
@@ -244,6 +263,7 @@ function persona(p) {
       if (ok.length && p.tr.filter(t => !TRAITS[t.id].flaw).length < 2 && R() < 0.15)
         p.tr.push({ id: pick(ok), ev: 0 });
     }
+    subTrait(p);
     return p;
   }
   p.wv = 1;
@@ -288,6 +308,7 @@ function persona(p) {
       p.tr.push({ id: fl[j][0], ev: 0 });
     }
   }
+  subTrait(p);
   p.cele = pickCele(p);
   p.sup = R() < 0.5 ? pick(SUPER) : null;
   p.form = 0;

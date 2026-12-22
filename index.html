@@ -4273,6 +4273,14 @@ const TRAITS = {
     need: 2,
     how: 'a reflex save'
   },
+  super: {
+    n: 'Supersub',
+    d: 'Comes on after the hour and runs at tired defenders.',
+    ok: () => false, // never drawn with the others: see subTrait
+    w: 0,
+    need: 3,
+    how: 'changing matches from the bench'
+  },
   nervy: {
     n: 'Nervy',
     flaw: 1,
@@ -4356,6 +4364,17 @@ function addStats(p) {
   if (p.str == null)
     p.str = clamp(Math.round(0.5 * p.tac + 0.3 * p.sta + 0.2 * (100 - p.pac) + (p.tall ? 7 : 0)), 8, 95);
 }
+/* about one in twenty is a supersub; also in saves from before the trait existed */
+function subTrait(p) {
+  if (p.sbv) return;
+  p.sbv = 1;
+  if (
+    p.pos !== 'GK' &&
+    hashN(p.name + p.str + p.sta + p.pac + 'super') < 0.05 &&
+    p.tr.filter(t => !TRAITS[t.id].flaw).length < 2
+  )
+    p.tr.push({ id: 'super', ev: 0 });
+}
 function persona(p) {
   addStats(p);
   addGrowth(p);
@@ -4367,6 +4386,7 @@ function persona(p) {
       if (ok.length && p.tr.filter(t => !TRAITS[t.id].flaw).length < 2 && R() < 0.15)
         p.tr.push({ id: pick(ok), ev: 0 });
     }
+    subTrait(p);
     return p;
   }
   p.wv = 1;
@@ -4411,6 +4431,7 @@ function persona(p) {
       p.tr.push({ id: fl[j][0], ev: 0 });
     }
   }
+  subTrait(p);
   p.cele = pickCele(p);
   p.sup = R() < 0.5 ? pick(SUPER) : null;
   p.form = 0;
@@ -8686,7 +8707,8 @@ function startMatch(fr, cup) {
         mark: null,
         ox: rnd(-2, 2),
         oy: rnd(-2, 2),
-        fit: p.fit,
+        fit: legsAt(p),
+        fit0: legsAt(p),
         cd: 0,
         tcd: 0,
         ph: R() * 6,
@@ -9096,7 +9118,8 @@ function offBall(m, poss) {
       const near = b.recv === q ? 0 : clamp((dBall - 9) * 0.28, 0, 6) + clamp((d - 24) * 0.08, 0, 3),
         cbK = insOf(m) ? insK(m, 'cb') : 0,
         tight =
-          (1.8 + near + (1 - m.p.aw) * 1.5 + (has(m.p, 'watch') ? 2.5 : 0)) * (1 - PREF.ins.stepTight * cbK),
+          (1.8 + near + (1 - m.p.aw) * 1.5 + (has(m.p, 'watch') ? 2.5 : 0)) * (1 - PREF.ins.stepTight * cbK) +
+          PREF.legs.mark * tiredOf(m),
         zone = b.recv === q ? 0.1 : clamp((dBall - 12) / 30, 0.2, 0.55);
       const mx = q.x + ((gx - q.x) / d) * tight + (b.x - q.x) * 0.12,
         my = q.y + ((gy - q.y) / d) * tight + (b.y - q.y) * 0.18;
@@ -9387,7 +9410,7 @@ function think() {
       }
       m.rt -= DT;
       if (m.rt > 0) continue;
-      m.rt = 0.25 + (1 - m.p.aw) * 0.9 + R() * 0.5;
+      m.rt = (0.25 + (1 - m.p.aw) * 0.9 + R() * 0.5) * (1 + PREF.legs.react * tiredOf(m));
       if (m.man || m.dbl) {
         if (m.man) manMark(m, poss);
         else doubleUp(m, poss);
@@ -9450,7 +9473,7 @@ function move(m) {
     (1 + (m.cf || 0)) *
     (m.inj ? 0.72 : 1) *
     (has(m.p, 'speed') ? 1.07 : 1) *
-    (0.72 + (0.28 * m.fit) / 100) *
+    legsPace(m) *
     (own ? (sparkOn(m, 'burst') ? 0.97 : 0.64 + (0.24 * m.p.drb) / 100) : 1) *
     (sparkOn(m, 'burst') && !own ? 1.04 : 1) *
     (m.skill && !m.skill.done ? 0.15 : 1);
@@ -9495,15 +9518,7 @@ function move(m) {
   m.y = clamp(m.y + m.vy * DT, -1 - out, PH + 1 + out);
   const sp = hyp(m.vx, m.vy);
   m.ph += sp * DT * 2.4;
-  m.fit = Math.max(
-    15,
-    m.fit -
-      ((DT * MPS) / 0.5) *
-        (has(m.p, 'engine') ? 0.5 : 1) *
-        (1 + (M.teams[m.ti].tactic.press || 0) * PREF.plan.pressLegs) *
-        (0.045 + (sp / sMax) * 0.1) *
-        (1.45 - m.p.sta / 100)
-  );
+  m.fit = Math.max(5, m.fit - legsUse(m, sp / sMax));
   if (Math.abs(m.vx) > 0.4) m.face = Math.sign(m.vx);
 }
 /* ball physics: grass friction, air drag, bounces, spin */
@@ -9689,7 +9704,7 @@ function kick(m, tx, ty, recv, kind, va) {
     (press < 2 ? 0.05 + (1 - m.p.ps.cmp) * 0.07 : 0) -
     (m.p.form || 0) * 0.015 +
     (kind === 'long' || kind === 'cross' ? 0.03 : kind === 'clear' ? 0.25 : 0) +
-    (m.fit < 45 ? 0.03 : 0) -
+    PREF.legs.pass * tiredOf(m) -
     (kind === 'cross' && has(m.p, 'crosser') ? 0.03 : 0) -
     (m.setKick && has(m.p, 'dead') ? 0.05 : 0) -
     (m.setKick ? (tecOf(m.p) - 50) / 1500 : 0);
@@ -9909,7 +9924,7 @@ function shoot(m) {
       Math.max(0, D - 20) * 0.15 * (has(m.p, 'rocket') ? 0.35 : 1) +
       (press < 2 ? 0.9 : 0) * (1.3 - 0.6 * m.p.ps.cmp) +
       (m.head ? (has(m.p, 'aerial') ? 0.2 : 0.55) : 0) +
-      (m.fit < 45 ? 0.6 : 0)) *
+      PREF.legs.shot * tiredOf(m)) *
     (has(m.p, 'poacher') && D < 12 ? 0.65 : 1) *
     (has(m.p, 'nervy') && D < 14 ? 1.45 : 1) *
     (1 - 0.1 * (m.p.form || 0)) *
@@ -10144,6 +10159,37 @@ function shoot(m) {
 }
 /* how dangerous a spot is: roughly the chance a move from here ends in a goal */
 
+/* ===== 33v-legs.js ===== */
+/* ---------- legs: two different kinds of tired ----------
+   p.fit is how fresh a player is through the week: training and matches take it down, rest brings it back.
+   m.fit is what he has left in his legs in this match. Everyone who is rested starts near 100 and runs down
+   towards the end; a player who isn't fresh starts lower and empties faster. */
+const legsAt = p => Math.min(100, PREF.legs.start + (100 - PREF.legs.start) * (p.fit / 100));
+/* how much he uses each moment: running, stamina, a tired week, and more in the last half hour */
+function legsUse(m, run) {
+  const X = PREF.legs,
+    mn = M.t * MPS;
+  return (
+    ((DT * MPS) / 0.5) *
+    X.use *
+    (has(m.p, 'engine') ? 0.5 : 1) *
+    (1 + (M.teams[m.ti].tactic.press || 0) * PREF.plan.pressLegs) *
+    (0.045 + run * 0.1) *
+    (1.45 - m.p.sta / 100) *
+    (1 + (100 - m.p.fit) / X.stale) *
+    (m.gk ? 0.5 : 1) *
+    (1 + X.late * clamp((mn - 55) / 35, 0, 1))
+  );
+}
+/* 0 while he still has legs, then slowly up to 1: it costs him pace, touch, passing, shooting and duels */
+const tiredOf = m => clamp((PREF.legs.from - m.fit) / PREF.legs.from, 0, 1);
+const legsPace = m => 1 - (0.04 * (100 - m.fit)) / 100 - PREF.legs.pace * tiredOf(m);
+/* what a match takes out of his week. Running himself empty hurts today, not on Monday: most of it is
+   the same for everyone who played as long */
+const weekCost = (from, to, min) => (PREF.legs.weekBase * min) / 90 + PREF.legs.week * Math.max(0, from - to);
+/* a supersub: fresh against tired legs after the hour, he's a better player than he is from the start */
+const superOn = (p, mn) => (mn >= 60 && has(p, 'super') ? PREF.legs.super : 0);
+
 /* ===== 33w-prefs.js ===== */
 /* ---------- decision preferences: how much players lean towards each choice ----------
    Every number that shapes a player's choices lives here, under its own name, with what it means.
@@ -10277,6 +10323,24 @@ const PREF = {
     manCushion: 16, // + this times how much quicker his man is (0 to 0.6)
     dblBack: 8, // metres deeper a doubling midfielder stays when we have the ball
     pressMan: 5 // metres further (or less far) a second man goes to help press
+  },
+  /* tired legs (33v-legs.js) */
+  legs: {
+    start: 60, // energy at kick-off for somebody with no freshness at all; 100 when fully fresh
+    use: 3, // how fast a match empties the legs
+    late: 0.8, // this much faster by the 90th minute, growing from the 55th
+    stale: 120, // a player at 60 freshness tires (100 − 60) / this faster
+    from: 70, // below this it starts to show
+    pace: 0.2, // pace lost with nothing left
+    pass: 0.07, // extra passing error with nothing left
+    shot: 1.4, // extra spread on a shot
+    duel: 0.13, // off his chance in a duel
+    touch: 0.12, // extra chance of a heavy first touch
+    mark: 2.5, // metres further off his man
+    react: 0.6, // this much slower to react off the ball
+    weekBase: 6, // what a full match takes out of anyone's week
+    week: 0.14, // + this share of the energy he used
+    super: 0.05 // what a supersub gains
   },
   /* how the other manager reacts during a match (38d-managers.js); a stubborn one never does */
   mgr: {
@@ -11300,7 +11364,7 @@ function manAhead(m, r) {
 /* called when a player on the ball is about to decide: does inspiration strike? */
 function sparkCheck(m, D, press) {
   if (m.gk || m.sl[2] === 'DF' || M.gkTake || M.hands === m || M.rs) return;
-  if ((m.sparkCD || 0) > M.t || m.fit < 35) return;
+  if ((m.sparkCD || 0) > M.t || m.fit < 25) return;
   const ti = m.ti,
     b = M.ball,
     p = m.p,
@@ -12526,7 +12590,8 @@ function contests() {
         sp > 5 &&
         R() <
           Math.pow(1 - (0.3 * m.p.pas + 0.2 * m.p.drb + 0.5 * tecOf(m.p)) / 100, 1.5) * 0.42 +
-            Math.max(0, 0.6 - pq) * 0.35
+            Math.max(0, 0.6 - pq) * 0.35 +
+            PREF.legs.touch * tiredOf(m)
       ) {
         const a = Math.atan2(b.vy, b.vx) + rnd(-1, 1),
           v = rnd(3, 5);
@@ -12692,7 +12757,7 @@ function duel(m, own) {
   m.tcd = rnd(0.35, 0.8) * (1.4 - p.agg);
   emit('tackle', { m, own, result: 'try' });
   const wall = has(p, 'wall') ? 0.12 : 0,
-    tired = (own.fit < 45 ? 0.05 : 0) - (m.fit < 45 ? 0.05 : 0),
+    tired = PREF.legs.duel * (tiredOf(own) - tiredOf(m)),
     skill =
       (p.tac - (0.7 * q.drb + 0.3 * tecOf(q))) / 100 +
       (p.str - q.str) / 300 +
@@ -13745,7 +13810,7 @@ function halftime() {
     walkOff('HALF-TIME', halftime);
     return;
   }
-  for (const m of M.ms) m.fit = Math.min(100, m.fit + 6);
+  for (const m of M.ms) m.fit = Math.min(m.fit0, m.fit + 6);
   M.half = 2;
   if (M.skip) {
     subsAtBreak();
@@ -13779,7 +13844,15 @@ function fulltime() {
       t.club.fam[st] = Math.min(100, t.club.fam[st] + FAM_MATCH + (st === t.style0 ? FAM_KEPT : 0));
   }
   settleMinutes(won, lost);
-  for (const m of M.ms) if (m.fit > 72 && has(m.p, 'engine')) evid(m, 'engine', 1);
+  for (const m of M.ms) {
+    if (m.fit > 60 && !m.on && has(m.p, 'engine')) evid(m, 'engine', 1);
+    if (m.sup && has(m.p, 'super'))
+      evid(
+        m,
+        'super',
+        1 + 2 * M.scorers.filter(s => s.pid === m.p.id || (s.ti === m.ti && s.ast === m.p.name)).length
+      );
+  }
   settleInjuries();
   if (M.cup) {
     const o = cupOver();
@@ -14273,18 +14346,19 @@ const soDots = ti =>
 /* everyone who took part, with the minutes he got. m.on is when a substitute came on; off, when a man went off */
 function playedList() {
   const end = Math.max(M.t, 1),
-    row = (m, off, fit) => ({
+    mins = (m, off) => Math.round(90 * clamp((off - (m.on || 0)) / end, 0, 1)),
+    row = (m, off) => ({
       p: m.p,
       ti: m.ti,
       gk: !!m.gk,
-      fit,
+      cost: weekCost(m.fit0, m.fit, mins(m, off)),
       sl: m.sl,
-      min: Math.round(90 * clamp((off - (m.on || 0)) / end, 0, 1))
+      min: mins(m, off)
     });
   return [
-    ...(M.subOff || []).map(s => row(s, s.off, s.fit)),
-    ...(M.sent || []).map(m => row(m, m.off, m.fit)),
-    ...M.ms.map(m => row(m, end, m.fit))
+    ...(M.subOff || []).map(s => row(s, s.off)),
+    ...(M.sent || []).map(m => row(m, m.off)),
+    ...M.ms.map(m => row(m, end))
   ];
 }
 /* what a match teaches, by the position he played */
@@ -14300,7 +14374,7 @@ const PLAY_STATS = {
 function settleMinutes(won, lost) {
   const list = playedList(),
     grew = [];
-  for (const { p, ti, gk, fit, sl, min } of list) {
+  for (const { p, ti, gk, cost, sl, min } of list) {
     const f = min / 90,
       gl = M.scorers.filter(x => x.ti === ti && x.name === p.name).length,
       team = (won[ti] ? 0.2 : lost[ti] ? -0.2 : 0) - (gk ? M.score[1 - ti] * 0.08 : 0),
@@ -14308,7 +14382,7 @@ function settleMinutes(won, lost) {
     /* the fallen talent: brilliant one week, invisible the next */
     const swing = p.ptype === 'fallen' ? 1.8 * perf + (R() - 0.5) * 0.7 * f : perf;
     p.form = clamp((p.form || 0) * (1 - 0.5 * f) + swing * (1.3 - p.ps.cnf), -1, 1);
-    p.fit = Math.round(fit);
+    p.fit = Math.max(25, Math.round(p.fit - cost));
     p.apps++;
     p.mins = (p.mins || 0) + min;
     /* match minutes help young players grow */
@@ -14767,6 +14841,7 @@ function makeSub(m, pIn) {
   (M.subOff = M.subOff || []).push({
     p: pOut,
     fit: m.fit,
+    fit0: m.fit0,
     ti: m.ti,
     gk: m.gk,
     sl: m.sl,
@@ -14782,7 +14857,9 @@ function makeSub(m, pIn) {
     p: pIn,
     on: M.t,
     cap: false,
-    fit: pIn.fit,
+    fit: legsAt(pIn),
+    fit0: legsAt(pIn),
+    sup: M.t * MPS >= 60,
     inj: false,
     yel: false,
     stun: 0,
@@ -14793,7 +14870,7 @@ function makeSub(m, pIn) {
     carry: null,
     run: 0,
     ins: null,
-    cf: comfAt(pIn, m.sl) + (m.ti === M.home ? M.lift || 0 : 0)
+    cf: comfAt(pIn, m.sl) + (m.ti === M.home ? M.lift || 0 : 0) + superOn(pIn, M.t * MPS)
   });
   say(`${pIn.name} comes on for ${pOut.name}.`, '🔁');
   giveArmband();
@@ -14889,7 +14966,7 @@ function aiSubs() {
   if (!worst)
     for (const m of M.ms) {
       if (m.ti !== ti || m.gk || (M.wait || []).some(w => w.m === m)) continue;
-      const need = m.fit < 58 ? 60 - m.fit : 0;
+      const need = m.fit < 52 ? 60 - m.fit : 0;
       if (need > 0 && (!worst || need > worst[1])) worst = [m, need];
     }
   if (!hurt) M.aiSubT = mn + 6;
@@ -15241,7 +15318,7 @@ function tipTick() {
     return;
   }
   if (mn > 58 && mn < 85 && can && !S.seen.tired) {
-    const m = us.filter(q => q.fit < 50).sort((a, c) => a.fit - c.fit)[0],
+    const m = us.filter(q => q.fit < 45).sort((a, c) => a.fit - c.fit)[0],
       p = m && subFor(m);
     if (p)
       tip('tired', `<b>${esc(m.p.name)} has no legs left.</b> He's walking back every time we lose it.`, [
@@ -15347,7 +15424,7 @@ function gpPitch(P, men, subs) {
         [top, left] = gpXY(sl, false, back),
         job = P.jobs.some(j => j.id === p.id),
         w = m && waiting(0).find(x => x.m === m),
-        f = m ? m.fit : p.fit;
+        f = m ? m.fit : legsAt(p);
       return `<button class="dot gpd${GPV.sel === p.id ? ' sel' : ''}${job && !subs ? ' job' : ''}" data-gpp="${p.id}" style="top:${top}%;left:${left}%"><img src="${sprURL(US(), p)}" alt=""><span class="nm">${m && m.inj ? '🩹 ' : ''}${esc(p.name)}</span>${subs ? (w ? `<span class="gpw">${esc(w.p.name)} on</span>` : `<span class="gpf"><i style="width:${Math.round(f / 5) * 5}%;background:${fitCol(f)}"></i></span>`) : ''}</button>`;
     })
     .join('');
@@ -15386,7 +15463,7 @@ function planHTML(where) {
         ? 'No more changes left.'
         : m && !wm
           ? `<b>${esc(m.p.name)}</b> comes off${m.inj ? ' (hurt)' : ''}. Tap who comes on.`
-          : 'Tap who comes off. After the match your line-up goes back to normal.';
+          : 'Tap who comes off. The bars show how much he has left in his legs. After the match your line-up goes back to normal.';
     body = `<p class="gpnote">${note}</p>${w.map((x, i) => `<div class="gpq"><span><b>${esc(x.p.name)}</b> for ${esc(x.m.p.name)}, ${when}</span><button data-gpx="${i}">Call it off</button></div>`).join('')}
  <div class="gpb">${
    benchOf(0)
@@ -15394,7 +15471,7 @@ function planHTML(where) {
      .sort((a, c) => (m && !wm ? c[1] - a[1] : 0))
      .map(
        ([p, r]) =>
-         `<button data-gpin="${p.id}"${m && !wm && left > 0 ? '' : ' disabled'}><span class="np">${p.np}</span><span><b>${esc(p.name)}</b><small>Rated ${r} · fit ${Math.round(p.fit)}</small></span></button>`
+         `<button data-gpin="${p.id}"${m && !wm && left > 0 ? '' : ' disabled'}><span class="np">${p.np}</span><span><b>${esc(p.name)}</b><small>Rated ${r} · legs ${Math.round(legsAt(p))}%${p.tr.some(t => t.id === 'super' && t.found) ? ' · Supersub' : ''}</small></span></button>`
      )
      .join('') || '<p class="note">Nobody left on the bench.</p>'
  }</div>`;
@@ -16663,7 +16740,7 @@ function matchInjury(m) {
   if (m.gk || m.inj || (M.injT && M.injT[m.ti])) return;
   const T = m.ti === 0 ? US() : G.teams.find(t => t.name === M.teams[m.ti].name);
   if (!T || injured(T) >= MAX_INJ) return;
-  if (R() < 0.035 * (1 + (100 - m.fit) / 60) * (m.p.pkind === 'fragile' ? 2 : 1)) {
+  if (R() < 0.035 * (1 + (100 - m.p.fit) / 60 + 0.4 * tiredOf(m)) * (m.p.pkind === 'fragile' ? 2 : 1)) {
     m.inj = true;
     m.injAt = M.t;
     /* he stays down for a while before he tries to carry on */

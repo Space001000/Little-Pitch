@@ -246,7 +246,7 @@ function matchInjury(m) {
   if (m.gk || m.inj || (M.injT && M.injT[m.ti])) return;
   const T = m.ti === 0 ? US() : G.teams.find(t => t.name === M.teams[m.ti].name);
   if (!T || injured(T) >= MAX_INJ) return;
-  if (R() < 0.035 * (1 + (100 - m.fit) / 60) * (m.p.pkind === 'fragile' ? 2 : 1)) {
+  if (R() < 0.035 * (1 + (100 - m.p.fit) / 60 + 0.4 * tiredOf(m)) * (m.p.pkind === 'fragile' ? 2 : 1)) {
     m.inj = true;
     m.injAt = M.t;
     /* he stays down for a while before he tries to carry on */

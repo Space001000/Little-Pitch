@@ -78,6 +78,7 @@ match: `G.plan` before kick-off, `M.plan` during it. Never write them to the clu
 a man on the pitch is told to do. Everything on normal must leave a match unchanged. Each choice shows its price, and the price has to be real.
 Orders on an opponent (`33z-orders.js`: `giveOrder`, `dropOrders`) work for either team.
 The other manager uses them in `38d-managers.js`; `mgrKind(T)` (sharp, steady, stubborn) follows from his name and needs no save data.
+Two kinds of tired (`33v-legs.js`): `m.fit` is what is left in his legs this match, `p.fit` how fresh he is in the week. Never copy one to the other.
 Substitutions (`38b-matchday.js`) are asked for (`askSub`), wait in `M.wait` and happen at a dead ball (`subTick`). The squad
 list is never swapped. `M.side` holds men beside the pitch, who are only drawn.
 

@@ -118,7 +118,7 @@ function shoot(m) {
       Math.max(0, D - 20) * 0.15 * (has(m.p, 'rocket') ? 0.35 : 1) +
       (press < 2 ? 0.9 : 0) * (1.3 - 0.6 * m.p.ps.cmp) +
       (m.head ? (has(m.p, 'aerial') ? 0.2 : 0.55) : 0) +
-      (m.fit < 45 ? 0.6 : 0)) *
+      PREF.legs.shot * tiredOf(m)) *
     (has(m.p, 'poacher') && D < 12 ? 0.65 : 1) *
     (has(m.p, 'nervy') && D < 14 ? 1.45 : 1) *
     (1 - 0.1 * (m.p.form || 0)) *

@@ -276,7 +276,7 @@ function tipTick() {
     return;
   }
   if (mn > 58 && mn < 85 && can && !S.seen.tired) {
-    const m = us.filter(q => q.fit < 50).sort((a, c) => a.fit - c.fit)[0],
+    const m = us.filter(q => q.fit < 45).sort((a, c) => a.fit - c.fit)[0],
       p = m && subFor(m);
     if (p)
       tip('tired', `<b>${esc(m.p.name)} has no legs left.</b> He's walking back every time we lose it.`, [
@@ -382,7 +382,7 @@ function gpPitch(P, men, subs) {
         [top, left] = gpXY(sl, false, back),
         job = P.jobs.some(j => j.id === p.id),
         w = m && waiting(0).find(x => x.m === m),
-        f = m ? m.fit : p.fit;
+        f = m ? m.fit : legsAt(p);
       return `<button class="dot gpd${GPV.sel === p.id ? ' sel' : ''}${job && !subs ? ' job' : ''}" data-gpp="${p.id}" style="top:${top}%;left:${left}%"><img src="${sprURL(US(), p)}" alt=""><span class="nm">${m && m.inj ? '🩹 ' : ''}${esc(p.name)}</span>${subs ? (w ? `<span class="gpw">${esc(w.p.name)} on</span>` : `<span class="gpf"><i style="width:${Math.round(f / 5) * 5}%;background:${fitCol(f)}"></i></span>`) : ''}</button>`;
     })
     .join('');
@@ -421,7 +421,7 @@ function planHTML(where) {
         ? 'No more changes left.'
         : m && !wm
           ? `<b>${esc(m.p.name)}</b> comes off${m.inj ? ' (hurt)' : ''}. Tap who comes on.`
-          : 'Tap who comes off. After the match your line-up goes back to normal.';
+          : 'Tap who comes off. The bars show how much he has left in his legs. After the match your line-up goes back to normal.';
     body = `<p class="gpnote">${note}</p>${w.map((x, i) => `<div class="gpq"><span><b>${esc(x.p.name)}</b> for ${esc(x.m.p.name)}, ${when}</span><button data-gpx="${i}">Call it off</button></div>`).join('')}
  <div class="gpb">${
    benchOf(0)
@@ -429,7 +429,7 @@ function planHTML(where) {
      .sort((a, c) => (m && !wm ? c[1] - a[1] : 0))
      .map(
        ([p, r]) =>
-         `<button data-gpin="${p.id}"${m && !wm && left > 0 ? '' : ' disabled'}><span class="np">${p.np}</span><span><b>${esc(p.name)}</b><small>Rated ${r} · fit ${Math.round(p.fit)}</small></span></button>`
+         `<button data-gpin="${p.id}"${m && !wm && left > 0 ? '' : ' disabled'}><span class="np">${p.np}</span><span><b>${esc(p.name)}</b><small>Rated ${r} · legs ${Math.round(legsAt(p))}%${p.tr.some(t => t.id === 'super' && t.found) ? ' · Supersub' : ''}</small></span></button>`
      )
      .join('') || '<p class="note">Nobody left on the bench.</p>'
  }</div>`;

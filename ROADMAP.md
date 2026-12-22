@@ -45,8 +45,10 @@ Reviewed on 15 December 2026, after the engine upkeep. In order:
      - ✅ Round 3 (`38d-managers.js`): sharp managers react within minutes, steady ones later or at half-time, stubborn ones
        never; the club page says which. Sharp and steady ones mark a man who has scored all season from kick-off. Adeniyi:
        3.4 goals a match against a stubborn manager, 2.1 against the others. Goals overall unchanged (2.1).
-   - 📋 **Tired legs** (agreed, after the three rounds): more tiring in the last half hour, above all with low stamina; it
-     shows gradually in touch, passing and duels from about 70 fitness instead of suddenly at 45; a rare Supersub trait.
+   - ✅ **Tired legs** (`33v-legs.js`): what a player has left in a match (`m.fit`) is separate from how fresh he is in the
+     week (`p.fit`). An average starter ends on about 47, low stamina on 33, Engine on 75; the weekly cost of a match stayed
+     the same (about 14). Below 70 it costs pace, touch, passing, shooting, duels and marking, gradually. Supersub trait:
+     about one player in 25. Goals unchanged within luck (2.35 → 2.15); no measurable rise in late goals.
 7. **A transfer market worth using** (before the divisions; measured 22 December: 0.3 club players per window who
    improve the team are affordable, against 2.8 free agents):
    - ✅ **Club pages** (`48-clubs.js`): every club's squad, form and way of playing, from the table, Today, cup ties and

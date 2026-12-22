@@ -2,18 +2,19 @@
 /* everyone who took part, with the minutes he got. m.on is when a substitute came on; off, when a man went off */
 function playedList() {
   const end = Math.max(M.t, 1),
-    row = (m, off, fit) => ({
+    mins = (m, off) => Math.round(90 * clamp((off - (m.on || 0)) / end, 0, 1)),
+    row = (m, off) => ({
       p: m.p,
       ti: m.ti,
       gk: !!m.gk,
-      fit,
+      cost: weekCost(m.fit0, m.fit, mins(m, off)),
       sl: m.sl,
-      min: Math.round(90 * clamp((off - (m.on || 0)) / end, 0, 1))
+      min: mins(m, off)
     });
   return [
-    ...(M.subOff || []).map(s => row(s, s.off, s.fit)),
-    ...(M.sent || []).map(m => row(m, m.off, m.fit)),
-    ...M.ms.map(m => row(m, end, m.fit))
+    ...(M.subOff || []).map(s => row(s, s.off)),
+    ...(M.sent || []).map(m => row(m, m.off)),
+    ...M.ms.map(m => row(m, end))
   ];
 }
 /* what a match teaches, by the position he played */
@@ -29,7 +30,7 @@ const PLAY_STATS = {
 function settleMinutes(won, lost) {
   const list = playedList(),
     grew = [];
-  for (const { p, ti, gk, fit, sl, min } of list) {
+  for (const { p, ti, gk, cost, sl, min } of list) {
     const f = min / 90,
       gl = M.scorers.filter(x => x.ti === ti && x.name === p.name).length,
       team = (won[ti] ? 0.2 : lost[ti] ? -0.2 : 0) - (gk ? M.score[1 - ti] * 0.08 : 0),
@@ -37,7 +38,7 @@ function settleMinutes(won, lost) {
     /* the fallen talent: brilliant one week, invisible the next */
     const swing = p.ptype === 'fallen' ? 1.8 * perf + (R() - 0.5) * 0.7 * f : perf;
     p.form = clamp((p.form || 0) * (1 - 0.5 * f) + swing * (1.3 - p.ps.cnf), -1, 1);
-    p.fit = Math.round(fit);
+    p.fit = Math.max(25, Math.round(p.fit - cost));
     p.apps++;
     p.mins = (p.mins || 0) + min;
     /* match minutes help young players grow */

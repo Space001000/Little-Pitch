@@ -395,7 +395,7 @@ function halftime() {
     walkOff('HALF-TIME', halftime);
     return;
   }
-  for (const m of M.ms) m.fit = Math.min(100, m.fit + 6);
+  for (const m of M.ms) m.fit = Math.min(m.fit0, m.fit + 6);
   M.half = 2;
   if (M.skip) {
     subsAtBreak();
@@ -429,7 +429,15 @@ function fulltime() {
       t.club.fam[st] = Math.min(100, t.club.fam[st] + FAM_MATCH + (st === t.style0 ? FAM_KEPT : 0));
   }
   settleMinutes(won, lost);
-  for (const m of M.ms) if (m.fit > 72 && has(m.p, 'engine')) evid(m, 'engine', 1);
+  for (const m of M.ms) {
+    if (m.fit > 60 && !m.on && has(m.p, 'engine')) evid(m, 'engine', 1);
+    if (m.sup && has(m.p, 'super'))
+      evid(
+        m,
+        'super',
+        1 + 2 * M.scorers.filter(s => s.pid === m.p.id || (s.ti === m.ti && s.ast === m.p.name)).length
+      );
+  }
   settleInjuries();
   if (M.cup) {
     const o = cupOver();
