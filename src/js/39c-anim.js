@@ -208,9 +208,8 @@ function idleLook(m, f) {
     if (rs.type === 'throw') return { fr: 'ti0', mode: 0, hop: 0 };
     if (rs.type === 'corner' || rs.type === 'free') return { fr: 'p', mode: 0, hop: 0 };
   }
-  /* off the ground at full stride, leaning into a sprint */
-  if (sp >= 2.4)
-    return { mode: sp > 5.6 ? f * 0.14 : 0, hop: Math.floor((m.ph || 0) * 0.9) % 3 === 0 ? 1 : 0 };
+  /* a soft bounce: up for half of each step; leaning into a sprint */
+  if (sp >= 2.4) return { mode: sp > 5.6 ? f * 0.14 : 0, hop: runStep(m) % 4 > 1 ? 1 : 0 };
   if (sp < 0.3 && !m.gk) {
     const q = (M.t * 0.6 + (m.ph || 0) * 0.37) % 1;
     if (q < 0.25) return { mode: Math.sin(q * 4 * Math.PI) * 0.07 * f, hop: 0 };

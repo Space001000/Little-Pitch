@@ -157,3 +157,4 @@ shots are few (5–6 a match) and go in often (about 40%).
   the old one stays as a second. Match growth follows the position played. The assistant now and then suggests one, when
   a trait and his ratings both point there. The rating on the pitch includes the cost of being out of position.
 - ✅ Club styles follow strength: strong clubs mostly have the ball, weak ones mostly sit deep or go long.
+- ✅ Running redrawn: eight frames, straight legs with one bend at the knee, stiff boots, a soft bounce.
