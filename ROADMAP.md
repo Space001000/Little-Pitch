@@ -22,8 +22,16 @@ Reviewed on 15 December 2026, after the engine upkeep. In order:
    tie goes straight to penalties (`37b-shootout.js`). The outside clubs (`EXT_CLUBS` in `47-cup.js`) are fixed, with
    their own level: four from the divisions above and eight local sides, four of whom enter the cup. Friendlies and
    pre-season opponents are these same clubs, no longer built from our own rating. Cup bookings count separately.
-6. **Promotion and relegation** across a few divisions (needs 3).
-7. **Saves that survive updates:** a version number with step-by-step upgrades; export and import. Not urgent
+6. The step back of 22 December, in this order:
+   - ✅ **Names:** 1,113 surnames and 625 first names from 25 countries, so nobody shares a surname in a new game; a dice
+     for the club name and the stadium name; every club has a stadium, named on Today and at kick-off.
+   - 📋 **Game time:** count real minutes (a late substitute now gets a full match of growth, a man taken off gets none),
+     show who grew from playing, and players who want more games.
+   - 📋 **Sprite variety:** hairstyles, moustaches and stubble, boots, sleeves, socks, a captain's armband, grey hair.
+   - 📋 **Reaction animations:** hands on the head after a miss, keepers catching and smothering, appeals, linked arms in
+     a shoot-out.
+7. **Promotion and relegation** across a few divisions (needs 3), with a stadium that grows on screen.
+8. **Saves that survive updates:** a version number with step-by-step upgrades; export and import. Not urgent
    for the owner; matters once other people keep a club going.
 - **Scouts who are sometimes wrong:** an early read can be a grade off and corrects itself as he keeps watching.
 - Tests come with each item (for example the money test above), not as a separate item.

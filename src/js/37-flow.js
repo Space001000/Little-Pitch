@@ -216,8 +216,17 @@ function throwShape() {
     if (best) rs.offer.set(best, sp);
   }
 }
+/* Node and the browsers may differ in the last digit of a sine or a power; rounding to single precision every
+   step keeps that from growing into a different match */
+const steady = (o, ks) => {
+  for (const k of ks) o[k] = Math.fround(o[k]);
+};
+const STEADY_M = ['x', 'y', 'vx', 'vy'],
+  STEADY_B = ['x', 'y', 'vx', 'vy', 'h', 'vh'];
 function step() {
+  steady(M.ball, STEADY_B);
   for (const m of M.ms) {
+    steady(m, STEADY_M);
     m.px = m.x;
     m.py = m.y;
   }

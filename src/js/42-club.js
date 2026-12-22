@@ -413,7 +413,7 @@ function clubOverview() {
  <div class="clubg">
  <div class="kpi"><span>Wages / week</span><b>${money(w)}</b><div class="bar"><i style="width:${clamp((w / C.wageCap) * 100, 0, 100)}%;${w > C.wageCap ? 'background:var(--bad)' : ''}"></i></div><small>limit ${money(C.wageCap)}${w > C.wageCap ? ' · over!' : ''}</small></div>
  <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>${winOpen() ? 'window open' : 'window closed'}</small></div>
- <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · stadium ${capNow().toLocaleString('en-GB')}</small></div>
+ <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · ${esc(groundOf(T))} holds ${capNow().toLocaleString('en-GB')}</small></div>
  <div class="kpi"><span>The board</span><b>${pos && US().row.p ? ord(pos) : '–'}</b><small>Aim: ${targetTxt(C.target)}. ${!US().row.p ? (C.verdict ? esc(C.verdict) : 'No matches yet.') : pos <= C.target ? 'On track.' : 'Below it so far.'}</small></div>
  </div>
  ${B ? `<div class="res">${esc(B.name)}, chairman: "${esc(WISHES[B.wish][1])}"${(ws => (ws ? `<br><small>${esc(ws.prog)}</small>` : ''))(wishState())}</div>` : ''}

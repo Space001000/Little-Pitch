@@ -156,8 +156,14 @@ function startMatch(fr, cup) {
     !M.friendly && !(cup && cup.final) && M.ms.find(m => m.ti === M.home && m.p.ptype === 'legend');
   if (legend) M.mood[M.home] = PT_LEGEND_KO;
   kickoff(0);
-  if (cup) say(`Kick-off in the ${CUP_N} ${CUP_ROUNDS[cup.r].toLowerCase()} against ${opp.name}!`);
-  else say(fr ? `Kick-off in the friendly against ${opp.name}!` : `Kick-off! ${US().name} get us under way.`);
+  const at = cup && cup.final ? 'the County Ground' : groundOf(M.home === 0 ? US() : opp);
+  if (cup) say(`Kick-off at ${at} in the ${CUP_N} ${CUP_ROUNDS[cup.r].toLowerCase()} against ${opp.name}!`);
+  else
+    say(
+      fr
+        ? `Kick-off at ${at} in the friendly against ${opp.name}!`
+        : `Kick-off at ${at}! ${US().name} get us under way.`
+    );
   if (legend) say(`The home crowd sing ${legend.p.name}'s name as the teams line up.`, false, true);
   {
     const q = M.ms.filter(m => m.p.sup);

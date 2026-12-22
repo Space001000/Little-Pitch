@@ -2811,3 +2811,27 @@ td.lgl {
 .sod i.no {
   background: #e2574c;
 }
+/* club creation: a name with a dice beside it */
+.onm {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.onm input {
+  flex: 1;
+  min-width: 0;
+}
+.onm .odice {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 20px;
+  flex: none;
+}
+.osl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mute);
+}

@@ -161,26 +161,36 @@ function addGrowth(p) {
 
 /* surnames already in the league, so two players rarely share one */
 const NAMES_USED = new Set();
+/* after loading, and each summer: the names of everyone in the game now */
+function namesInUse() {
+  NAMES_USED.clear();
+  for (const T of [...G.teams, ...(G.ext || [])]) for (const p of T.squad) NAMES_USED.add(p.name);
+}
+/* a free surname and a first name from the same country. One draw however many names
+   are taken */
+function pickName(nat, used) {
+  const k = String(R()),
+    free = nat.l.filter(n => !used.has(n) && !NAMES_USED.has(n)),
+    from = free.length ? free : nat.l,
+    at = (a, t) => a[Math.floor(hashN(k + t) * a.length)],
+    name = at(from, 'l');
+  used.add(name);
+  NAMES_USED.add(name);
+  return { first: at(nat.f, 'f'), name };
+}
 function pickNation() {
   let t = R() * NATIONS.reduce((a, n) => a + n.w, 0);
   for (const n of NATIONS) if ((t -= n.w) < 0) return n;
   return NATIONS[0];
 }
 function mkPlayer(pos, lvl, used) {
-  let nat = pickNation(),
-    name,
-    n = 0;
-  do {
-    if (n % 8 === 7) nat = pickNation();
-    name = pick(nat.l);
-  } while ((used.has(name) || NAMES_USED.has(name)) && n++ < 60);
-  used.add(name);
-  NAMES_USED.add(name);
+  const nat = pickNation(),
+    { first, name } = pickName(nat, used);
   /* wide spread: real strengths and real weaknesses */
   const v = () => clamp(Math.round(lvl + (R() + R() + R() - 1.5) * 24), 12, 92);
   const p = {
     id: uid(),
-    first: pick(nat.f),
+    first,
     nat: nat.c,
     name,
     pos,

@@ -2828,6 +2828,30 @@ td.lgl {
 .sod i.no {
   background: #e2574c;
 }
+/* club creation: a name with a dice beside it */
+.onm {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.onm input {
+  flex: 1;
+  min-width: 0;
+}
+.onm .odice {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 20px;
+  flex: none;
+}
+.osl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mute);
+}
       @media (prefers-reduced-motion: reduce) {
         .go:active {
           transform: none;
@@ -2949,158 +2973,268 @@ const KEY = 'littlepitch.v1',
 
 /* ===== 01-data.js ===== */
 /* names by nationality: first and last names stay from the same country. w = how common in the league */
+const words = t => t.split(' ').map(x => x.replace('_', ' ')); /* de_Vries is one name */
 const NATIONS = [
   {
     c: 'ENG',
     n: 'English',
     w: 30,
-    f: 'Alf Bram Dex Eli Finn Gus Hal Jem Kit Lou Ned Pip Rex Sol Tam Wes Zed Dan Alfie Archie Ben Charlie Danny Eddie Freddie George Harry Jack Jamie Joe Kieran Lewis Liam Mason Ollie Reece Ryan Sam Tom Tyler'.split(
-      ' '
+    f: words(
+      'Alf Bram Dex Eli Finn Gus Hal Jem Kit Lou Ned Pip Rex Sol Tam Wes Zed Dan Alfie Archie Ben Charlie Danny Eddie Freddie George Harry Jack Jamie Joe Kieran Lewis Liam Mason Ollie Reece Ryan Sam Tom Tyler Adam Alex Arthur Barney Billy Bobby Callum Cole Connor Curtis Darren Dean Declan Dominic Elliot Ethan Frank Fred Gary Glen Grant Howard Isaac Jake Jason Jay Joel Josh Jude Karl Keith Kyle Lee Leo Luke Mark Marlon Martin Matt Max Mick Nathan Neil Nick Noah Owen Paul Perry Pete Phil Ralph Ray Ricky Rob Robbie Rowan Scott Sean Shaun Sid Simon Stan Steve Stevie Ted Terry Toby Tony Vince Will Zach'
     ),
-    l: 'Pebble Hollis Marsh Crane Fairley Gage Quill Rook Sutter Vale Wren Yarrow Bly Ashby Penn Lowe Mott Tully Birch Kemp Frith Oakes Pike Thorne Huxley Moss Ferris Lark Dyer Nash Sallow Brook Cobb Haze Ives Jory Keel Barlow Cartwright Dawes Eccles Fenwick Gilbey Hartley Inskip Jessop Kettle Lumb Midgley Nuttall Ormerod Pickles Ramsbottom Shuttleworth Thwaite Uttley Whitworth Bagshaw Clegg Dobbs Entwistle Fothergill Greenhalgh Hobbs Ackroyd Butterworth'.split(
-      ' '
+    l: words(
+      'Pebble Hollis Marsh Crane Fairley Gage Quill Rook Sutter Vale Wren Yarrow Bly Ashby Penn Lowe Mott Tully Birch Kemp Frith Oakes Pike Thorne Huxley Moss Ferris Lark Dyer Nash Sallow Brook Cobb Haze Ives Jory Keel Barlow Cartwright Dawes Eccles Fenwick Gilbey Hartley Inskip Jessop Kettle Lumb Midgley Nuttall Ormerod Pickles Ramsbottom Shuttleworth Thwaite Uttley Whitworth Bagshaw Clegg Dobbs Entwistle Fothergill Greenhalgh Hobbs Ackroyd Butterworth Abbott Alcott Allbright Appleby Arkwright Armitage Atherton Bancroft Barclay Barker Barnaby Barraclough Bateman Beckford Bellamy Bentley Birtwistle Blackwood Blakeley Boothroyd Bradley Braithwaite Bramwell Brearley Briggs Brockway Bromley Buckley Burgess Burrows Calloway Capper Carver Caulfield Chadwick Chilton Clayton Clifton Colley Copley Cotterill Crabtree Crawley Crossley Cutler Dalby Darnell Denham Dobson Drake Dudley Earnshaw Eastwood Eckersley Edgerton Ellwood Elsworth Everett Fairbrother Farnworth Fawcett Fielding Fletcher Foxton Garside Gilmour Goddard Goodall Gosling Grimshaw Hacking Haigh Hallam Hampson Hardcastle Hargreaves Haslam Hawthorne Heaton Hebden Hepworth Hibbert Higson Hindle Hobson Hodgkin Holroyd Hopwood Horrocks Hurst Ingham Jagger Jarvis Kellett Kendrick Kershaw Kilburn Kirkham Langley Latham Leach Leighton Lister Lockwood Longden Lumley Mallinson Marsden Mather Mayhew Melling Metcalfe Millward Mosley Naylor Newsome Ogden Oldroyd Paget Parkin Pemberton Pickering Pilkington Plumridge Prestwich Radcliffe Rainford Ramsden Redfern Ridley Rigby Rothwell Rowbotham Rushton Sagar Scholfield Seddon Shackleton Sharples Shelley Skelton Slater Smedley Spedding Stafford Stanworth Stockdale Sugden Sutcliffe Swindells Tattersall Thackray Thornton Tindall Townley Tranter Tunstall Turnbull Unsworth Wadsworth Wakefield Walmsley Warburton Wardle Weatherby Westwood Whitehead Widdop Winstanley Woodcock Wragg Yates'
     )
   },
   {
     c: 'SCO',
     n: 'Scottish',
     w: 6,
-    f: 'Alasdair Callum Craig Duncan Euan Fraser Hamish Iain Kenny Lachlan Murdo Ross Rory Stuart Gregor Angus'.split(
-      ' '
+    f: words(
+      'Alasdair Callum Craig Duncan Euan Fraser Hamish Iain Kenny Lachlan Murdo Ross Rory Stuart Gregor Angus Blair Bruce Cameron Colin Dougie Ewan Gordon Greig Jock Keir Logan Malcolm Neil Rab Sandy Struan'
     ),
-    l: 'MacLeod McTavish Drummond Cairns Buchanan Ferguson Gillies Kerr Lennox Munro Ramsay Sinclair Urquhart Galloway McAllister Baird Rennie Strachan'.split(
-      ' '
+    l: words(
+      'MacLeod McTavish Drummond Cairns Buchanan Ferguson Gillies Kerr Lennox Munro Ramsay Sinclair Urquhart Galloway McAllister Baird Rennie Strachan Abernethy Armstrong Balfour Beattie Carmichael Cochrane Colquhoun Crichton Dalgleish Dunlop Farquhar Forsyth Fyfe Geddes Guthrie Haldane Inglis Jardine Kinnaird Laidlaw Logie MacAskill MacInnes MacPhail McBride McCulloch McGregor McKechnie McLaren Menzies Moffat Paterson Petrie Rutherford Struthers Tulloch Wishart'
     )
   },
   {
     c: 'IRL',
     n: 'Irish',
     w: 5,
-    f: 'Aidan Cathal Ciaran Conor Darragh Eoin Fergal Niall Oisin Padraig Ronan Seamus Tadhg Cormac'.split(
-      ' '
+    f: words(
+      'Aidan Cathal Ciaran Conor Darragh Eoin Fergal Niall Oisin Padraig Ronan Seamus Tadhg Cormac Brendan Cian Colm Daithi Declan Diarmuid Donal Eamon Finbar Kevin Lorcan Micheal Paddy Ruairi Shane'
     ),
-    l: "O'Leary Brennan Doyle Fahey Gallagher Keane Lynch Mulligan Nolan Quinlan Regan Sheehan Tierney Duffy Hegarty Carmody".split(
-      ' '
+    l: words(
+      "O'Leary Brennan Doyle Fahey Gallagher Keane Lynch Mulligan Nolan Quinlan Regan Sheehan Tierney Duffy Hegarty Carmody Breen Byrne Cassidy Coughlan Cullinane Curran Delaney Dempsey Devlin Farrelly Flanagan Fogarty Gilligan Halloran Hennessy Kavanagh Keaveney Kinsella Lonergan Madden McGrath McHugh Moran Moriarty O'Dowd O'Hara O'Shea Phelan Rafferty Scanlon Sweeney Twomey"
     )
   },
   {
     c: 'WAL',
     n: 'Welsh',
     w: 4,
-    f: 'Aled Bryn Dafydd Emyr Gareth Huw Iwan Rhys Steffan Gethin Owain'.split(' '),
-    l: 'Pritchard Bowen Griffiths Llewellyn Prosser Vaughan Gwilym Probert Meredith Powell Jenkin'.split(' ')
+    f: words(
+      'Aled Bryn Dafydd Emyr Gareth Huw Iwan Rhys Steffan Gethin Owain Alun Ceri Dylan Elis Geraint Gwyn Idris Ieuan Llyr Morgan Osian Sion Tomos'
+    ),
+    l: words(
+      'Pritchard Bowen Griffiths Llewellyn Prosser Vaughan Gwilym Probert Meredith Powell Jenkin Beddoe Bevan Cadwallader Craddock Eynon Gethin Gittins Gower Hopkin Howell Hughes Lloyd Maddocks Morgan Mostyn Parry Penry Pugh Rosser Tudor Watkin Wynne'
+    )
   },
   {
     c: 'NED',
     n: 'Dutch',
     w: 6,
-    f: 'Bram Daan Joost Kees Lars Luuk Niels Ruud Sem Thijs Wout Jelle Stijn Bas Gijs Teun'.split(' '),
-    l: 'de_Vries Bakker Visser Smit Mulder Bosman Hendriks van_Dam Kuipers Dekker Brouwer Wolters de_Graaf Vos Postma Huisman van_Leeuwen Koster Schouten Timmer'
-      .split(' ')
-      .map(x => x.replace('_', ' '))
+    f: words(
+      'Bram Daan Joost Kees Lars Luuk Niels Ruud Sem Thijs Wout Jelle Stijn Bas Gijs Teun Arjen Daley Dirk Frank Guus Jaap Jeroen Joris Koen Marten Mees Pim Robin Sander Tijn Wessel'
+    ),
+    l: words(
+      'de_Vries Bakker Visser Smit Mulder Bosman Hendriks van_Dam Kuipers Dekker Brouwer Wolters de_Graaf Vos Postma Huisman van_Leeuwen Koster Schouten Timmer Aalbers Beekman Blom Boersma van_Beek Dijkstra Driessen Evers Geerts Groen Hoekstra Jansen Jonker Kok Kramer Lammers Maas Meijer Molenaar Peeters Prins Roos Scholten Sluis Snijders Terpstra Veenstra Verbeek Verhoef van_Vliet Westra Willems Zijlstra Zwart'
+    )
   },
   {
     c: 'FRA',
     n: 'French',
     w: 6,
-    f: 'Antoine Bastien Clément Damien Étienne Florian Hugo Julien Loïc Mathis Nathan Rémi Théo Yannick Lucas Maxime'.split(
-      ' '
+    f: words(
+      'Antoine Bastien Clément Damien Étienne Florian Hugo Julien Loïc Mathis Nathan Rémi Théo Yannick Lucas Maxime Adrien Baptiste Benoît Cédric Corentin Dorian Émile Fabien Gaël Jérémy Kévin Léo Mathieu Olivier Quentin Romain Sébastien Tristan Valentin'
     ),
-    l: 'Lefèvre Moreau Girard Bonnet Dupuis Fournier Garnier Lambert Marchand Rousseau Vasseur Perrin Chevalier Brunet Faure Leclerc'.split(
-      ' '
+    l: words(
+      'Lefèvre Moreau Girard Bonnet Dupuis Fournier Garnier Lambert Marchand Rousseau Vasseur Perrin Chevalier Brunet Faure Leclerc Aubert Barbier Baudry Berger Besson Blanchard Boucher Carpentier Charpentier Colin Delmas Dumont Ferrand Gauthier Guérin Hamel Jacquet Lacroix Langlois Lebrun Legrand Lemaire Mallet Masson Mercier Morel Noël Pasquier Petit Picard Renaud Rivière Roussel Tessier Vidalin'
     )
   },
   {
     c: 'ESP',
     n: 'Spanish',
     w: 5,
-    f: 'Álvaro Iker Javi Pablo Sergio Unai Dani Rubén Marcos Adrián Íñigo Borja Nacho'.split(' '),
-    l: 'Navarro Ortega Castillo Iglesias Medina Herrero Rubio Soler Garrido Prieto Ibáñez Aranda Vidal Lozano'.split(
-      ' '
+    f: words(
+      'Álvaro Iker Javi Pablo Sergio Unai Dani Rubén Marcos Adrián Íñigo Borja Nacho Aitor Alejandro Carlos Diego Gorka Hugo Iván Jorge Lucas Manu Mikel Óscar Raúl Santi Víctor'
+    ),
+    l: words(
+      'Navarro Ortega Castillo Iglesias Medina Herrero Rubio Soler Garrido Prieto Ibáñez Aranda Vidal Lozano Aguirre Alonso Arroyo Bravo Calvo Cortés Crespo Domínguez Echeverría Esteban Ferrer Fuentes Gallardo Gil Izquierdo Lara Marín Molina Montero Núñez Olmos Pascual Peña Quintana Redondo Robles Salinas Santana Sanz Serrano Tapia Vega Zamora'
     )
   },
   {
     c: 'POR',
     n: 'Portuguese',
     w: 3,
-    f: 'Tiago Rui Nuno Duarte Gonçalo Vasco Bruno Diogo Hélder Rafael'.split(' '),
-    l: 'Fonseca Carvalho Moura Pinheiro Teixeira Barros Correia Antunes Magalhães Simões'.split(' ')
+    f: words(
+      'Tiago Rui Nuno Duarte Gonçalo Vasco Bruno Diogo Hélder Rafael André Bernardo David Fábio Francisco João Luís Pedro Ricardo Rúben Simão Tomás'
+    ),
+    l: words(
+      'Fonseca Carvalho Moura Pinheiro Teixeira Barros Correia Antunes Magalhães Simões Abreu Almeida Baptista Borges Brito Cabral Coelho Cruz Esteves Figueira Gaspar Guerreiro Leitão Lopes Machado Marques Matos Neves Nogueiro Paiva Queirós Salgado Sequeira Tavares Vaz'
+    )
   },
   {
     c: 'BRA',
     n: 'Brazilian',
     w: 4,
-    f: 'Thiago Caio Davi Igor Leandro Marcelo Matheus Renan Vinícius Wellington Gabriel Juninho'.split(' '),
-    l: 'Siqueira Andrade Bezerra Cardoso Damasceno Freitas Lacerda Nogueira Rocha Vieira Azevedo Campos'.split(
-      ' '
+    f: words(
+      'Thiago Caio Davi Igor Leandro Marcelo Matheus Renan Vinícius Wellington Gabriel Juninho Alan Alex Bruno Cássio Danilo Éder Fábio Gilson Jefferson Lucas Luan Paulo Rodrigo Wesley'
+    ),
+    l: words(
+      'Siqueira Andrade Bezerra Cardoso Damasceno Freitas Lacerda Nogueira Rocha Vieira Azevedo Campos Amaral Barbosa Batista Braga Brandão Camargo Coutinho Dantas Dias Duarte Farias Guimarães Leite Macedo Maciel Meireles Mendonça Moraes Moreira Pacheco Peixoto Pereira Pinto Queiroz Ramalho Teles Toledo Xavier'
     )
   },
   {
     c: 'ITA',
     n: 'Italian',
     w: 4,
-    f: 'Alessandro Davide Federico Gianluca Lorenzo Marco Matteo Niccolò Riccardo Tommaso Simone'.split(' '),
-    l: 'Bianchi Colombo Esposito Ferrara Galli Marchetti Pellegrini Rinaldi Santoro Vitale Barone Caruso'.split(
-      ' '
+    f: words(
+      'Alessandro Davide Federico Gianluca Lorenzo Marco Matteo Niccolò Riccardo Tommaso Simone Alberto Andrea Antonio Christian Daniele Emanuele Fabio Filippo Francesco Giacomo Jacopo Luca Michele Paolo Pietro Stefano'
+    ),
+    l: words(
+      "Bianchi Colombo Esposito Ferrara Galli Marchetti Pellegrini Rinaldi Santoro Vitale Barone Caruso Amato Basile Battaglia Bellini Benedetti Bernardi Caputo Conti Costa D'Angelo De_Santis Fabbri Farina Fiore Gentile Giordano Grasso Greco Guerra Leone Longo Lombardi Mariani Martini Messina Monti Morelli Negri Orlando Palmieri Ricci Rizzo Serra Silvestri Testa Valentini Villa"
     )
   },
   {
     c: 'GER',
     n: 'German',
     w: 4,
-    f: 'Jonas Lukas Felix Moritz Niklas Tobias Florian Jannik Henrik Kai Lennart'.split(' '),
-    l: 'Brandt Hoffmann Krämer Lehmann Neumann Richter Schäfer Vogel Wagner Zimmermann Kessler Brückner'.split(
-      ' '
+    f: words(
+      'Jonas Lukas Felix Moritz Niklas Tobias Florian Jannik Henrik Kai Lennart Andreas Bastian Christoph Dennis Fabian Jan Julian Kevin Leon Marcel Maximilian Philipp Sebastian Timo Tom'
+    ),
+    l: words(
+      'Brandt Hoffmann Krämer Lehmann Neumann Richter Schäfer Vogel Wagner Zimmermann Kessler Brückner Albrecht Arnold Bauer Baumann Becker Böhm Busch Dietrich Ebert Engel Fischer Franke Friedrich Graf Günther Haas Hahn Hartmann Heinrich Herrmann Jäger Kaiser Keller Koch Köhler Krause Krüger Lorenz Ludwig Maier Möller Otto Pohl Roth Sauer Schreiber Schubert Seidel Sommer Stein Voigt Weber Winkler Ziegler'
     )
   },
   {
     c: 'SCA',
     n: 'Scandinavian',
     w: 4,
-    f: 'Anders Björn Erik Henrik Jesper Magnus Oskar Rasmus Sindre Viktor Mikkel'.split(' '),
-    l: 'Lindqvist Halvorsen Nyström Bergström Eriksen Dahl Haugen Kjær Sandberg Øverby Lund Holm'.split(' ')
+    f: words(
+      'Anders Björn Erik Henrik Jesper Magnus Oskar Rasmus Sindre Viktor Mikkel Aksel Andreas Christoffer Emil Fredrik Gustav Håkon Jonas Kasper Lasse Mads Morten Ola Søren Stian'
+    ),
+    l: words(
+      'Lindqvist Halvorsen Nyström Bergström Eriksen Dahl Haugen Kjær Sandberg Øverby Lund Holm Aalto Andersson Berglund Blomqvist Bakke Christensen Danielsen Ekström Engström Falk Forsberg Gundersen Hedlund Hagen Isaksson Jakobsen Karlsen Knudsen Larsen Lindgren Lundgren Madsen Moberg Nygård Olsen Rasmussen Rønning Sjöberg Solberg Strand Sundström Svendsen Thorsen Vestergaard Wallin'
+    )
   },
   {
     c: 'POL',
     n: 'Polish',
     w: 3,
-    f: 'Bartosz Jakub Kacper Krystian Mateusz Paweł Piotr Szymon Tomasz Wojciech'.split(' '),
-    l: 'Nowak Kowalczyk Wiśniewski Zieliński Szymański Woźniak Kaczmarek Grabowski Pawlak Sobczak'.split(' ')
+    f: words(
+      'Bartosz Jakub Kacper Krystian Mateusz Paweł Piotr Szymon Tomasz Wojciech Adam Damian Dawid Grzegorz Kamil Karol Łukasz Maciej Marcin Michał Patryk Przemek Rafał'
+    ),
+    l: words(
+      'Nowak Kowalczyk Wiśniewski Zieliński Szymański Woźniak Kaczmarek Grabowski Pawlak Sobczak Adamczyk Baran Borkowski Chmielewski Czarnecki Duda Gajewski Górski Jankowski Jaworski Kamiński Kowalski Kubiak Lis Majewski Malinowski Mazur Michalak Olszewski Ostrowski Pawłowski Sikora Stępień Sikorski Walczak Wilk Wróbel Zając Zalewski'
+    )
   },
   {
     c: 'NGA',
     n: 'Nigerian',
     w: 4,
-    f: 'Chidi Emeka Ikenna Kelechi Obinna Tunde Segun Ayo Femi Uche Sola'.split(' '),
-    l: 'Okafor Adeyemi Eze Nwosu Okonkwo Balogun Adebayo Obi Ogunleye Chukwu Afolabi Nnamdi'.split(' ')
+    f: words(
+      'Chidi Emeka Ikenna Kelechi Obinna Tunde Segun Ayo Femi Uche Sola Abiola Chinedu Daniel Dele Emmanuel Ifeanyi John Kayode Samuel Victor Wale'
+    ),
+    l: words(
+      'Okafor Adeyemi Eze Nwosu Okonkwo Balogun Adebayo Obi Ogunleye Chukwu Afolabi Nnamdi Abiodun Adeleke Adeniyi Akande Akinola Aluko Amadi Anyanwu Ayodele Babatunde Bello Chukwuma Danjuma Ekong Ibe Igwe Ikpeme Iwu Lawal Mbakwe Musa Nwachukwu Nwankwo Odion Okeke Okoro Okoye Oladipo Olawale Onyeka Osagie Sanusi Uzoma'
+    )
   },
   {
     c: 'GHA',
     n: 'Ghanaian',
     w: 3,
-    f: 'Kwame Kofi Kwabena Yaw Kojo Kwesi Nana Fiifi'.split(' '),
-    l: 'Mensah Owusu Boateng Asante Appiah Ofori Darko Agyeman Badu Tetteh'.split(' ')
+    f: words(
+      'Kwame Kofi Kwabena Yaw Kojo Kwesi Nana Fiifi Abdul Daniel Edwin Emmanuel Felix Isaac Joseph Richard Samuel'
+    ),
+    l: words(
+      'Mensah Owusu Boateng Asante Appiah Ofori Darko Agyeman Badu Tetteh Acheampong Addo Adjei Afful Amoah Ampofo Ansah Antwi Arthur Asamoah Baidoo Bonsu Danso Donkor Frimpong Gyamfi Koomson Kyei Nkansah Nyarko Opoku Osei Otoo Quaye Sarpong Yeboah'
+    )
   },
   {
     c: 'SEN',
     n: 'Senegalese',
     w: 2,
-    f: 'Moussa Cheikh Ibrahima Mamadou Ousmane Pape Lamine Abdou'.split(' '),
-    l: 'Diallo Ndiaye Sarr Faye Gueye Diop Mbaye Cissé Sow'.split(' ')
+    f: words(
+      'Moussa Cheikh Ibrahima Mamadou Ousmane Pape Lamine Abdou Aliou Boubacar El-Hadji Habib Idrissa Mbaye Modou Omar Souleymane'
+    ),
+    l: words(
+      'Diallo Ndiaye Sarr Faye Gueye Diop Mbaye Cissé Sow Badiane Badji Camara Coly Diagne Diatta Diedhiou Dieng Diouf Fall Gassama Kane Mendy Ndao Ndour Niang Seck Sagna Samb Sonko Thiam Touré Wade'
+    )
   },
   {
     c: 'JPN',
     n: 'Japanese',
     w: 2,
-    f: 'Haruto Kenta Ryo Daichi Takumi Yuto Sota Kaito'.split(' '),
-    l: 'Takahashi Watanabe Kobayashi Yamamoto Nakamura Matsuda Ishikawa Fujita'.split(' ')
+    f: words(
+      'Haruto Kenta Ryo Daichi Takumi Yuto Sota Kaito Hayato Hiroki Ken Kosuke Ren Riku Shota Shun Taiga Yuki'
+    ),
+    l: words(
+      'Takahashi Watanabe Kobayashi Yamamoto Nakamura Matsuda Ishikawa Fujita Abe Endo Fukuda Goto Hashimoto Hayashi Ikeda Inoue Ito Kato Kimura Kondo Maeda Morita Murakami Nakajima Nishimura Ogawa Okada Ono Saito Sakamoto Sasaki Shimizu Suzuki Tanaka Ueda Yamada Yoshida'
+    )
   },
   {
     c: 'USA',
     n: 'American',
     w: 2,
-    f: 'Brandon Cody Dalton Garrett Logan Tanner Wyatt Colby'.split(' '),
-    l: 'Callahan Whitaker Bradshaw Sorensen McKinney Holloway Dunbar Prescott'.split(' ')
+    f: words(
+      'Brandon Cody Dalton Garrett Logan Tanner Wyatt Colby Austin Bryce Chase Drew Hunter Jordan Landon Mason Parker Trevor Zack'
+    ),
+    l: words(
+      'Callahan Whitaker Bradshaw Sorensen McKinney Holloway Dunbar Prescott Beckett Boone Bridger Colburn Crockett Dawson Delgado Ellison Fairbanks Garner Hendricks Kendall Langford Mercer Montoya Nolen Pierce Ramirez Reddick Sawyer Shepard Stratton Tillman Vance Walden Weston'
+    )
+  },
+  {
+    c: 'BEL',
+    n: 'Belgian',
+    w: 3,
+    f: words('Arne Axel Dries Jelle Jens Kobe Louis Matthias Maxim Pieter Senne Siebe Thibault Yari'),
+    l: words(
+      'Claes Coppens De_Clercq De_Smet Desmet Dhondt Goossens Hermans Lambrechts Leemans Maes Martens Michiels Pauwels Segers Thys Van_Damme Verhaegen Vermeulen Wauters Wouters'
+    )
+  },
+  {
+    c: 'CRO',
+    n: 'Croatian',
+    w: 2,
+    f: words('Ante Borna Dino Domagoj Filip Goran Ivan Josip Luka Marko Mario Mislav Nikola'),
+    l: words(
+      'Babić Barišić Blažević Bošnjak Grgić Horvat Jurić Knežević Lovrić Marić Matić Novak Pavlović Perković Petrović Radić Šarić Tomić Vuković'
+    )
+  },
+  {
+    c: 'TUR',
+    n: 'Turkish',
+    w: 2,
+    f: words('Ali Baran Berk Burak Can Emre Kaan Kerem Mert Okan Onur Ozan Umut Yusuf'),
+    l: words(
+      'Aksoy Aslan Aydin Bulut Çelik Demir Doğan Erdem Kaplan Karaca Keskin Kiliç Korkmaz Koç Öztürk Polat Şahin Tekin Yildiz Yilmaz'
+    )
+  },
+  {
+    c: 'MAR',
+    n: 'Moroccan',
+    w: 2,
+    f: words('Achraf Amine Anas Ayoub Bilal Hamza Ilias Karim Mehdi Nabil Nassim Othmane Reda Yassine'),
+    l: words(
+      'Alaoui Amrani Bennani Benali Bouzid Chaoui El_Fassi El_Idrissi Haddad Hamdaoui Kabbaj Lahlou Mansouri Naciri Ouali Rahmani Saidi Tahiri Tazi Ziani'
+    )
+  },
+  {
+    c: 'ARG',
+    n: 'Argentine',
+    w: 2,
+    f: words(
+      'Agustín Ariel Emiliano Ezequiel Facundo Franco Gastón Joaquín Lautaro Matías Nahuel Nicolás Ramiro Santiago'
+    ),
+    l: words(
+      'Acosta Benítez Bustos Cabrera Correa Escobar Ferreyra Figueroa Godoy Ledesma Leiva Maidana Miranda Ojeda Peralta Quiroga Ríos Roldán Sosa Villalba'
+    )
+  },
+  {
+    c: 'KOR',
+    n: 'South Korean',
+    w: 1,
+    f: words('Dong-hyun Hyun-woo Jae-sung Ji-ho Jin-su Min-jun Seung-ho Sung-min Tae-yang Young-jae'),
+    l: words('Baek Choi Han Hwang Jang Jeong Jung Kang Kwon Lim Moon Noh Oh Seo Shin Yoon')
+  },
+  {
+    c: 'JAM',
+    n: 'Jamaican',
+    w: 2,
+    f: words('Andre Dwayne Garfield Jermaine Kemar Leon Marlon Omar Oneil Ricardo Shamar Tyrone'),
+    l: words(
+      'Anglin Barrett Blackburn Bogle Brissett Bryan Campbell Clarke Dacres Forrester Francis Gayle Gordon Grandison Lawes McKenzie Myrie Pinnock Samuels Whyte Wint'
+    )
   }
 ];
 const SKIN = ['#f1c7a3', '#e0ac85', '#c68863', '#a1663f', '#7a4a2b', '#f6d5b8'];
@@ -3115,6 +3249,30 @@ const CLUBS = [
   { name: 'Northpoint', col: '#1f6fd1', col2: '#ffffff' },
   { name: 'Saltmarsh Town', col: '#f06292', col2: '#2e4053' }
 ];
+/* where the other clubs play */
+const GROUND_OF = {
+  'Mossbank Rovers': 'Mossbank Road',
+  'Harbour Gulls': 'The Quayside',
+  'Kiln Street': 'Kiln Street Ground',
+  'Dunmore Athletic': 'Dunmore Park',
+  'Bramble United': 'Hedge End',
+  Copperfield: 'Smelter Lane',
+  Northpoint: 'Lighthouse Road',
+  'Saltmarsh Town': 'The Causeway',
+  'Ravensford City': 'Ravensford Stadium',
+  Alderwick: 'Forge Park',
+  'Penhallow Albion': 'Albion Park',
+  'Thornbury Vale': 'Vale Road',
+  'Copse Corinthians': 'The Copse',
+  'Tannery Town': 'Hide Lane',
+  'Saltworks Athletic': 'Panhouse Field',
+  'Old Quarry': 'Quarry Bottom',
+  'Bridge Rovers': 'Under the Arches',
+  'Millpond Wanderers': 'The Weir',
+  'Ferry Lane': 'Ferry Lane Ground',
+  "Hatter's End": 'Felt Mill Field'
+};
+const groundOf = T => T.ground || GROUND_OF[T.name] || 'their own ground';
 const FORM = {
   '4-4-2': [
     [0.04, 0.5, 'GK'],
@@ -3423,26 +3581,36 @@ function addGrowth(p) {
 
 /* surnames already in the league, so two players rarely share one */
 const NAMES_USED = new Set();
+/* after loading, and each summer: the names of everyone in the game now */
+function namesInUse() {
+  NAMES_USED.clear();
+  for (const T of [...G.teams, ...(G.ext || [])]) for (const p of T.squad) NAMES_USED.add(p.name);
+}
+/* a free surname and a first name from the same country. One draw however many names
+   are taken */
+function pickName(nat, used) {
+  const k = String(R()),
+    free = nat.l.filter(n => !used.has(n) && !NAMES_USED.has(n)),
+    from = free.length ? free : nat.l,
+    at = (a, t) => a[Math.floor(hashN(k + t) * a.length)],
+    name = at(from, 'l');
+  used.add(name);
+  NAMES_USED.add(name);
+  return { first: at(nat.f, 'f'), name };
+}
 function pickNation() {
   let t = R() * NATIONS.reduce((a, n) => a + n.w, 0);
   for (const n of NATIONS) if ((t -= n.w) < 0) return n;
   return NATIONS[0];
 }
 function mkPlayer(pos, lvl, used) {
-  let nat = pickNation(),
-    name,
-    n = 0;
-  do {
-    if (n % 8 === 7) nat = pickNation();
-    name = pick(nat.l);
-  } while ((used.has(name) || NAMES_USED.has(name)) && n++ < 60);
-  used.add(name);
-  NAMES_USED.add(name);
+  const nat = pickNation(),
+    { first, name } = pickName(nat, used);
   /* wide spread: real strengths and real weaknesses */
   const v = () => clamp(Math.round(lvl + (R() + R() + R() - 1.5) * 24), 12, 92);
   const p = {
     id: uid(),
-    first: pick(nat.f),
+    first,
     nat: nat.c,
     name,
     pos,
@@ -4152,6 +4320,7 @@ for (const T of G.teams) {
   if (had) autoPick(T);
 }
 for (const T of G.teams) for (const p of T.squad) persona(p);
+namesInUse();
 /* older saves: the Counter style didn't exist yet */
 for (const T of G.teams) if (T.fam && T.fam.counter == null) T.fam.counter = 25;
 const save = () => {
@@ -5262,10 +5431,10 @@ function renderNext() {
       .sort((a, b) => best(b) - best(a))
       .slice(0, 11)
       .find(p => p.ban > 0);
-  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${[inj ? `🩹 ${inj} injured` : '', ban ? `🟥 ${ban} suspended` : ''].filter(Boolean).join(' · ')}</span></div>
+  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? 'Home' : 'Away'}</span><span>${[inj ? `🩹 ${inj} injured` : '', ban ? `🟥 ${ban} suspended` : ''].filter(Boolean).join(' · ')}</span></div>
  <div class="vs">${badgeH(opp)}<h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
- <p class="note" style="margin:0 0 6px">${tag}${clubLine(opp, null)}</p>${oppStory(opp)}${oppBan ? `<p class="note" style="margin:0 0 6px">🟥 ${esc(oppBan.name)} is suspended for them.</p>` : ''}
+ <p class="note" style="margin:0 0 6px">${h === 0 ? `At ${esc(groundOf(US()))}, about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected.` : `At ${esc(groundOf(opp))}.`} ${tag}${clubLine(opp, null)}</p>${oppStory(opp)}${oppBan ? `<p class="note" style="margin:0 0 6px">🟥 ${esc(oppBan.name)} is suspended for them.</p>` : ''}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
  <div class="rowl"><span>Plan: ${US().tactic.form}, ${STYLES[US().tactic.style].name}</span><span>Familiarity ${Math.round(US().fam[US().tactic.style])}</span></div>
@@ -5951,9 +6120,87 @@ const TOWNS = [
   'Redbrook',
   'Stanmere',
   'Thornby',
-  'Wexley'
+  'Wexley',
+  'Aldbourne',
+  'Barrowby',
+  'Beckford',
+  'Birchwood',
+  'Blackmere',
+  'Brackley',
+  'Brindleford',
+  'Calderby',
+  'Castlebridge',
+  'Chilworth',
+  'Cobham Green',
+  'Coldbrook',
+  'Cranmoor',
+  'Dalesworth',
+  'Deepdale',
+  'Eastmarsh',
+  'Elmbridge',
+  'Eskdale',
+  'Fallowfield',
+  'Farnby',
+  'Gorsley',
+  'Greystoke',
+  'Hadleigh',
+  'Harrowgate',
+  'Hartsmere',
+  'Hawkridge',
+  'Heathcote',
+  'Hollinford',
+  'Ivybridge',
+  'Kelham',
+  'Kirkmoor',
+  'Langthwaite',
+  'Larkfield',
+  'Linford',
+  'Marlow Bridge',
+  'Medbury',
+  'Netherby',
+  'Newbiggin',
+  'Norbury',
+  'Oakhampton',
+  'Otterburn',
+  'Pebworth',
+  'Ridgeway',
+  'Roxham',
+  'Sandiford',
+  'Selby Moor',
+  'Shepley',
+  'Silverdale',
+  'Southwold',
+  'Stokesley',
+  'Tarnbrook',
+  'Tideswell',
+  'Uppingham',
+  'Westerby',
+  'Whitcombe',
+  'Winterbourne',
+  'Woolston',
+  'Wychford',
+  'Yarnfield'
 ];
-const SUFFIX = ['Town', 'United', 'Athletic', 'Rovers', 'FC', 'Albion', 'Wanderers'];
+const SUFFIX = [
+  'Town',
+  'United',
+  'Athletic',
+  'Rovers',
+  'FC',
+  'Albion',
+  'Wanderers',
+  'City',
+  'County',
+  'Rangers',
+  'Villa',
+  'Harriers',
+  'Borough',
+  'Hotspur',
+  'Swifts',
+  'Olympic',
+  'Vale',
+  'Victoria'
+];
 const GROUNDS = [
   'The Allotments',
   'Mill Lane',
@@ -5961,7 +6208,44 @@ const GROUNDS = [
   'The Rec',
   'Brewery Field',
   'Church Meadow',
-  'Canal Side'
+  'Canal Side',
+  'Railway Terrace',
+  'Gasworks Lane',
+  'The Old Showground',
+  'Priory Park',
+  'Victoria Road',
+  'Market Street',
+  'Windmill Hill',
+  'The Paddock',
+  'Orchard Road',
+  'Foundry Lane',
+  "King George's Field",
+  'Quarry Road',
+  'Chapel Street',
+  'Tannery Lane',
+  'The Common',
+  'Riverside',
+  'Pottery Lane',
+  "Cricketers' Field",
+  'Bridge Street',
+  'The Drill Hall Ground',
+  'Abbey Road End',
+  'Manor Park',
+  'Rope Walk',
+  'Dairy Lane',
+  'Hospital Fields',
+  'Coronation Park',
+  'The Brickyard',
+  'Signal Box Lane',
+  'Furnace Hill',
+  'Sheepfold Lane',
+  'Colliery Road',
+  'Park Avenue',
+  'The Green',
+  "Weavers' Field",
+  'North Bank',
+  'Lime Kiln Lane',
+  'Harbour View'
 ];
 const WISHES = {
   youth: ['Play our youngsters', "We'd also like to see some of the academy lads get games this year."],
@@ -5977,6 +6261,13 @@ const JOBS = [
 ];
 let ONB = null;
 const onbPick = a => a[Math.floor(RV() * a.length)];
+/* another one than the one on screen */
+const onbOther = (f, now) => {
+  let x = f();
+  for (let i = 0; i < 9 && x === now; i++) x = f();
+  return x;
+};
+const onbName = () => `${onbPick(TOWNS)} ${onbPick(SUFFIX)}`;
 const autoShort = n =>
   n
     .replace(/[^A-Za-z ]/g, '')
@@ -5984,8 +6275,7 @@ const autoShort = n =>
     .slice(0, 3)
     .toUpperCase();
 function onbFresh() {
-  const town = onbPick(TOWNS),
-    name = `${town} ${onbPick(SUFFIX)}`;
+  const name = onbName();
   return {
     step: 0,
     story: 'mid',
@@ -6249,8 +6539,9 @@ function onbClub() {
       ).join('');
   return `${o.edit ? '' : steps(2)}<h2>${o.edit ? 'Edit club' : 'Your club'}</h2>
   <div class="ocols oclub"><div class="ocard opre">${onbBadge(o, 'badge big')}${kit}<div><span class="osb"><i style="background:${o.c1}"></i>${esc((o.short || autoShort(o.name)).toUpperCase())} 0 – 0 ${esc(shortOf(G.teams[1]))}</span><small>On the scoreboard</small></div></div>
-  <div class="oform"><div class="ocard"><p class="olab">Name</p><input id="oName" maxlength="26" value="${esc(o.name)}" aria-label="Club name">
-  <div class="orow"><input id="oShort" maxlength="3" value="${esc(o.short)}" aria-label="Short name" style="width:80px;text-transform:uppercase"><input id="oGround" maxlength="24" value="${esc(o.ground)}" aria-label="Ground"></div></div>
+  <div class="oform"><div class="ocard"><p class="olab">Name</p><div class="orow onm"><input id="oName" maxlength="26" value="${esc(o.name)}" aria-label="Club name"><button class="odice" data-o="dname" aria-label="Another club name" title="Another club name">🎲</button></div>
+  <label class="osl">On the scoreboard <input id="oShort" maxlength="3" value="${esc(o.short)}" aria-label="Short name" style="width:80px;text-transform:uppercase"></label>
+  <p class="olab" style="margin-top:12px">Stadium</p><div class="orow onm"><input id="oGround" maxlength="24" value="${esc(o.ground)}" aria-label="Stadium name"><button class="odice" data-o="dground" aria-label="Another stadium name" title="Another stadium name">🎲</button></div></div>
   <div class="ocard"><p class="olab">Colours</p><div class="oswg">${sw('c1')}</div><small>Second colour</small><div class="oswg">${sw('c2')}</div>
   <p class="onote ${near ? 'warn' : 'ok'}">${near ? `${esc(near.name)} wear a similar colour.` : 'No other club in the league wears this colour.'}</p></div>
   <div class="ocard"><div class="orow" style="justify-content:space-between;align-items:center"><p class="olab">Away kit</p>${o.a1 ? '<button class="odice" data-o="aauto">Pick for me</button>' : '<small>Picked for you</small>'}</div>
@@ -6438,6 +6729,11 @@ if (typeof addEventListener === 'function') {
       o[k] = v;
     } else if (k === 'aauto') o.a1 = o.a2 = null;
     else if (k === 'emblem') o.emblem = v || null;
+    else if (k === 'dname') {
+      o.name = onbOther(onbName, o.name);
+      o.short = autoShort(o.name);
+      o.shortSet = false;
+    } else if (k === 'dground') o.ground = onbOther(() => onbPick(GROUNDS), o.ground);
     else if (k === 'dice') {
       o.c1 = onbPick(SWATCHES);
       do o.c2 = onbPick(SWATCHES);
@@ -7091,8 +7387,14 @@ function startMatch(fr, cup) {
     !M.friendly && !(cup && cup.final) && M.ms.find(m => m.ti === M.home && m.p.ptype === 'legend');
   if (legend) M.mood[M.home] = PT_LEGEND_KO;
   kickoff(0);
-  if (cup) say(`Kick-off in the ${CUP_N} ${CUP_ROUNDS[cup.r].toLowerCase()} against ${opp.name}!`);
-  else say(fr ? `Kick-off in the friendly against ${opp.name}!` : `Kick-off! ${US().name} get us under way.`);
+  const at = cup && cup.final ? 'the County Ground' : groundOf(M.home === 0 ? US() : opp);
+  if (cup) say(`Kick-off at ${at} in the ${CUP_N} ${CUP_ROUNDS[cup.r].toLowerCase()} against ${opp.name}!`);
+  else
+    say(
+      fr
+        ? `Kick-off at ${at} in the friendly against ${opp.name}!`
+        : `Kick-off at ${at}! ${US().name} get us under way.`
+    );
   if (legend) say(`The home crowd sing ${legend.p.name}'s name as the teams line up.`, false, true);
   {
     const q = M.ms.filter(m => m.p.sup);
@@ -11694,8 +11996,17 @@ function throwShape() {
     if (best) rs.offer.set(best, sp);
   }
 }
+/* Node and the browsers may differ in the last digit of a sine or a power; rounding to single precision every
+   step keeps that from growing into a different match */
+const steady = (o, ks) => {
+  for (const k of ks) o[k] = Math.fround(o[k]);
+};
+const STEADY_M = ['x', 'y', 'vx', 'vy'],
+  STEADY_B = ['x', 'y', 'vx', 'vy', 'h', 'vh'];
 function step() {
+  steady(M.ball, STEADY_B);
   for (const m of M.ms) {
+    steady(m, STEADY_M);
     m.px = m.x;
     m.py = m.y;
   }
@@ -13455,6 +13766,7 @@ function newSeason() {
       p.inj = 0;
     });
   });
+  namesInUse();
   const news = leagueSummer();
   extSummer();
   clubNewSeason();
@@ -14306,7 +14618,7 @@ function clubOverview() {
  <div class="clubg">
  <div class="kpi"><span>Wages / week</span><b>${money(w)}</b><div class="bar"><i style="width:${clamp((w / C.wageCap) * 100, 0, 100)}%;${w > C.wageCap ? 'background:var(--bad)' : ''}"></i></div><small>limit ${money(C.wageCap)}${w > C.wageCap ? ' · over!' : ''}</small></div>
  <div class="kpi"><span>Transfer budget</span><b>${money(C.budget)}</b><small>${winOpen() ? 'window open' : 'window closed'}</small></div>
- <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · stadium ${capNow().toLocaleString('en-GB')}</small></div>
+ <div class="kpi"><span>Supporters</span><b>${(C.sup || 0).toLocaleString('en-GB')}</b><small>mood ${C.fans}% · ${esc(groundOf(T))} holds ${capNow().toLocaleString('en-GB')}</small></div>
  <div class="kpi"><span>The board</span><b>${pos && US().row.p ? ord(pos) : '–'}</b><small>Aim: ${targetTxt(C.target)}. ${!US().row.p ? (C.verdict ? esc(C.verdict) : 'No matches yet.') : pos <= C.target ? 'On track.' : 'Below it so far.'}</small></div>
  </div>
  ${B ? `<div class="res">${esc(B.name)}, chairman: "${esc(WISHES[B.wish][1])}"${(ws => (ws ? `<br><small>${esc(ws.prog)}</small>` : ''))(wishState())}</div>` : ''}
@@ -15603,6 +15915,7 @@ const cupToday = () => cupWeek() && G.day === 1 && !!ourTie();
 /* 0 home, 1 away, for our team; the final is on neutral ground */
 const tieHome = t => (t.h === 0 ? 0 : 1);
 const venue = t => (cupFinal() ? 'Neutral ground' : t.h === 0 ? 'Home' : 'Away');
+const cupGround = t => (cupFinal() ? 'the County Ground' : groundOf(cupT(t.h)));
 /* a tie between two other clubs, from their strength; level after ninety minutes means penalties */
 function cupQuick(t) {
   const [H, A] = [cupT(t.h), cupT(t.a)];
@@ -15744,7 +16057,7 @@ function cupDay(el) {
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Wednesday · ${CUP_N}, ${CUP_ROUNDS[G.cup.r].toLowerCase()}</span><span>${venue(t)}</span></div>
  <div class="vs">${badgeH(o)}<h2>${esc(o.name)}</h2></div>
  <div class="rowl"><span>${DIV_N[divOf(i)]} · ${o.tactic.form}, ${STYLES[o.tactic.style].name}</span></div>
- <p class="note" style="margin:0 0 6px">${clubLine(o, null)} If it's level after ninety minutes it goes to penalties.</p>
+ <p class="note" style="margin:0 0 6px">At ${esc(cupGround(t))}. ${clubLine(o, null)} If it's level after ninety minutes it goes to penalties.</p>
  ${ban.length ? `<p class="note" style="margin:0 0 6px">🟥 Suspended for this tie: ${ban.map(p => pName(p)).join(', ')}.</p>` : ''}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${o.col === '#eef3f7' ? '#9fb3c8' : o.col}"></i></div>

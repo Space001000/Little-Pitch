@@ -107,10 +107,10 @@ function renderNext() {
       .sort((a, b) => best(b) - best(a))
       .slice(0, 11)
       .find(p => p.ban > 0);
-  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? `Home · about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected` : 'Away'}</span><span>${[inj ? `🩹 ${inj} injured` : '', ban ? `🟥 ${ban} suspended` : ''].filter(Boolean).join(' · ')}</span></div>
+  el.innerHTML = `${weekStrip()}<div class="rowl"><span>Saturday · ${h === 0 ? 'Home' : 'Away'}</span><span>${[inj ? `🩹 ${inj} injured` : '', ban ? `🟥 ${ban} suspended` : ''].filter(Boolean).join(' · ')}</span></div>
  <div class="vs">${badgeH(opp)}<h2>${esc(opp.name)}</h2></div>
  <div class="rowl"><span>${pos}${['th', 'st', 'nd', 'rd'][pos] || 'th'} in the table · ${opp.tactic.form}, ${STYLES[opp.tactic.style].name}</span></div>
- <p class="note" style="margin:0 0 6px">${tag}${clubLine(opp, null)}</p>${oppStory(opp)}${oppBan ? `<p class="note" style="margin:0 0 6px">🟥 ${esc(oppBan.name)} is suspended for them.</p>` : ''}
+ <p class="note" style="margin:0 0 6px">${h === 0 ? `At ${esc(groundOf(US()))}, about ${crowd(rankOf(opp) <= 3).toLocaleString('en-GB')} fans expected.` : `At ${esc(groundOf(opp))}.`} ${tag}${clubLine(opp, null)}</p>${oppStory(opp)}${oppBan ? `<p class="note" style="margin:0 0 6px">🟥 ${esc(oppBan.name)} is suspended for them.</p>` : ''}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${opp.col === '#eef3f7' ? '#9fb3c8' : opp.col}"></i></div>
  <div class="rowl"><span>Plan: ${US().tactic.form}, ${STYLES[US().tactic.style].name}</span><span>Familiarity ${Math.round(US().fam[US().tactic.style])}</span></div>

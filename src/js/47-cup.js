@@ -112,6 +112,7 @@ const cupToday = () => cupWeek() && G.day === 1 && !!ourTie();
 /* 0 home, 1 away, for our team; the final is on neutral ground */
 const tieHome = t => (t.h === 0 ? 0 : 1);
 const venue = t => (cupFinal() ? 'Neutral ground' : t.h === 0 ? 'Home' : 'Away');
+const cupGround = t => (cupFinal() ? 'the County Ground' : groundOf(cupT(t.h)));
 /* a tie between two other clubs, from their strength; level after ninety minutes means penalties */
 function cupQuick(t) {
   const [H, A] = [cupT(t.h), cupT(t.a)];
@@ -253,7 +254,7 @@ function cupDay(el) {
   el.innerHTML = `${weekStrip()}<div class="rowl"><span>Wednesday · ${CUP_N}, ${CUP_ROUNDS[G.cup.r].toLowerCase()}</span><span>${venue(t)}</span></div>
  <div class="vs">${badgeH(o)}<h2>${esc(o.name)}</h2></div>
  <div class="rowl"><span>${DIV_N[divOf(i)]} · ${o.tactic.form}, ${STYLES[o.tactic.style].name}</span></div>
- <p class="note" style="margin:0 0 6px">${clubLine(o, null)} If it's level after ninety minutes it goes to penalties.</p>
+ <p class="note" style="margin:0 0 6px">At ${esc(cupGround(t))}. ${clubLine(o, null)} If it's level after ninety minutes it goes to penalties.</p>
  ${ban.length ? `<p class="note" style="margin:0 0 6px">🟥 Suspended for this tie: ${ban.map(p => pName(p)).join(', ')}.</p>` : ''}
  <div class="rowl"><span>Your XI</span><span>${ru.toFixed(0)}</span></div><div class="bar"><i style="width:${ru}%"></i></div>
  <div class="rowl"><span>Their XI</span><span>${ro.toFixed(0)}</span></div><div class="bar"><i style="width:${ro}%;background:${o.col === '#eef3f7' ? '#9fb3c8' : o.col}"></i></div>

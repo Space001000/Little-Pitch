@@ -206,6 +206,7 @@ function newSeason() {
       p.inj = 0;
     });
   });
+  namesInUse();
   const news = leagueSummer();
   extSummer();
   clubNewSeason();

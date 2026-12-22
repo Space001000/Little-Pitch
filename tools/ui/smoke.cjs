@@ -48,6 +48,16 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
         await overflow('onb-' + n);
         if (n === 'story') await p.click('#onb [data-o="story"][data-v="under"]');
         if (n === 'club') {
+          /* the dice give another club and stadium name */
+          for (const [b, i] of [
+            ['dname', '#oName'],
+            ['dground', '#oGround']
+          ]) {
+            const was = await p.inputValue(i);
+            await p.click(`#onb [data-o="${b}"]`);
+            if ((await p.inputValue(i)) === was) errs.push(`${b}: the name did not change`);
+          }
+          await shot('onb-club-dice');
           await p.fill('#oName', 'Harbour Wanderers');
           await p.click('#onb [data-o="dice"]');
         }

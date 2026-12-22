@@ -136,6 +136,7 @@ for (const T of G.teams) {
   if (had) autoPick(T);
 }
 for (const T of G.teams) for (const p of T.squad) persona(p);
+namesInUse();
 /* older saves: the Counter style didn't exist yet */
 for (const T of G.teams) if (T.fam && T.fam.counter == null) T.fam.counter = 25;
 const save = () => {

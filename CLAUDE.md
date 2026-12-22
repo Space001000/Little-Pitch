@@ -35,6 +35,8 @@ npm run ui           # UI smoke test, phone and desktop: every tab and Club sect
 
 ## Determinism rules (the checks depend on them)
 - The match engine draws randomness **only** from `R()` (and `rnd`, `ri`, `pick`, `shuffle`, which use it). `startMatch` seeds it, so a seed replays a match exactly, in Node and in the browser.
+- `step()` rounds positions and speeds to single precision (`steady`), because Node and the browsers can differ in the last digit of a sine. Keep it.
+- A new player's name costs one `R()` draw whatever the lists hold (`pickName`), but his strong foot and technique are read from the name, so a longer list still needs a new baseline.
 - Anything visual or cosmetic that must not change a match (looks, animation) uses `RV()`.
 - Never sort with a random comparator (`sort(() => R() - .5)` or `R()` inside a comparator): sort order then differs between JS engines. Use `shuffle`, or draw scores first and then pick.
 - Skipping must follow the same simulation path as watching. `M.skip` may only switch off things that don't touch the simulation (recording for the replay).

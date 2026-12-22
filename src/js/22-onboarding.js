@@ -26,9 +26,87 @@ const TOWNS = [
   'Redbrook',
   'Stanmere',
   'Thornby',
-  'Wexley'
+  'Wexley',
+  'Aldbourne',
+  'Barrowby',
+  'Beckford',
+  'Birchwood',
+  'Blackmere',
+  'Brackley',
+  'Brindleford',
+  'Calderby',
+  'Castlebridge',
+  'Chilworth',
+  'Cobham Green',
+  'Coldbrook',
+  'Cranmoor',
+  'Dalesworth',
+  'Deepdale',
+  'Eastmarsh',
+  'Elmbridge',
+  'Eskdale',
+  'Fallowfield',
+  'Farnby',
+  'Gorsley',
+  'Greystoke',
+  'Hadleigh',
+  'Harrowgate',
+  'Hartsmere',
+  'Hawkridge',
+  'Heathcote',
+  'Hollinford',
+  'Ivybridge',
+  'Kelham',
+  'Kirkmoor',
+  'Langthwaite',
+  'Larkfield',
+  'Linford',
+  'Marlow Bridge',
+  'Medbury',
+  'Netherby',
+  'Newbiggin',
+  'Norbury',
+  'Oakhampton',
+  'Otterburn',
+  'Pebworth',
+  'Ridgeway',
+  'Roxham',
+  'Sandiford',
+  'Selby Moor',
+  'Shepley',
+  'Silverdale',
+  'Southwold',
+  'Stokesley',
+  'Tarnbrook',
+  'Tideswell',
+  'Uppingham',
+  'Westerby',
+  'Whitcombe',
+  'Winterbourne',
+  'Woolston',
+  'Wychford',
+  'Yarnfield'
 ];
-const SUFFIX = ['Town', 'United', 'Athletic', 'Rovers', 'FC', 'Albion', 'Wanderers'];
+const SUFFIX = [
+  'Town',
+  'United',
+  'Athletic',
+  'Rovers',
+  'FC',
+  'Albion',
+  'Wanderers',
+  'City',
+  'County',
+  'Rangers',
+  'Villa',
+  'Harriers',
+  'Borough',
+  'Hotspur',
+  'Swifts',
+  'Olympic',
+  'Vale',
+  'Victoria'
+];
 const GROUNDS = [
   'The Allotments',
   'Mill Lane',
@@ -36,7 +114,44 @@ const GROUNDS = [
   'The Rec',
   'Brewery Field',
   'Church Meadow',
-  'Canal Side'
+  'Canal Side',
+  'Railway Terrace',
+  'Gasworks Lane',
+  'The Old Showground',
+  'Priory Park',
+  'Victoria Road',
+  'Market Street',
+  'Windmill Hill',
+  'The Paddock',
+  'Orchard Road',
+  'Foundry Lane',
+  "King George's Field",
+  'Quarry Road',
+  'Chapel Street',
+  'Tannery Lane',
+  'The Common',
+  'Riverside',
+  'Pottery Lane',
+  "Cricketers' Field",
+  'Bridge Street',
+  'The Drill Hall Ground',
+  'Abbey Road End',
+  'Manor Park',
+  'Rope Walk',
+  'Dairy Lane',
+  'Hospital Fields',
+  'Coronation Park',
+  'The Brickyard',
+  'Signal Box Lane',
+  'Furnace Hill',
+  'Sheepfold Lane',
+  'Colliery Road',
+  'Park Avenue',
+  'The Green',
+  "Weavers' Field",
+  'North Bank',
+  'Lime Kiln Lane',
+  'Harbour View'
 ];
 const WISHES = {
   youth: ['Play our youngsters', "We'd also like to see some of the academy lads get games this year."],
@@ -52,6 +167,13 @@ const JOBS = [
 ];
 let ONB = null;
 const onbPick = a => a[Math.floor(RV() * a.length)];
+/* another one than the one on screen */
+const onbOther = (f, now) => {
+  let x = f();
+  for (let i = 0; i < 9 && x === now; i++) x = f();
+  return x;
+};
+const onbName = () => `${onbPick(TOWNS)} ${onbPick(SUFFIX)}`;
 const autoShort = n =>
   n
     .replace(/[^A-Za-z ]/g, '')
@@ -59,8 +181,7 @@ const autoShort = n =>
     .slice(0, 3)
     .toUpperCase();
 function onbFresh() {
-  const town = onbPick(TOWNS),
-    name = `${town} ${onbPick(SUFFIX)}`;
+  const name = onbName();
   return {
     step: 0,
     story: 'mid',
@@ -324,8 +445,9 @@ function onbClub() {
       ).join('');
   return `${o.edit ? '' : steps(2)}<h2>${o.edit ? 'Edit club' : 'Your club'}</h2>
   <div class="ocols oclub"><div class="ocard opre">${onbBadge(o, 'badge big')}${kit}<div><span class="osb"><i style="background:${o.c1}"></i>${esc((o.short || autoShort(o.name)).toUpperCase())} 0 – 0 ${esc(shortOf(G.teams[1]))}</span><small>On the scoreboard</small></div></div>
-  <div class="oform"><div class="ocard"><p class="olab">Name</p><input id="oName" maxlength="26" value="${esc(o.name)}" aria-label="Club name">
-  <div class="orow"><input id="oShort" maxlength="3" value="${esc(o.short)}" aria-label="Short name" style="width:80px;text-transform:uppercase"><input id="oGround" maxlength="24" value="${esc(o.ground)}" aria-label="Ground"></div></div>
+  <div class="oform"><div class="ocard"><p class="olab">Name</p><div class="orow onm"><input id="oName" maxlength="26" value="${esc(o.name)}" aria-label="Club name"><button class="odice" data-o="dname" aria-label="Another club name" title="Another club name">🎲</button></div>
+  <label class="osl">On the scoreboard <input id="oShort" maxlength="3" value="${esc(o.short)}" aria-label="Short name" style="width:80px;text-transform:uppercase"></label>
+  <p class="olab" style="margin-top:12px">Stadium</p><div class="orow onm"><input id="oGround" maxlength="24" value="${esc(o.ground)}" aria-label="Stadium name"><button class="odice" data-o="dground" aria-label="Another stadium name" title="Another stadium name">🎲</button></div></div>
   <div class="ocard"><p class="olab">Colours</p><div class="oswg">${sw('c1')}</div><small>Second colour</small><div class="oswg">${sw('c2')}</div>
   <p class="onote ${near ? 'warn' : 'ok'}">${near ? `${esc(near.name)} wear a similar colour.` : 'No other club in the league wears this colour.'}</p></div>
   <div class="ocard"><div class="orow" style="justify-content:space-between;align-items:center"><p class="olab">Away kit</p>${o.a1 ? '<button class="odice" data-o="aauto">Pick for me</button>' : '<small>Picked for you</small>'}</div>
@@ -513,6 +635,11 @@ if (typeof addEventListener === 'function') {
       o[k] = v;
     } else if (k === 'aauto') o.a1 = o.a2 = null;
     else if (k === 'emblem') o.emblem = v || null;
+    else if (k === 'dname') {
+      o.name = onbOther(onbName, o.name);
+      o.short = autoShort(o.name);
+      o.shortSet = false;
+    } else if (k === 'dground') o.ground = onbOther(() => onbPick(GROUNDS), o.ground);
     else if (k === 'dice') {
       o.c1 = onbPick(SWATCHES);
       do o.c2 = onbPick(SWATCHES);
