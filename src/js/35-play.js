@@ -163,6 +163,8 @@ function ballStep() {
     b.last = o;
     b.defl = null;
     if (o.gk || (osp < 1.3 && dd < 1.2)) {
+      /* near his own goal a keeper turns away from it with the ball */
+      if (o.gk && Math.abs(o.x - ownGX(o.ti)) < 1.5) o.face = dir(o.ti);
       const fx = o.face || dir(o.ti);
       b.x = o.x + fx * 0.55;
       b.y = o.y + 0.05;
@@ -253,6 +255,8 @@ function ballStep() {
       b.shot = null;
       b.last = k;
       b.defl = { m: s.m, by: k, D: s.D, ast: s.ast };
+      /* he got there in time: the ball is still on the pitch side of the line */
+      b.x = clamp(b.x, 0.2, PW - 0.2);
       b.lastT = M.t;
       b.kid++;
       b.spin = 0;

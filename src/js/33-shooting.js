@@ -39,6 +39,7 @@ function strikeFor(b, gx, ty, hT, v, spin, h0, skid) {
 }
 const SKID_VH = 1.1,
   GK_BODY = 0.8,
+  GK_LINE = 0.3 /* how close to his own goal line a keeper goes */,
   GK_UP = 2.75; /* as high as a keeper gets his hands */
 /* the keeper against that path: he sees it, reacts, covers ground, then dives. Finds the point where he gets
    closest to the ball; mg is how far he falls short there (negative = he gets to it) */
@@ -50,7 +51,8 @@ function keeperMeet(k, F, kind) {
   let best = null;
   for (const q of F.P) {
     const ta = q.t - react;
-    if (q.h > GK_UP) continue;
+    /* too high, or already over the line */
+    if (q.h > GK_UP || q.x < 0.2 || q.x > PW - 0.2) continue;
     const reach =
         /* before he can react, only his body is in the way */
         Math.min(

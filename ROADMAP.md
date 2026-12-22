@@ -160,3 +160,4 @@ shots are few (5–6 a match) and go in often (about 40%).
 - ✅ Running redrawn: eight frames, straight legs with one bend at the knee, stiff boots, a soft bounce.
 - ✅ Names on the pitch: your players' surnames under their feet, with a Names button to switch them off. Goal lines now fit how the goal went in.
 - ✅ Shots and keepers: each shot's flight is worked out with the real ball physics (strikeFor/flight in 33-shooting.js) and the keeper has to reach that path in time (keeperMeet). Low shots skid along the grass, curlers bend about twice as much, chips need a keeper well off his line, and a hard-struck ball leaves a trail along its real path.
+- ✅ Keepers stay in front of their goal line (GK_LINE), so a catch can't end up behind it and turn into an own goal when he passes.

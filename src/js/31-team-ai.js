@@ -659,7 +659,9 @@ function move(m) {
   m.vy += (wy - m.vy) * k;
   /* players stay on the pitch, except the one walking out to fetch the ball for a throw-in or corner */
   const out = M.rs && M.rs.taker === m && !M.rs.carry ? 8 : 0;
-  m.x = clamp(m.x + m.vx * DT, -2 - out, PW + 2 + out);
+  /* a keeper stays on his side of the goal line, so he never carries a caught ball into his own net */
+  const edge = m.gk && !out ? -GK_LINE : 2 + out;
+  m.x = clamp(m.x + m.vx * DT, -edge, PW + edge);
   m.y = clamp(m.y + m.vy * DT, -1 - out, PH + 1 + out);
   const sp = hyp(m.vx, m.vy);
   m.ph += sp * DT * 2.4;

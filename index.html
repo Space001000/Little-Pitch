@@ -9185,7 +9185,9 @@ function move(m) {
   m.vy += (wy - m.vy) * k;
   /* players stay on the pitch, except the one walking out to fetch the ball for a throw-in or corner */
   const out = M.rs && M.rs.taker === m && !M.rs.carry ? 8 : 0;
-  m.x = clamp(m.x + m.vx * DT, -2 - out, PW + 2 + out);
+  /* a keeper stays on his side of the goal line, so he never carries a caught ball into his own net */
+  const edge = m.gk && !out ? -GK_LINE : 2 + out;
+  m.x = clamp(m.x + m.vx * DT, -edge, PW + edge);
   m.y = clamp(m.y + m.vy * DT, -1 - out, PH + 1 + out);
   const sp = hyp(m.vx, m.vy);
   m.ph += sp * DT * 2.4;
@@ -9523,6 +9525,7 @@ function strikeFor(b, gx, ty, hT, v, spin, h0, skid) {
 }
 const SKID_VH = 1.1,
   GK_BODY = 0.8,
+  GK_LINE = 0.3 /* how close to his own goal line a keeper goes */,
   GK_UP = 2.75; /* as high as a keeper gets his hands */
 /* the keeper against that path: he sees it, reacts, covers ground, then dives. Finds the point where he gets
    closest to the ball; mg is how far he falls short there (negative = he gets to it) */
@@ -9534,7 +9537,8 @@ function keeperMeet(k, F, kind) {
   let best = null;
   for (const q of F.P) {
     const ta = q.t - react;
-    if (q.h > GK_UP) continue;
+    /* too high, or already over the line */
+    if (q.h > GK_UP || q.x < 0.2 || q.x > PW - 0.2) continue;
     const reach =
         /* before he can react, only his body is in the way */
         Math.min(
@@ -11771,6 +11775,8 @@ function ballStep() {
     b.last = o;
     b.defl = null;
     if (o.gk || (osp < 1.3 && dd < 1.2)) {
+      /* near his own goal a keeper turns away from it with the ball */
+      if (o.gk && Math.abs(o.x - ownGX(o.ti)) < 1.5) o.face = dir(o.ti);
       const fx = o.face || dir(o.ti);
       b.x = o.x + fx * 0.55;
       b.y = o.y + 0.05;
@@ -11861,6 +11867,8 @@ function ballStep() {
       b.shot = null;
       b.last = k;
       b.defl = { m: s.m, by: k, D: s.D, ast: s.ast };
+      /* he got there in time: the ball is still on the pitch side of the line */
+      b.x = clamp(b.x, 0.2, PW - 0.2);
       b.lastT = M.t;
       b.kid++;
       b.spin = 0;
