@@ -125,6 +125,7 @@ function runSession() {
       grow(p, pf.k, base * 1.2 * GR[p.pot[pf.k]], pops);
       study(p, pf.k, 1.2, notes);
     }
+    p.sess = (p.sess || 0) + 1;
     learnTrait(p, plan.focus, mul, notes);
     p.fit = Math.max(25, p.fit - cost - (pf ? 3 : 0) - (plan.focus === 'fit' ? 3 : 0));
     /* hard sessions carry a small risk; tired legs make it bigger. One knock a week at most, never past the cap */
@@ -137,6 +138,7 @@ function runSession() {
     )
       hurt = p;
   }
+  hintSpot(T);
   if (plan.focus === 'tac') {
     const k = plan.style,
       b = T.fam[k];
@@ -270,7 +272,7 @@ function benchInjured(T, comp = 'lg') {
     for (let j = 11; j < T.squad.length; j++) {
       const q = T.squad[j];
       if (out(q)) continue;
-      const v = rateAt(q, sl[i]) * (1 + 2 * comfort(npFit(q.np, sl[i])));
+      const v = rateAt(q, sl[i]) * (1 + 2 * comfAt(q, sl[i]));
       if (v > bv) {
         bv = v;
         bj = j;

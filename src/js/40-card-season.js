@@ -60,8 +60,8 @@ function openCard(p) {
               : ['Steady form', '–'];
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
-  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}${p.tall ? ' · tall' : ''}${T === US() && captainOf(T.squad.slice(0, 11)) === p ? ' · captain' : ''}</span><span>Ovr ${best(p)}</span></div>
-  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.lastYr ? '<p class="note" style="margin:0 0 6px">This is his last season. He retires in the summer.</p>' : ''}${p.ask ? `<p class="note" style="margin:0 0 6px">${askNote(p)}</p>` : ''}${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
+  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos}${p.np2 ? `, also ${NP_NAME[p.np2].toLowerCase()}` : ''} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}${p.tall ? ' · tall' : ''}${T === US() && captainOf(T.squad.slice(0, 11)) === p ? ' · captain' : ''}</span><span>Ovr ${best(p)}</span></div>
+  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.lastYr ? '<p class="note" style="margin:0 0 6px">This is his last season. He retires in the summer.</p>' : ''}${p.ask ? `<p class="note" style="margin:0 0 6px">${askNote(p)}</p>` : ''}${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${lrnTxt(p) ? `<p class="note" style="margin:0 0 6px">${lrnTxt(p)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
     .join('')}</div>

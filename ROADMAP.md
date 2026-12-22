@@ -153,3 +153,7 @@ shots are few (5–6 a match) and go in often (about 40%).
   all (about 40/35/25 for a mid-table club), an inherited plan, a favourite and a man he never used, dice on the squad
   screen, managers on club pages who can be sacked after a poor season. Auto-pick swaps players until the eleven can't
   get better, and only uses a keeper outfield when there is nobody else.
+- ✅ Learning positions: enough matches in another position and it becomes his own (10 at 21, 20 at 28, hardly past 30),
+  the old one stays as a second. Match growth follows the position played. The assistant now and then suggests one, when
+  a trait and his ratings both point there. The rating on the pitch includes the cost of being out of position.
+- ✅ Club styles follow strength: strong clubs mostly have the ball, weak ones mostly sit deep or go long.

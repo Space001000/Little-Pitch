@@ -56,8 +56,33 @@ const pickW = o => {
   for (const k in o) if ((r -= o[k]) < 0) return k;
   return Object.keys(o)[0];
 };
-/* small clubs mostly sit deep */
-const pickKind = lvl => (lvl <= 46 && R() < 0.6 ? 'deep' : pick(Object.keys(KINDS)));
+/* how a club likes to play depends on how strong it is: big clubs mostly have the ball, small ones mostly sit deep
+   or go long, and the ones in between can be anything. A big club on the counter is the rare exception */
+const TIER = {
+  top: {
+    kind: { deep: 1, wings: 5, pass: 5, long: 1, middle: 4, shoot: 2, attack: 4 },
+    style: { short: 4, wing: 4, shoot: 2, direct: 1, counter: 1 }
+  },
+  mid: {
+    kind: { deep: 1, wings: 1, pass: 1, long: 1, middle: 1, shoot: 1, attack: 1 },
+    style: { short: 1, wing: 1, shoot: 1, direct: 1, counter: 1 }
+  },
+  low: {
+    kind: { deep: 9, wings: 1, pass: 1, long: 5, middle: 1, shoot: 1, attack: 1 },
+    style: { short: 1, wing: 1, shoot: 2, direct: 4, counter: 4 }
+  }
+};
+const TOP_LVL = 53,
+  tierOf = lvl => TIER[lvl >= TOP_LVL ? 'top' : lvl <= 46 ? 'low' : 'mid'];
+/* two of the three strongest clubs both sitting deep */
+function twoDeep(teams) {
+  return (
+    [...teams]
+      .sort((a, b) => rating(b) - rating(a))
+      .slice(0, 3)
+      .filter(T => T.tactic.style === 'counter').length > 1
+  );
+}
 function shapeTo(p, kind) {
   const K = KINDS[kind];
   if (!K || p.pos === 'GK') return p;
@@ -89,7 +114,7 @@ function wantNP(T, ln) {
 function misfits(T, form) {
   const X = { squad: [...T.squad], tactic: { form } };
   autoPick(X, 'fr');
-  return X.squad.slice(0, 11).filter((p, i) => npFit(p.np, FORM[form][i]) < 1).length;
+  return X.squad.slice(0, 11).filter((p, i) => fitAt(p, FORM[form][i]) < 1).length;
 }
 /* the position with the least cover for this club's formation, in words */
 function thinTxt(T) {
@@ -125,13 +150,13 @@ function rollManager(T, odds) {
     form = worst.length ? some(worst) : by(n => -n)[0][0];
   }
   const own = K ? K.st : T.tactic.style,
-    other = pick(Object.keys(STYLES).filter(s => s !== own)),
+    other = pickW({ ...tierOf(T.lvl).style, [own]: 0 }),
     style = R() < { good: 0.85, half: 0.55, bad: 0.25 }[fit] ? own : other;
   return { n: mgrName(), y: ri(1, 5), fit, form, style };
 }
 /* everything that makes a club: its squad, its manager and his plan */
 function buildClub(lvl, story, own) {
-  const kind = pickKind(lvl),
+  const kind = pickW(tierOf(lvl).kind),
     form = pickW(KINDS[kind].f),
     T = { lvl, kind, squad: mkSquad(lvl, form, kind), tactic: { form, style: KINDS[kind].st, ment: 1 } };
   rollTypes(T.squad, lvl, story);
@@ -160,7 +185,7 @@ function inherit(T, story) {
   const g = T.mgr,
     xi = T.squad.slice(0, 11),
     sl = FORM[g.form],
-    off = xi.filter((p, i) => npFit(p.np, sl[i]) < 1),
+    off = xi.filter((p, i) => fitAt(p, sl[i]) < 1),
     who = lastName(g.n);
   delete T.mgr;
   g.y = g.fit === 'bad' ? 1 : { under: ri(1, 2), mid: ri(3, 5), giant: ri(6, 10) }[story];
@@ -220,7 +245,11 @@ function prevMoves() {
   const g = G.prev;
   if (!g || R() > 0.35) return;
   const us = rating(US()),
-    c = G.teams.map((T, i) => [T, i]).filter(([T, i]) => i && (g.fit !== 'good' || rating(T) > us));
+    c = G.teams
+      .map((T, i) => [T, i])
+      .filter(
+        ([T, i]) => i && !(g.style === 'counter' && T.lvl >= TOP_LVL) && (g.fit !== 'good' || rating(T) > us)
+      );
   if (c.length) g.to = pick(c)[1];
 }
 /* settled once the new club starts: he takes his plan with him */
@@ -246,7 +275,7 @@ function prevSettles() {
 function backInPlace(p) {
   if (!p.low) return;
   const i = US().squad.indexOf(p);
-  if (i < 0 || i > 10 || npFit(p.np, FORM[US().tactic.form][i]) < 1) return;
+  if (i < 0 || i > 10 || fitAt(p, FORM[US().tactic.form][i]) < 1) return;
   p.form = clamp((p.form || 0) + 0.15, -1, 1);
   if (p.form >= 0) delete p.low;
 }
@@ -265,11 +294,15 @@ function managersSummer() {
       poor = T.lp >= 7 || T.lp - rank.indexOf(T) - 1 >= 2,
       sack = R() < (poor ? (g.fit === 'good' ? 0.2 : 0.6) : 0),
       stops = !sack && R() < 0.05;
+    aiLearns(T);
     g.y++;
     if (!sack && !stops) return;
-    T.mgr = { ...rollManager(T, [0.45, 0.35, 0.2]), y: 0 };
-    T.tactic.form = T.mgr.form;
-    T.tactic.style = T.mgr.style;
+    for (let n = 0; n < 6; n++) {
+      T.mgr = { ...rollManager(T, [0.45, 0.35, 0.2]), y: 0 };
+      T.tactic.form = T.mgr.form;
+      T.tactic.style = T.mgr.style;
+      if (!twoDeep(G.teams)) break;
+    }
     T.fam[T.mgr.style] = Math.max(T.fam[T.mgr.style] || 0, 45);
     autoPick(T);
     out.push({ club: T.name, old: g.n, n: T.mgr.n, sack });

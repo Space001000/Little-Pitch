@@ -166,7 +166,7 @@ function sprURL(T, p) {
 function renderSquad() {
   const T = US(),
     sl = FORM[T.tactic.form],
-    fitC = i => ['bad', 'near', 'ok'][npFit(T.squad[i].np, sl[i]) * 2],
+    fitC = i => ['bad', 'near', 'ok'][fitAt(T.squad[i], sl[i]) * 2],
     dots = T.squad
       .slice(0, 11)
       .map((p, i) => {
@@ -175,8 +175,8 @@ function renderSquad() {
           want = slotNP(sl[i]),
           role = sl[i][3] === 'AM' ? 'AM' : want,
           f = fitC(i),
-          pos = p.np === role ? role : `${p.np}<i>→</i>${role}`;
-        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${rateAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}${insOn(p) ? INS_MARK : ''}</span><span class="ps"><b>${rateAt(p, sl[i])}</b>${pos}</span></button>`;
+          pos = p.np === role || p.np2 === role ? role : `${p.np}<i>→</i>${role}`;
+        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${showAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}${insOn(p) ? INS_MARK : ''}</span><span class="ps"><b>${showAt(p, sl[i])}</b>${pos}</span></button>`;
       })
       .join(''),
     bench = T.squad
@@ -215,7 +215,7 @@ function renderSquad() {
   return `<div class="phead"><h3>Line-up · ${T.tactic.form}</h3><button id="auto">Auto-pick best XI</button></div>
  <div class="sqtop"><div class="lpitch"><i class="box b1"></i><i class="box b2"></i><i class="half"></i>${dots}</div>
  <div class="bwrap"><p class="note hintl">${hint}</p><h3 class="sm">Bench</h3><div class="bench">${bench}</div>
- <p class="note">Under each name: his rating in that spot, then his natural position, with an arrow to the spot he plays when it differs. Green fits, amber is close, red is out of position.</p></div></div>
+ <p class="note">Under each name: his rating in that spot, then his natural position, with an arrow to the spot he plays when it differs. Green fits, amber is close, red is out of position. Playing away from his position costs him a little, and the rating includes that. He learns a position by playing there.</p></div></div>
  <div class="phead" style="margin-top:16px"><h3>Squad · ${T.squad.length}</h3><span class="sp"></span>
  <div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-sqf="${f}" aria-pressed="${sqF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
  <select id="sqS" aria-label="Sort by">${[
@@ -228,7 +228,7 @@ function renderSquad() {
    .join('')}</select></div>
  <div class="pcards">${list
    .map(({ p, i }) => {
-     const nf = i < 11 ? npFit(p.np, sl[i]) : 1,
+     const nf = i < 11 ? fitAt(p, sl[i]) : 1,
        tags = [
          i < 11 ? `<span class="tg">${sl[i][2]}</span>` : '<span class="tg mute">bench</span>',
          nf === 0 ? '<span class="tg bad">off position</span>' : '',

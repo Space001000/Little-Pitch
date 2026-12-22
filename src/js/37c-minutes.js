@@ -7,6 +7,7 @@ function playedList() {
       ti: m.ti,
       gk: !!m.gk,
       fit,
+      sl: m.sl,
       min: Math.round(90 * clamp((off - (m.on || 0)) / end, 0, 1))
     });
   return [
@@ -15,7 +16,7 @@ function playedList() {
     ...M.ms.map(m => row(m, end, m.fit))
   ];
 }
-/* what a match teaches, by natural position */
+/* what a match teaches, by the position he played */
 const PLAY_STATS = {
   CB: ['tac', 'str'],
   FB: ['pac', 'tac'],
@@ -28,7 +29,7 @@ const PLAY_STATS = {
 function settleMinutes(won, lost) {
   const list = playedList(),
     grew = [];
-  for (const { p, ti, gk, fit, min } of list) {
+  for (const { p, ti, gk, fit, sl, min } of list) {
     const f = min / 90,
       gl = M.scorers.filter(x => x.ti === ti && x.name === p.name).length,
       team = (won[ti] ? 0.2 : lost[ti] ? -0.2 : 0) - (gk ? M.score[1 - ti] * 0.08 : 0),
@@ -42,18 +43,24 @@ function settleMinutes(won, lost) {
     /* match minutes help young players grow */
     if (ti !== 0) continue;
     if (min >= HALF_MIN) backInPlace(p);
-    const ks = gk ? ['ref', 'rch', 'hnd'] : PLAY_STATS[p.np] || ['pas'];
+    const ks = gk ? ['ref', 'rch', 'hnd'] : PLAY_STATS[sl ? slotNP(sl) : p.np] || PLAY_STATS[p.np] || ['pas'];
+    if (!gk && sl) learnSpot(p, slotNP(sl), f);
     for (const k of ks) grow(p, k, 0.18 * f * GR[p.pot[k]] * ageF(p.age) * (p.age <= 23 ? 1 : 0.4), grew);
   }
   M.grew = grew;
+  M.learned = list.filter(x => x.ti === 0 && x.p.newNP).map(x => [x.p, x.p.newNP]);
+  for (const [p] of M.learned) delete p.newNP;
   wantGames(new Map(list.filter(x => x.ti === 0).map(x => [x.p, x.min])));
 }
 function grewHTML() {
-  const by = new Map();
+  const by = new Map(),
+    ln = (M.learned || [])
+      .map(([p, np]) => `<div class="res">🎓 <b>${esc(p.name)}</b> has learned to play ${SPOT_AT[np]}.</div>`)
+      .join('');
   for (const [p, k] of M.grew || []) by.set(p, [...(by.get(p) || []), SN[k]]);
   return by.size
-    ? `<div class="res">📈 Grew from playing: ${[...by].map(([p, ks]) => `<b>${esc(p.name)}</b> (${[...new Set(ks)].join(', ')})`).join(', ')}.</div>`
-    : '';
+    ? `<div class="res">📈 Grew from playing: ${[...by].map(([p, ks]) => `<b>${esc(p.name)}</b> (${[...new Set(ks)].join(', ')})`).join(', ')}.</div>${ln}`
+    : ln;
 }
 
 /* ----- a good player who hardly plays asks for games ----- */

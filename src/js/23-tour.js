@@ -357,6 +357,28 @@ if (typeof addEventListener === 'function')
 /* each: a key (shown once a season), who says it, when it applies, the words, and where it takes you */
 const POINTERS = [
   {
+    k: 'newnp',
+    who: 'asst',
+    when: () => G.npDone && G.npDone.s === G.season && US().squad.some(p => p.id === G.npDone.id),
+    t: () => {
+      const p = US().squad.find(q => q.id === G.npDone.id);
+      return `${esc(p.name)} looks at home ${SPOT_AT[p.np]} now. I'd call him a ${NP_NAME[p.np].toLowerCase()} these days.`;
+    },
+    go: 'squad'
+  },
+  {
+    k: 'tryspot',
+    who: 'asst',
+    when: () =>
+      G.npTry && G.npTry.s === G.season && US().squad.some(p => p.id === G.npTry.id && p.np !== G.npTry.np),
+    t: () =>
+      spotHint(
+        US().squad.find(p => p.id === G.npTry.id),
+        G.npTry
+      ),
+    go: 'squad'
+  },
+  {
     k: 'build',
     who: 'ground',
     when: C => G.pre > 0 && !C.build && C.cash >= 600,

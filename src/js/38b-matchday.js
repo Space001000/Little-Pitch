@@ -7,7 +7,7 @@ function makeSub(m, pIn) {
   const T = teamOf(m.ti),
     pOut = m.p;
   persona(pIn);
-  (M.subOff = M.subOff || []).push({ p: pOut, fit: m.fit, ti: m.ti, gk: m.gk, on: m.on, off: M.t });
+  (M.subOff = M.subOff || []).push({ p: pOut, fit: m.fit, ti: m.ti, gk: m.gk, sl: m.sl, on: m.on, off: M.t });
   M.subs[m.ti]++;
   /* the squad list follows: the new man takes the old one's slot */
   const i = T.squad.indexOf(pOut),
@@ -27,7 +27,7 @@ function makeSub(m, pIn) {
     skill: null,
     carry: null,
     run: 0,
-    cf: comfort(npFit(pIn.np, m.sl)) + (m.ti === M.home ? M.lift || 0 : 0)
+    cf: comfAt(pIn, m.sl) + (m.ti === M.home ? M.lift || 0 : 0)
   });
   say(`🔁 Substitution: ${pIn.name} comes on for ${pOut.name}.`, m.ti === 0);
   giveArmband();
@@ -62,7 +62,7 @@ function aiSubs() {
     bv = -1;
   for (const p of bench) {
     if (p.pos === 'GK') continue;
-    const v = rateAt(p, m.sl) * (1 + 2 * comfort(npFit(p.np, m.sl)));
+    const v = rateAt(p, m.sl) * (1 + 2 * comfAt(p, m.sl));
     if (v > bv) {
       bv = v;
       best = p;
@@ -90,7 +90,7 @@ function subsHTML() {
      ? bench
          .map(
            p =>
-             `<button class="opt subp" data-sin="${p.id}" ${left && subSel ? '' : 'disabled'}><b>${pName(p)}</b><span>${p.np} · ${subSel ? rateAt(p, subSel.sl) : best(p)} in that slot</span><span>${fitTag(p.fit)}</span></button>`
+             `<button class="opt subp" data-sin="${p.id}" ${left && subSel ? '' : 'disabled'}><b>${pName(p)}</b><span>${p.np} · ${subSel ? showAt(p, subSel.sl) : best(p)} in that slot</span><span>${fitTag(p.fit)}</span></button>`
          )
          .join('')
      : '<p class="note">Nobody left on the bench.</p>'

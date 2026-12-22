@@ -76,6 +76,17 @@ const npFit = (np, s) => {
 };
 /* comfort: a small edge in his own position, a clear handicap out of it */
 const comfort = f => (f === 1 ? 0.03 : f === 0.5 ? 0 : -0.06);
+/* the same for a player: his own position, or the one he played before it (p.np2) */
+const fitAt = (p, s) => (p.np2 ? Math.max(npFit(p.np, s), npFit(p.np2, s)) : npFit(p.np, s));
+/* a position he is learning feels better with every match he plays there */
+function comfAt(p, s) {
+  const c = comfort(fitAt(p, s)),
+    at = slotNP(s),
+    done = p.lrn && p.lrn[at];
+  return done ? c + (0.03 - c) * clamp(done / lrnNeed(p, at), 0, 1) : Math.min(c, 0.03);
+}
+/* his rating in a spot with the cost of being out of position in it: the number shown, so spots can be compared */
+const showAt = (p, s) => Math.round((rateAt(p, s) * (1 + 2 * comfAt(p, s))) / 1.06);
 /* old saves: read a natural position off the stats, without touching them */
 function npFromStats(p) {
   if (p.pos === 'GK') return 'GK';

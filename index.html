@@ -3642,6 +3642,17 @@ const npFit = (np, s) => {
 };
 /* comfort: a small edge in his own position, a clear handicap out of it */
 const comfort = f => (f === 1 ? 0.03 : f === 0.5 ? 0 : -0.06);
+/* the same for a player: his own position, or the one he played before it (p.np2) */
+const fitAt = (p, s) => (p.np2 ? Math.max(npFit(p.np, s), npFit(p.np2, s)) : npFit(p.np, s));
+/* a position he is learning feels better with every match he plays there */
+function comfAt(p, s) {
+  const c = comfort(fitAt(p, s)),
+    at = slotNP(s),
+    done = p.lrn && p.lrn[at];
+  return done ? c + (0.03 - c) * clamp(done / lrnNeed(p, at), 0, 1) : Math.min(c, 0.03);
+}
+/* his rating in a spot with the cost of being out of position in it: the number shown, so spots can be compared */
+const showAt = (p, s) => Math.round((rateAt(p, s) * (1 + 2 * comfAt(p, s))) / 1.06);
 /* old saves: read a natural position off the stats, without touching them */
 function npFromStats(p) {
   if (p.pos === 'GK') return 'GK';
@@ -4389,8 +4400,33 @@ const pickW = o => {
   for (const k in o) if ((r -= o[k]) < 0) return k;
   return Object.keys(o)[0];
 };
-/* small clubs mostly sit deep */
-const pickKind = lvl => (lvl <= 46 && R() < 0.6 ? 'deep' : pick(Object.keys(KINDS)));
+/* how a club likes to play depends on how strong it is: big clubs mostly have the ball, small ones mostly sit deep
+   or go long, and the ones in between can be anything. A big club on the counter is the rare exception */
+const TIER = {
+  top: {
+    kind: { deep: 1, wings: 5, pass: 5, long: 1, middle: 4, shoot: 2, attack: 4 },
+    style: { short: 4, wing: 4, shoot: 2, direct: 1, counter: 1 }
+  },
+  mid: {
+    kind: { deep: 1, wings: 1, pass: 1, long: 1, middle: 1, shoot: 1, attack: 1 },
+    style: { short: 1, wing: 1, shoot: 1, direct: 1, counter: 1 }
+  },
+  low: {
+    kind: { deep: 9, wings: 1, pass: 1, long: 5, middle: 1, shoot: 1, attack: 1 },
+    style: { short: 1, wing: 1, shoot: 2, direct: 4, counter: 4 }
+  }
+};
+const TOP_LVL = 53,
+  tierOf = lvl => TIER[lvl >= TOP_LVL ? 'top' : lvl <= 46 ? 'low' : 'mid'];
+/* two of the three strongest clubs both sitting deep */
+function twoDeep(teams) {
+  return (
+    [...teams]
+      .sort((a, b) => rating(b) - rating(a))
+      .slice(0, 3)
+      .filter(T => T.tactic.style === 'counter').length > 1
+  );
+}
 function shapeTo(p, kind) {
   const K = KINDS[kind];
   if (!K || p.pos === 'GK') return p;
@@ -4422,7 +4458,7 @@ function wantNP(T, ln) {
 function misfits(T, form) {
   const X = { squad: [...T.squad], tactic: { form } };
   autoPick(X, 'fr');
-  return X.squad.slice(0, 11).filter((p, i) => npFit(p.np, FORM[form][i]) < 1).length;
+  return X.squad.slice(0, 11).filter((p, i) => fitAt(p, FORM[form][i]) < 1).length;
 }
 /* the position with the least cover for this club's formation, in words */
 function thinTxt(T) {
@@ -4458,13 +4494,13 @@ function rollManager(T, odds) {
     form = worst.length ? some(worst) : by(n => -n)[0][0];
   }
   const own = K ? K.st : T.tactic.style,
-    other = pick(Object.keys(STYLES).filter(s => s !== own)),
+    other = pickW({ ...tierOf(T.lvl).style, [own]: 0 }),
     style = R() < { good: 0.85, half: 0.55, bad: 0.25 }[fit] ? own : other;
   return { n: mgrName(), y: ri(1, 5), fit, form, style };
 }
 /* everything that makes a club: its squad, its manager and his plan */
 function buildClub(lvl, story, own) {
-  const kind = pickKind(lvl),
+  const kind = pickW(tierOf(lvl).kind),
     form = pickW(KINDS[kind].f),
     T = { lvl, kind, squad: mkSquad(lvl, form, kind), tactic: { form, style: KINDS[kind].st, ment: 1 } };
   rollTypes(T.squad, lvl, story);
@@ -4493,7 +4529,7 @@ function inherit(T, story) {
   const g = T.mgr,
     xi = T.squad.slice(0, 11),
     sl = FORM[g.form],
-    off = xi.filter((p, i) => npFit(p.np, sl[i]) < 1),
+    off = xi.filter((p, i) => fitAt(p, sl[i]) < 1),
     who = lastName(g.n);
   delete T.mgr;
   g.y = g.fit === 'bad' ? 1 : { under: ri(1, 2), mid: ri(3, 5), giant: ri(6, 10) }[story];
@@ -4553,7 +4589,11 @@ function prevMoves() {
   const g = G.prev;
   if (!g || R() > 0.35) return;
   const us = rating(US()),
-    c = G.teams.map((T, i) => [T, i]).filter(([T, i]) => i && (g.fit !== 'good' || rating(T) > us));
+    c = G.teams
+      .map((T, i) => [T, i])
+      .filter(
+        ([T, i]) => i && !(g.style === 'counter' && T.lvl >= TOP_LVL) && (g.fit !== 'good' || rating(T) > us)
+      );
   if (c.length) g.to = pick(c)[1];
 }
 /* settled once the new club starts: he takes his plan with him */
@@ -4579,7 +4619,7 @@ function prevSettles() {
 function backInPlace(p) {
   if (!p.low) return;
   const i = US().squad.indexOf(p);
-  if (i < 0 || i > 10 || npFit(p.np, FORM[US().tactic.form][i]) < 1) return;
+  if (i < 0 || i > 10 || fitAt(p, FORM[US().tactic.form][i]) < 1) return;
   p.form = clamp((p.form || 0) + 0.15, -1, 1);
   if (p.form >= 0) delete p.low;
 }
@@ -4598,11 +4638,15 @@ function managersSummer() {
       poor = T.lp >= 7 || T.lp - rank.indexOf(T) - 1 >= 2,
       sack = R() < (poor ? (g.fit === 'good' ? 0.2 : 0.6) : 0),
       stops = !sack && R() < 0.05;
+    aiLearns(T);
     g.y++;
     if (!sack && !stops) return;
-    T.mgr = { ...rollManager(T, [0.45, 0.35, 0.2]), y: 0 };
-    T.tactic.form = T.mgr.form;
-    T.tactic.style = T.mgr.style;
+    for (let n = 0; n < 6; n++) {
+      T.mgr = { ...rollManager(T, [0.45, 0.35, 0.2]), y: 0 };
+      T.tactic.form = T.mgr.form;
+      T.tactic.style = T.mgr.style;
+      if (!twoDeep(G.teams)) break;
+    }
     T.fam[T.mgr.style] = Math.max(T.fam[T.mgr.style] || 0, 45);
     autoPick(T);
     out.push({ club: T.name, old: g.n, n: T.mgr.n, sack });
@@ -4653,7 +4697,7 @@ function autoPick(T, comp = 'lg') {
     xi = [];
   const ord = sl.map((s, i) => i).sort((a, b) => (sl[a][2] === 'GK' ? 0 : 1) - (sl[b][2] === 'GK' ? 0 : 1)),
     worth = (p, s) =>
-      rateAt(p, s) * (1 + 2 * comfort(npFit(p.np, s))) * (0.55 + (0.45 * p.fit) / 100) -
+      rateAt(p, s) * (1 + 2 * comfAt(p, s)) * (0.55 + (0.45 * p.fit) / 100) -
       (avail(p, comp) ? 0 : 1000) -
       /* a keeper outfield, or an outfield player in goal, only when there is nobody else */
       ((p.pos === 'GK') === (s[2] === 'GK') ? 0 : 300);
@@ -4703,8 +4747,7 @@ function keepXI(T, xi0) {
   xi.forEach((p, i) => {
     if (p || !rest.length) return;
     const fit = q =>
-      rateAt(q, sl[i]) * (1 + 2 * comfort(npFit(q.np, sl[i]))) * (0.55 + (0.45 * q.fit) / 100) -
-      (avail(q) ? 0 : 1000);
+      rateAt(q, sl[i]) * (1 + 2 * comfAt(q, sl[i])) * (0.55 + (0.45 * q.fit) / 100) - (avail(q) ? 0 : 1000);
     const q = [...rest].sort((a, b) => fit(b) - fit(a))[0];
     xi[i] = q;
     rest.splice(rest.indexOf(q), 1);
@@ -4767,6 +4810,13 @@ function newGame(story = 'mid') {
     if (i === 0) prev = inherit(T, story);
     return T;
   });
+  /* never two of the top three sitting deep: the strongest of them plays something else */
+  for (let n = 0; n < 12 && twoDeep(teams); n++) {
+    const T = teams
+      .filter((X, i) => i && X.tactic.style === 'counter')
+      .sort((a, b) => rating(b) - rating(a))[0];
+    Object.assign(T, buildClub(T.lvl, storyOfLvl(T.lvl)));
+  }
   return {
     v: 1,
     season: 1,
@@ -6416,7 +6466,7 @@ function sprURL(T, p) {
 function renderSquad() {
   const T = US(),
     sl = FORM[T.tactic.form],
-    fitC = i => ['bad', 'near', 'ok'][npFit(T.squad[i].np, sl[i]) * 2],
+    fitC = i => ['bad', 'near', 'ok'][fitAt(T.squad[i], sl[i]) * 2],
     dots = T.squad
       .slice(0, 11)
       .map((p, i) => {
@@ -6425,8 +6475,8 @@ function renderSquad() {
           want = slotNP(sl[i]),
           role = sl[i][3] === 'AM' ? 'AM' : want,
           f = fitC(i),
-          pos = p.np === role ? role : `${p.np}<i>→</i>${role}`;
-        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${rateAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}${insOn(p) ? INS_MARK : ''}</span><span class="ps"><b>${rateAt(p, sl[i])}</b>${pos}</span></button>`;
+          pos = p.np === role || p.np2 === role ? role : `${p.np}<i>→</i>${role}`;
+        return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${showAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}${insOn(p) ? INS_MARK : ''}</span><span class="ps"><b>${showAt(p, sl[i])}</b>${pos}</span></button>`;
       })
       .join(''),
     bench = T.squad
@@ -6465,7 +6515,7 @@ function renderSquad() {
   return `<div class="phead"><h3>Line-up · ${T.tactic.form}</h3><button id="auto">Auto-pick best XI</button></div>
  <div class="sqtop"><div class="lpitch"><i class="box b1"></i><i class="box b2"></i><i class="half"></i>${dots}</div>
  <div class="bwrap"><p class="note hintl">${hint}</p><h3 class="sm">Bench</h3><div class="bench">${bench}</div>
- <p class="note">Under each name: his rating in that spot, then his natural position, with an arrow to the spot he plays when it differs. Green fits, amber is close, red is out of position.</p></div></div>
+ <p class="note">Under each name: his rating in that spot, then his natural position, with an arrow to the spot he plays when it differs. Green fits, amber is close, red is out of position. Playing away from his position costs him a little, and the rating includes that. He learns a position by playing there.</p></div></div>
  <div class="phead" style="margin-top:16px"><h3>Squad · ${T.squad.length}</h3><span class="sp"></span>
  <div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-sqf="${f}" aria-pressed="${sqF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
  <select id="sqS" aria-label="Sort by">${[
@@ -6478,7 +6528,7 @@ function renderSquad() {
    .join('')}</select></div>
  <div class="pcards">${list
    .map(({ p, i }) => {
-     const nf = i < 11 ? npFit(p.np, sl[i]) : 1,
+     const nf = i < 11 ? fitAt(p, sl[i]) : 1,
        tags = [
          i < 11 ? `<span class="tg">${sl[i][2]}</span>` : '<span class="tg mute">bench</span>',
          nf === 0 ? '<span class="tg bad">off position</span>' : '',
@@ -7305,9 +7355,12 @@ function onbAges(T, story) {
 function onbReroll() {
   const T = US(),
     story = G.story;
-  T.squad = [];
-  namesInUse();
-  Object.assign(T, buildClub(STORIES[story].lvl, story, true));
+  for (let n = 0; n < 8; n++) {
+    T.squad = [];
+    namesInUse();
+    Object.assign(T, buildClub(STORIES[story].lvl, story, true));
+    if (!twoDeep(G.teams)) break;
+  }
   G.prev = inherit(T, story);
   onbAges(T, story);
   prevMoves();
@@ -7362,7 +7415,8 @@ function clubLine(T, champ) {
       direct: 'Play it long and early.',
       wing: 'Use the wings a lot.',
       shoot: 'Shoot from distance whenever they can.',
-      counter: 'Sit deep and counter.'
+      counter:
+        T.lvl >= TOP_LVL ? 'They let you have the ball and catch you on the break.' : 'Sit deep and counter.'
     }[T.tactic.style],
     age = T.squad.reduce((a, p) => a + p.age, 0) / T.squad.length;
   return `${T === champ ? 'Champions last season. ' : ''}${sty}${age > 28 ? ' An experienced squad.' : age < 23.5 ? ' A young squad.' : ''}`;
@@ -8092,6 +8146,28 @@ if (typeof addEventListener === 'function')
 /* each: a key (shown once a season), who says it, when it applies, the words, and where it takes you */
 const POINTERS = [
   {
+    k: 'newnp',
+    who: 'asst',
+    when: () => G.npDone && G.npDone.s === G.season && US().squad.some(p => p.id === G.npDone.id),
+    t: () => {
+      const p = US().squad.find(q => q.id === G.npDone.id);
+      return `${esc(p.name)} looks at home ${SPOT_AT[p.np]} now. I'd call him a ${NP_NAME[p.np].toLowerCase()} these days.`;
+    },
+    go: 'squad'
+  },
+  {
+    k: 'tryspot',
+    who: 'asst',
+    when: () =>
+      G.npTry && G.npTry.s === G.season && US().squad.some(p => p.id === G.npTry.id && p.np !== G.npTry.np),
+    t: () =>
+      spotHint(
+        US().squad.find(p => p.id === G.npTry.id),
+        G.npTry
+      ),
+    go: 'squad'
+  },
+  {
     k: 'build',
     who: 'ground',
     when: C => G.pre > 0 && !C.build && C.cash >= 600,
@@ -8304,7 +8380,7 @@ function startMatch(fr, cup) {
         p,
         ti,
         sl: sl[i],
-        cf: comfort(npFit(p.np, sl[i])) + (ti === M.home ? M.lift : 0),
+        cf: comfAt(p, sl[i]) + (ti === M.home ? M.lift : 0),
         gk: sl[i][2] === 'GK',
         x: 0,
         y: 0,
@@ -13671,6 +13747,7 @@ function playedList() {
       ti: m.ti,
       gk: !!m.gk,
       fit,
+      sl: m.sl,
       min: Math.round(90 * clamp((off - (m.on || 0)) / end, 0, 1))
     });
   return [
@@ -13679,7 +13756,7 @@ function playedList() {
     ...M.ms.map(m => row(m, end, m.fit))
   ];
 }
-/* what a match teaches, by natural position */
+/* what a match teaches, by the position he played */
 const PLAY_STATS = {
   CB: ['tac', 'str'],
   FB: ['pac', 'tac'],
@@ -13692,7 +13769,7 @@ const PLAY_STATS = {
 function settleMinutes(won, lost) {
   const list = playedList(),
     grew = [];
-  for (const { p, ti, gk, fit, min } of list) {
+  for (const { p, ti, gk, fit, sl, min } of list) {
     const f = min / 90,
       gl = M.scorers.filter(x => x.ti === ti && x.name === p.name).length,
       team = (won[ti] ? 0.2 : lost[ti] ? -0.2 : 0) - (gk ? M.score[1 - ti] * 0.08 : 0),
@@ -13706,18 +13783,24 @@ function settleMinutes(won, lost) {
     /* match minutes help young players grow */
     if (ti !== 0) continue;
     if (min >= HALF_MIN) backInPlace(p);
-    const ks = gk ? ['ref', 'rch', 'hnd'] : PLAY_STATS[p.np] || ['pas'];
+    const ks = gk ? ['ref', 'rch', 'hnd'] : PLAY_STATS[sl ? slotNP(sl) : p.np] || PLAY_STATS[p.np] || ['pas'];
+    if (!gk && sl) learnSpot(p, slotNP(sl), f);
     for (const k of ks) grow(p, k, 0.18 * f * GR[p.pot[k]] * ageF(p.age) * (p.age <= 23 ? 1 : 0.4), grew);
   }
   M.grew = grew;
+  M.learned = list.filter(x => x.ti === 0 && x.p.newNP).map(x => [x.p, x.p.newNP]);
+  for (const [p] of M.learned) delete p.newNP;
   wantGames(new Map(list.filter(x => x.ti === 0).map(x => [x.p, x.min])));
 }
 function grewHTML() {
-  const by = new Map();
+  const by = new Map(),
+    ln = (M.learned || [])
+      .map(([p, np]) => `<div class="res">🎓 <b>${esc(p.name)}</b> has learned to play ${SPOT_AT[np]}.</div>`)
+      .join('');
   for (const [p, k] of M.grew || []) by.set(p, [...(by.get(p) || []), SN[k]]);
   return by.size
-    ? `<div class="res">📈 Grew from playing: ${[...by].map(([p, ks]) => `<b>${esc(p.name)}</b> (${[...new Set(ks)].join(', ')})`).join(', ')}.</div>`
-    : '';
+    ? `<div class="res">📈 Grew from playing: ${[...by].map(([p, ks]) => `<b>${esc(p.name)}</b> (${[...new Set(ks)].join(', ')})`).join(', ')}.</div>${ln}`
+    : ln;
 }
 
 /* ----- a good player who hardly plays asks for games ----- */
@@ -13792,6 +13875,112 @@ function minutesNewSeason() {
       delete p.out;
       delete p.mins;
     }
+}
+
+/* ===== 37d-positions.js ===== */
+/* ---------- learning a position: play somewhere often enough and it becomes yours ----------
+   p.lrn: matches played per position he is learning. When he has enough, that becomes his natural position
+   (p.np) and the old one stays with him (p.np2). */
+const SPOT_AT = {
+  CB: 'at centre-back',
+  FB: 'at full-back',
+  DM: 'in front of the back four',
+  CM: 'in central midfield',
+  W: 'on the wing',
+  ST: 'up front'
+};
+/* how far a position that isn't next to his own is from him */
+const FAR_SPOT = 2.5;
+/* full matches it takes: 10 at 21, 20 at 28, and past 30 it hardly happens */
+function lrnNeed(p, np) {
+  const a = p.age,
+    n = a <= 21 ? 10 : a <= 28 ? 10 + ((a - 21) * 10) / 7 : a <= 30 ? 20 + (a - 28) * 5 : 30 + (a - 30) * 10;
+  return Math.round(
+    n * ((NP_NEAR[p.np] || []).includes(np) || (NP_NEAR[p.np2] || []).includes(np) ? 1 : FAR_SPOT)
+  );
+}
+function learnSpot(p, np, f) {
+  if (p.pos === 'GK' || np === 'GK' || np === p.np || np === p.np2) return;
+  p.lrn = p.lrn || {};
+  p.lrn[np] = +((p.lrn[np] || 0) + f).toFixed(2);
+  if (p.lrn[np] >= lrnNeed(p, np)) {
+    becomes(p, np);
+    p.newNP = np;
+    G.npDone = { id: p.id, s: G.season };
+    if (G.ptr) delete G.ptr.newnp;
+  }
+}
+function becomes(p, np) {
+  p.np2 = p.np;
+  p.np = np;
+  if (np === 'CB' || np === 'FB') p.pos = 'DF';
+  else if (np === 'DM' || np === 'CM') p.pos = 'MF';
+  else if (np === 'ST') p.pos = 'FW';
+  else if (p.pos === 'DF') p.pos = 'MF';
+  delete p.lrn;
+}
+/* on his card: the position he is furthest along with */
+function lrnTxt(p) {
+  const l = Object.entries(p.lrn || {}).sort((a, b) => b[1] / lrnNeed(p, b[0]) - a[1] / lrnNeed(p, a[0]))[0];
+  if (!l || l[1] < 1) return '';
+  return `Learning ${NP_NAME[l[0]].toLowerCase()}: ${Math.floor(l[1])} of ${lrnNeed(p, l[0])} matches.`;
+}
+/* other clubs, once a summer: a man who spent the season in another position may have become that */
+function aiLearns(T) {
+  const sl = FORM[T.tactic.form];
+  T.squad.slice(0, 11).forEach((p, i) => {
+    if (p.pos === 'GK' || sl[i][2] === 'GK' || fitAt(p, sl[i]) !== 0.5) return;
+    if (R() < (p.age <= 23 ? 0.5 : p.age <= 28 ? 0.25 : 0.05)) becomes(p, slotNP(sl[i]));
+  });
+}
+
+/* ----- the assistant sees a player who might suit another position -----
+   Only when a trait and his ratings both point there, once per player, and not more than one every few weeks */
+const SPOT_TR = {
+  inside: ['W'],
+  crosser: ['W', 'FB'],
+  show: ['W'],
+  poacher: ['ST'],
+  play: ['CM'],
+  wall: ['CB', 'DM'],
+  aerial: ['CB', 'ST']
+};
+/* these traits only come alive out wide, so he may be a touch weaker there on paper */
+const SPOT_WIDE = ['inside', 'crosser'];
+const HINT_SESS = 6,
+  HINT_GAP = 3;
+const weekNo = () => (G.season - 1) * 20 + G.week + (G.pre ? 0 : 3);
+function hintSpot(T) {
+  if (G.npTry && weekNo() - G.npTry.wk < HINT_GAP) return;
+  const c = [];
+  for (const p of T.squad) {
+    if (p.npH || p.pos === 'GK' || p.age > 29 || (p.sess || 0) < HINT_SESS || p.lastYr) continue;
+    for (const t of p.tr || [])
+      for (const np of SPOT_TR[t.id] || []) {
+        if (np === p.np || np === p.np2 || !(NP_NEAR[p.np] || []).includes(np)) continue;
+        if (((p.lrn || {})[np] || 0) >= 1) continue;
+        const d = ovrNP(p, np) - ovrNP(p, p.np);
+        if (d >= (SPOT_WIDE.includes(t.id) ? -2 : 1)) c.push({ p, np, tr: t.id, d });
+      }
+  }
+  if (!c.length) return;
+  const b = c.sort((x, y) => y.d - x.d)[0];
+  b.p.npH = 1;
+  G.npTry = { id: b.p.id, np: b.np, tr: b.tr, wk: weekNo(), s: G.season };
+  if (G.ptr) delete G.ptr.tryspot;
+}
+function spotHint(p, h) {
+  /* who cuts in starts on the side of his weaker foot, who crosses on the side of his stronger one */
+  const side = (p.ft === 'L') === (h.tr === 'inside') ? 'right' : 'left',
+    n = esc(p.name);
+  return {
+    W: `${n} keeps drifting out to the ${side} in training. Might be worth trying him there.`,
+    FB: `${n} is always overlapping down the ${side} in training. He might make a full-back.`,
+    ST: `${n} keeps turning up in front of goal in training. Might be worth trying him up front.`,
+    CM: `${n} sees passes in training that the others don't. I'd like to see him in central midfield.`,
+    DM: `${n} wins the ball back all session long. He might do well in front of the back four.`,
+    CB: `Nobody gets past ${n} in training. Might be worth trying him at centre-back.`
+  }[h.np];
 }
 
 /* ===== 38-counter.js ===== */
@@ -13991,7 +14180,7 @@ function makeSub(m, pIn) {
   const T = teamOf(m.ti),
     pOut = m.p;
   persona(pIn);
-  (M.subOff = M.subOff || []).push({ p: pOut, fit: m.fit, ti: m.ti, gk: m.gk, on: m.on, off: M.t });
+  (M.subOff = M.subOff || []).push({ p: pOut, fit: m.fit, ti: m.ti, gk: m.gk, sl: m.sl, on: m.on, off: M.t });
   M.subs[m.ti]++;
   /* the squad list follows: the new man takes the old one's slot */
   const i = T.squad.indexOf(pOut),
@@ -14011,7 +14200,7 @@ function makeSub(m, pIn) {
     skill: null,
     carry: null,
     run: 0,
-    cf: comfort(npFit(pIn.np, m.sl)) + (m.ti === M.home ? M.lift || 0 : 0)
+    cf: comfAt(pIn, m.sl) + (m.ti === M.home ? M.lift || 0 : 0)
   });
   say(`🔁 Substitution: ${pIn.name} comes on for ${pOut.name}.`, m.ti === 0);
   giveArmband();
@@ -14046,7 +14235,7 @@ function aiSubs() {
     bv = -1;
   for (const p of bench) {
     if (p.pos === 'GK') continue;
-    const v = rateAt(p, m.sl) * (1 + 2 * comfort(npFit(p.np, m.sl)));
+    const v = rateAt(p, m.sl) * (1 + 2 * comfAt(p, m.sl));
     if (v > bv) {
       bv = v;
       best = p;
@@ -14074,7 +14263,7 @@ function subsHTML() {
      ? bench
          .map(
            p =>
-             `<button class="opt subp" data-sin="${p.id}" ${left && subSel ? '' : 'disabled'}><b>${pName(p)}</b><span>${p.np} · ${subSel ? rateAt(p, subSel.sl) : best(p)} in that slot</span><span>${fitTag(p.fit)}</span></button>`
+             `<button class="opt subp" data-sin="${p.id}" ${left && subSel ? '' : 'disabled'}><b>${pName(p)}</b><span>${p.np} · ${subSel ? showAt(p, subSel.sl) : best(p)} in that slot</span><span>${fitTag(p.fit)}</span></button>`
          )
          .join('')
      : '<p class="note">Nobody left on the bench.</p>'
@@ -14794,8 +14983,8 @@ function openCard(p) {
               : ['Steady form', '–'];
   const cn = (CELE.find(c => c[0] === p.cele) || CELE[0])[1];
   openModal(`<div class="pcard"><canvas id="cardSpr" width="84" height="126" aria-label="${esc(p.name)}"></canvas><div>
-  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}${p.tall ? ' · tall' : ''}${T === US() && captainOf(T.squad.slice(0, 11)) === p ? ' · captain' : ''}</span><span>Ovr ${best(p)}</span></div>
-  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.lastYr ? '<p class="note" style="margin:0 0 6px">This is his last season. He retires in the summer.</p>' : ''}${p.ask ? `<p class="note" style="margin:0 0 6px">${askNote(p)}</p>` : ''}${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
+  <div class="rowl"><span>#${p.num} · ${NP_NAME[p.np] || p.pos}${p.np2 ? `, also ${NP_NAME[p.np2].toLowerCase()}` : ''} · age ${p.age}${p.nat ? ' · ' + (NATIONS.find(n => n.c === p.nat) || {}).n : ''} · ${FOOT_NAME[p.ft] || ''}${p.tall ? ' · tall' : ''}${T === US() && captainOf(T.squad.slice(0, 11)) === p ? ' · captain' : ''}</span><span>Ovr ${best(p)}</span></div>
+  <h2 style="margin:2px 0 6px">${esc(p.first)} ${esc(p.name)}</h2>${p.lastYr ? '<p class="note" style="margin:0 0 6px">This is his last season. He retires in the summer.</p>' : ''}${p.ask ? `<p class="note" style="margin:0 0 6px">${askNote(p)}</p>` : ''}${p.note ? `<p class="note" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}${lrnTxt(p) ? `<p class="note" style="margin:0 0 6px">${lrnTxt(p)}</p>` : ''}${typeKnown(p) && p.story ? `<p class="note" style="margin:0 0 6px">${esc(p.story)}</p>` : ''}
   <div class="tags">${descr(p)
     .map(([, l, t]) => `<span class="tag" title="${esc(t)}">${l}</span>`)
     .join('')}</div>
@@ -15084,6 +15273,7 @@ function runSession() {
       grow(p, pf.k, base * 1.2 * GR[p.pot[pf.k]], pops);
       study(p, pf.k, 1.2, notes);
     }
+    p.sess = (p.sess || 0) + 1;
     learnTrait(p, plan.focus, mul, notes);
     p.fit = Math.max(25, p.fit - cost - (pf ? 3 : 0) - (plan.focus === 'fit' ? 3 : 0));
     /* hard sessions carry a small risk; tired legs make it bigger. One knock a week at most, never past the cap */
@@ -15096,6 +15286,7 @@ function runSession() {
     )
       hurt = p;
   }
+  hintSpot(T);
   if (plan.focus === 'tac') {
     const k = plan.style,
       b = T.fam[k];
@@ -15229,7 +15420,7 @@ function benchInjured(T, comp = 'lg') {
     for (let j = 11; j < T.squad.length; j++) {
       const q = T.squad[j];
       if (out(q)) continue;
-      const v = rateAt(q, sl[i]) * (1 + 2 * comfort(npFit(q.np, sl[i])));
+      const v = rateAt(q, sl[i]) * (1 + 2 * comfAt(q, sl[i]));
       if (v > bv) {
         bv = v;
         bj = j;

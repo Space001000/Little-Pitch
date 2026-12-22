@@ -32,7 +32,7 @@ function autoPick(T, comp = 'lg') {
     xi = [];
   const ord = sl.map((s, i) => i).sort((a, b) => (sl[a][2] === 'GK' ? 0 : 1) - (sl[b][2] === 'GK' ? 0 : 1)),
     worth = (p, s) =>
-      rateAt(p, s) * (1 + 2 * comfort(npFit(p.np, s))) * (0.55 + (0.45 * p.fit) / 100) -
+      rateAt(p, s) * (1 + 2 * comfAt(p, s)) * (0.55 + (0.45 * p.fit) / 100) -
       (avail(p, comp) ? 0 : 1000) -
       /* a keeper outfield, or an outfield player in goal, only when there is nobody else */
       ((p.pos === 'GK') === (s[2] === 'GK') ? 0 : 300);
@@ -82,8 +82,7 @@ function keepXI(T, xi0) {
   xi.forEach((p, i) => {
     if (p || !rest.length) return;
     const fit = q =>
-      rateAt(q, sl[i]) * (1 + 2 * comfort(npFit(q.np, sl[i]))) * (0.55 + (0.45 * q.fit) / 100) -
-      (avail(q) ? 0 : 1000);
+      rateAt(q, sl[i]) * (1 + 2 * comfAt(q, sl[i])) * (0.55 + (0.45 * q.fit) / 100) - (avail(q) ? 0 : 1000);
     const q = [...rest].sort((a, b) => fit(b) - fit(a))[0];
     xi[i] = q;
     rest.splice(rest.indexOf(q), 1);
@@ -146,6 +145,13 @@ function newGame(story = 'mid') {
     if (i === 0) prev = inherit(T, story);
     return T;
   });
+  /* never two of the top three sitting deep: the strongest of them plays something else */
+  for (let n = 0; n < 12 && twoDeep(teams); n++) {
+    const T = teams
+      .filter((X, i) => i && X.tactic.style === 'counter')
+      .sort((a, b) => rating(b) - rating(a))[0];
+    Object.assign(T, buildClub(T.lvl, storyOfLvl(T.lvl)));
+  }
   return {
     v: 1,
     season: 1,

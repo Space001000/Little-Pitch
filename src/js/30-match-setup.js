@@ -113,7 +113,7 @@ function startMatch(fr, cup) {
         p,
         ti,
         sl: sl[i],
-        cf: comfort(npFit(p.np, sl[i])) + (ti === M.home ? M.lift : 0),
+        cf: comfAt(p, sl[i]) + (ti === M.home ? M.lift : 0),
         gk: sl[i][2] === 'GK',
         x: 0,
         y: 0,

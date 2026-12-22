@@ -282,9 +282,12 @@ function onbAges(T, story) {
 function onbReroll() {
   const T = US(),
     story = G.story;
-  T.squad = [];
-  namesInUse();
-  Object.assign(T, buildClub(STORIES[story].lvl, story, true));
+  for (let n = 0; n < 8; n++) {
+    T.squad = [];
+    namesInUse();
+    Object.assign(T, buildClub(STORIES[story].lvl, story, true));
+    if (!twoDeep(G.teams)) break;
+  }
   G.prev = inherit(T, story);
   onbAges(T, story);
   prevMoves();
@@ -339,7 +342,8 @@ function clubLine(T, champ) {
       direct: 'Play it long and early.',
       wing: 'Use the wings a lot.',
       shoot: 'Shoot from distance whenever they can.',
-      counter: 'Sit deep and counter.'
+      counter:
+        T.lvl >= TOP_LVL ? 'They let you have the ball and catch you on the break.' : 'Sit deep and counter.'
     }[T.tactic.style],
     age = T.squad.reduce((a, p) => a + p.age, 0) / T.squad.length;
   return `${T === champ ? 'Champions last season. ' : ''}${sty}${age > 28 ? ' An experienced squad.' : age < 23.5 ? ' A young squad.' : ''}`;

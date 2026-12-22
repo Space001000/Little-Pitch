@@ -61,6 +61,12 @@ The docs can be plain and explanatory; the game should sound like people at a li
 `03c-identity.js`: every squad is built for one kind of football (`KINDS`) and suits at least one formation. The manager
 (`T.mgr`) is rolled apart from it (`FIT_ODDS`), so his plan can fit well, half, or not at all. `G.prev` is the manager
 before the player. New signings for other clubs go through `wantNP` and `shapeTo`, so a club keeps its identity.
+What a club likes to play depends on its strength (`TIER`), and `twoDeep` keeps two of the top three from both sitting deep.
+
+## Positions
+A player's own position is `p.np`, the one he had before it `p.np2`. Ask `fitAt(p, slot)` or `comfAt(p, slot)`, never `npFit`
+on `p.np` alone. `showAt` is the rating to show in a spot (it includes the cost of being out of position); `rateAt` is the
+plain one. He learns a position by playing there (`37d-positions.js`).
 
 ## Decision preferences
 How much players lean towards each choice lives in `PREF` (`src/js/33w-prefs.js`), one named entry per number.
