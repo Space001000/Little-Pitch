@@ -246,7 +246,10 @@ function ballStep() {
           return;
         }
       }
-    if (s.out === 'save' && (s.ti === 0 ? b.x >= k.x - 0.7 : b.x <= k.x + 0.7)) {
+    if (
+      s.out === 'save' &&
+      (s.at != null ? M.t >= s.at - DT / 2 : s.ti === 0 ? b.x >= k.x - 0.7 : b.x <= k.x + 0.7)
+    ) {
       b.shot = null;
       b.last = k;
       b.defl = { m: s.m, by: k, D: s.D, ast: s.ast };

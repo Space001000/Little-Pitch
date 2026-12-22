@@ -1,5 +1,8 @@
 /* ---------- match render: camera follows the ball ---------- */
 const pc = $('#pitch');
+/* the trail behind a hard-struck ball: how many dots, and metres between them */
+const TRAIL_N = 16,
+  TRAIL_GAP = 0.6;
 function draw() {
   if (!M) return;
   const { W, H, d } = fitCanvas(pc);
@@ -81,9 +84,14 @@ function draw() {
     c.fillRect(bx - 1, byg, 3, 1);
   }
   /* how the ball moves on screen: a squash as it lands, a streak behind a rocket */
-  const bv = M._bp && dt > 0 ? hyp(bX - M._bp[0], bY - M._bp[1]) / dt : 0,
-    bsx = M._bp ? bX - M._bp[0] : 0,
-    bsy = M._bp ? bY - M._bp[1] : 0;
+  const bv = M._bp && dt > 0 ? hyp(bX - M._bp[0], bY - M._bp[1]) / dt : 0;
+  const trail = (M._tr = M._tr || []),
+    hop1 = M._bp ? hyp(bX - M._bp[0], bY - M._bp[1]) : 0;
+  if (hop1 > 5) trail.length = 0;
+  else if (bv > 13 && !(M.pause > 0 && !M.replay)) {
+    if (!trail.length || hyp(bX - trail[0][0], bY - trail[0][1]) > TRAIL_GAP) trail.unshift([bX, bY, bH]);
+    if (trail.length > TRAIL_N) trail.pop();
+  } else if (dt > 0) trail.pop();
   if (M._bp && M._bp[2] > 0.35 && bH < 0.15) M._sq = 2;
   M._bp = [bX, bY, bH];
   /* in a keeper's hands: his pose draws it */
@@ -91,13 +99,11 @@ function draw() {
   const drawBall = () => {
     if (inHands) return;
     const y = byg - bh - 2;
-    if (bv > 16 && bv < 80 && !(M.pause > 0 && !M.replay)) {
-      const n = hyp(bsx, bsy) || 1;
-      for (let i = 1; i <= 3; i++) {
-        const [qx, qy] = PJ(bX - (bsx / n) * i * 0.7, bY - (bsy / n) * i * 0.7);
-        c.fillStyle = `rgba(255,255,255,${0.5 - i * 0.13})`;
-        c.fillRect(Math.round(qx), Math.round(qy) - bh - 1, 2, 1);
-      }
+    /* a hard-struck ball leaves a trail along the path it really took, so a curler shows its bend */
+    for (let i = 1; i < trail.length; i++) {
+      const [qx, qy, qs] = PJ(trail[i][0], trail[i][1]);
+      c.fillStyle = `rgba(255,255,255,${0.55 * (1 - i / TRAIL_N)})`;
+      c.fillRect(sp(qx) - 1, sp(qy) - Math.round(trail[i][2] * CAM_UP * ppm * qs) - 1, 2, 2);
     }
     if (M._sq > 0) {
       M._sq--;

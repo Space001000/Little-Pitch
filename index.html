@@ -9046,7 +9046,7 @@ function think() {
         continue;
       }
       if (m.gk && b.shot && b.shot.k === m) {
-        m.tx = m.x;
+        m.tx = b.shot.kx ?? m.x;
         m.ty = b.shot.ky;
         m.spd = 2;
         m.rt = 0;
@@ -9164,6 +9164,13 @@ function move(m) {
     want = d < 0.3 ? 0 : Math.min(sMax * Math.min(1, m.spd), d * 2.2);
   let wx = d ? (dx / d) * want : 0,
     wy = d ? (dy / d) * want : 0;
+  /* facing a shot: he sees it, then goes, and gets there as the ball does */
+  const st = m.gk && M.ball.shot && M.ball.shot.k === m && M.ball.shot.at != null ? M.ball.shot : null;
+  if (st) {
+    const w = M.t < st.go ? 0 : Math.min(10, d / Math.max(DT, st.at - M.t));
+    wx = d ? (dx / d) * w : 0;
+    wy = d ? (dy / d) * w : 0;
+  }
   if (!own)
     for (const q of M.ms) {
       if (q === m || q.ti !== m.ti) continue;
@@ -9477,29 +9484,76 @@ const nearOpp = m => M.ms.filter(o => o.ti !== m.ti).sort((a, c) => d2(a, m) - d
 /* ===== 33-shooting.js ===== */
 /* ---------- finishing: pick a spot, hit it as well as you can, and the keeper has to actually get there ---------- */
 const GW = 3.66,
-  BAR = 2.44;
-/* the keeper's view: can he reach a ball heading for (ty,hT)? returns how far he falls short (negative = he gets there) */
-function gkMargin(k, b, gx, ty, hT, v, kind) {
-  const D = hyp(gx - b.x, PH / 2 - b.y),
-    kd = Math.abs(k.x - gx),
-    f = clamp((D - kd) / Math.max(D, 1), 0, 1);
-  const yAt = b.y + (ty - b.y) * f,
-    T = Math.max(0.05, (D - kd) / (v * 0.93)),
-    react =
-      0.33 -
-      k.p.ref / 600 -
-      (has(k.p, 'cat') ? 0.07 : 0) +
-      (kind === 'curl' ? 0.16 : 0) +
-      (k.stun > 0 ? 0.3 : 0);
-  const ta = Math.max(0, T - react),
-    reach = Math.min(
-      0.7 + ta * (3.4 + (k.p.ref / 100) * 3.4),
-      2.6 + (k.p.rch / 100) * 1.1 + (has(k.p, 'cat') ? 0.3 : 0)
-    );
-  const hAt = hT * f + 0.15 * (1 - f),
-    dy = Math.abs(yAt - k.y),
-    hard = hAt < 0.45 ? 0.25 : hAt > 1.85 ? 0.35 : 0;
-  return dy + hard - reach;
+  BAR = 2.44,
+  /* how hard a curler bends, and what technique adds */
+  CURL = 10,
+  CURL_TEC = 7;
+/* a struck ball's path to the goal line: a dry run of the real physics, so what's worked out here is what happens */
+function flight(b, gx, vx, vy, vh, spin, h0) {
+  const s = { x: b.x, y: b.y, h: h0, vx, vy, vh, spin, rot: 0 },
+    P = [];
+  for (let i = 1; i < 150; i++) {
+    phys(s);
+    P.push({ t: i * DT, x: s.x, y: s.y, h: s.h });
+    if (s.x <= 0 || s.x >= PW) return { P, y: s.y, h: s.h, t: i * DT, in: true };
+    if (hyp(s.vx, s.vy) < 1) break;
+  }
+  return { P, y: s.y, h: s.h, t: P.length * DT, in: false };
+}
+/* how to strike it so that it crosses the line at (ty, hT): try, see where it ends up, correct.
+   A skidding shot is hit along the grass, so its height looks after itself */
+function strikeFor(b, gx, ty, hT, v, spin, h0, skid) {
+  const D = hyp(gx - b.x, ty - b.y) || 1,
+    t0 = (D / v) * 1.12;
+  let aim = ty,
+    vh = skid ? SKID_VH : clamp((hT - h0 + 4.9 * t0 * t0) / t0, -4, 14),
+    F,
+    vx,
+    vy;
+  for (let n = 0; n < 5; n++) {
+    const an = Math.atan2(aim - b.y, gx - b.x);
+    vx = Math.cos(an) * v;
+    vy = Math.sin(an) * v;
+    F = flight(b, gx, vx, vy, vh, spin, h0);
+    if (!F.in || n === 4) break;
+    aim += ty - F.y;
+    if (!skid) vh = clamp(vh + (hT - F.h) / F.t, -4, 14);
+  }
+  return { vx, vy, vh, spin, F };
+}
+const SKID_VH = 1.1,
+  GK_BODY = 0.8,
+  GK_UP = 2.75; /* as high as a keeper gets his hands */
+/* the keeper against that path: he sees it, reacts, covers ground, then dives. Finds the point where he gets
+   closest to the ball; mg is how far he falls short there (negative = he gets to it) */
+function keeperMeet(k, F, kind) {
+  const p = k.p,
+    cat = has(p, 'cat'),
+    react = 0.33 - p.ref / 600 - (cat ? 0.07 : 0) + (kind === 'curl' ? 0.04 : 0) + Math.max(0, k.stun),
+    legs = 3 + (p.pac / 100) * 2.4;
+  let best = null;
+  for (const q of F.P) {
+    const ta = q.t - react;
+    if (q.h > GK_UP) continue;
+    const reach =
+        /* before he can react, only his body is in the way */
+        Math.min(
+          GK_BODY + Math.max(0, ta) * (3.4 + (p.ref / 100) * 3.4),
+          2.6 + (p.rch / 100) * 1.1 + (cat ? 0.3 : 0)
+        ) +
+        Math.max(0, ta - 0.5) * legs,
+      mg = hyp(q.x - k.x, q.y - k.y) + (q.h < 0.45 ? 0.25 : q.h > 1.85 ? 0.35 : 0) - reach;
+    if (!best || mg < best.mg) best = { mg, t: q.t, x: q.x, y: q.y, h: q.h, react };
+  }
+  return best || { mg: 3, t: F.t, x: F.P[F.P.length - 1].x, y: F.y, h: F.h, react };
+}
+/* a chip: over the keeper, down again under the bar. The flattest one that clears him, or none if there's no room */
+function chipFor(b, gx, ty, hT, k) {
+  for (const v of [17, 15, 13.5, 12, 11]) {
+    const S = strikeFor(b, gx, ty, hT, v, 0, 0.15);
+    if (S.F.in && S.F.P.every(q => Math.abs(q.x - k.x) > 1.1 || q.h > 2.9)) return { ...S, v };
+  }
+  return null;
 }
 /* how good he is from the spot */
 const penSkill = p =>
@@ -9559,50 +9613,82 @@ function shoot(m) {
   m.sparkKick = false;
   m.fk = false;
   const kd = Math.abs(k.x - gx),
-    vOf = (kind, h) =>
+    tec = tecOf(m.p) / 100,
+    h0 = m.head ? 1.9 : 0.15,
+    vOf = kind =>
       kind === 'head'
         ? rnd(12, 15)
         : kind === 'placed'
-          ? 15 + sho * 8
+          ? 16 + sho * 9
           : kind === 'curl'
-            ? 17 + sho * 9
-            : kind === 'chip'
-              ? 11
-              : 22 + sho * 14;
+            ? 19 + sho * 8
+            : 23 + sho * 14,
+    /* how far off his spot each kind tends to go */
+    offOf = kind =>
+      spread *
+      (kind === 'placed'
+        ? 0.75
+        : kind === 'curl'
+          ? 1.1 - 0.35 * tec
+          : kind === 'chip'
+            ? 1.15 - 0.6 * tec
+            : 1),
+    /* a curler starts outside the post and bends in towards the middle */
+    bend = ty =>
+      -Math.sign(ty - PH / 2 || 1) * dir(ti) * (CURL + CURL_TEC * tec + (has(m.p, 'finesse') ? 2 : 0));
   /* choose a spot: weigh the chance of hitting the target against the chance the keeper gets there. Poor finishers pick safer spots and misjudge it */
   const inset = 0.35 + (1 - sho) * 1.1,
-    ks = Math.sign(k.y - b.y) || 1,
+    side0 = b.y - PH / 2,
+    /* curled round the keeper into the far corner with the inside of the foot: technique matters most */
+    canCurl =
+      !m.head &&
+      D > (has(m.p, 'finesse') || cutting(m) || m.fk ? 12 : 14) &&
+      (has(m.p, 'finesse') || (m.fk && has(m.p, 'dead')) || tecOf(m.p) + 0.5 * m.p.sho > 82) &&
+      (has(m.p, 'finesse') || m.fk || Math.abs(side0) < 4 || footIn(m.p, m.y, m.ti)),
     cands = [];
   for (const side of [-1, 1])
     for (const h of [0.25, 1, 1.95]) {
-      const ty = PH / 2 + side * (GW - inset),
-        far = Math.sign(ty - k.y) !== ks;
-      const kind = m.head
-        ? 'head'
-        : D < 15 && h < 1.5
-          ? 'placed'
-          : (m.fk &&
-                D > 14 &&
-                (has(m.p, 'finesse') || has(m.p, 'dead') || tecOf(m.p) + 0.5 * m.p.sho > 75)) ||
-              (D > (has(m.p, 'finesse') || cutting(m) ? 13 : 16) &&
-                far &&
-                /* curled round the keeper with the inside of the strong foot: technique matters most */
-                (has(m.p, 'finesse') || (footIn(m.p, m.y, m.ti) && tecOf(m.p) + 0.5 * m.p.sho > 72)))
-            ? 'curl'
-            : 'blast';
-      cands.push({ ty, h, kind });
+      const ty = PH / 2 + side * (GW - inset);
+      cands.push({ ty, h, kind: m.head ? 'head' : D < 15 && h < 1.5 ? 'placed' : 'blast' });
+      if (canCurl && h > 0.5 && (Math.abs(side0) < 4 || Math.sign(side0) !== side))
+        cands.push({ ty, h, kind: 'curl' });
     }
-  if (!m.head && kd > 4.5 && D < 26 && D > 7) cands.push({ ty: PH / 2 + rnd(-1, 1), h: 1.9, kind: 'chip' });
+  /* a chip needs a keeper well off his line, and the touch for it */
+  if (!m.head && !m.pen && kd > 5.5 && D < 28 && D - kd > 2.5) {
+    const ty = PH / 2 + rnd(-1.2, 1.2);
+    if (chipFor(b, gx, ty, 1.3, k)) cands.push({ ty, h: 1.3, kind: 'chip' });
+  }
   let best = null,
     bv = -9;
   for (const c of cands) {
-    const v = vOf(c.kind),
-      sp = spread * (c.kind === 'chip' ? 0.8 : c.kind === 'placed' ? 0.75 : 1),
+    const sp = offOf(c.kind),
       inY = clamp((Math.min(PH / 2 + GW, c.ty + sp) - Math.max(PH / 2 - GW, c.ty - sp)) / (2 * sp), 0, 1),
-      inH = clamp((BAR - Math.max(0, c.h - sp * 0.3)) / (sp * 0.6), 0, 1);
-    const mg = c.kind === 'chip' ? (kd - 4.5) * 0.6 - 0.3 : gkMargin(k, b, gx, c.ty, c.h, v, c.kind),
-      beat = clamp(0.5 + mg * 0.9, 0, 1);
-    const e = inY * inH * beat * (1 + rnd(-1, 1) * (0.15 + (1 - m.p.aw) * 0.35));
+      inH = clamp((BAR - Math.max(0, c.h - sp * 0.3)) / (sp * 0.6), 0, 1),
+      S =
+        c.kind === 'chip'
+          ? chipFor(b, gx, c.ty, c.h, k)
+          : strikeFor(
+              b,
+              gx,
+              c.ty,
+              c.h,
+              vOf(c.kind),
+              c.kind === 'curl' ? bend(c.ty) : 0,
+              h0,
+              !m.head && c.h < 0.5
+            ),
+      beat = clamp(0.5 + keeperMeet(k, S.F, c.kind).mg * 0.9, 0, 1),
+      like =
+        c.kind === 'chip'
+          ? 0.35 + 0.5 * tec
+          : c.kind === 'curl'
+            ? has(m.p, 'finesse')
+              ? 1.3
+              : cutting(m)
+                ? 1.2
+                : 1
+            : 1;
+    const e = inY * inH * beat * like * (1 + rnd(-1, 1) * (0.15 + (1 - m.p.aw) * 0.35));
     if (e > bv) {
       bv = e;
       best = c;
@@ -9611,9 +9697,9 @@ function shoot(m) {
   /* strike it: the better the finisher, the closer it ends up to where he meant */
   let kind = best.kind,
     v = vOf(kind),
-    ty = best.ty + rnd(-1, 1) * spread * (kind === 'placed' ? 0.75 : kind === 'chip' ? 0.8 : 1),
+    ty = best.ty + rnd(-1, 1) * offOf(kind),
     hT = Math.max(0.1, best.h + rnd(-1, 1) * spread * 0.3);
-  if (kind === 'chip') hT = Math.max(1.2, hT);
+  if (kind === 'chip') hT = Math.max(0.5, hT);
   let penOut = null,
     penKy = null;
   if (m.pen) {
@@ -9626,9 +9712,17 @@ function shoot(m) {
     penOut = P.out;
     penKy = P.ky;
   }
+  /* a low one stays on the grass unless he got under it */
+  const skid = !m.head && !penOut && best.h < 0.5 && hT < 0.75;
+  let S = kind === 'chip' ? chipFor(b, gx, ty, hT, k) : null;
+  /* no room to lift it properly: it comes out flatter than he wanted */
+  if (kind === 'chip' && !S) S = strikeFor(b, gx, ty, hT, 13.5, 0, h0);
+  if (!S) S = strikeFor(b, gx, ty, hT, v, kind === 'curl' ? bend(best.ty) : 0, h0, skid);
+  if (skid) hT = S.F.h;
   const offY = Math.abs(ty - PH / 2) - GW,
     wood =
-      !penOut && ((offY > -0.16 && offY < 0.12 && hT < BAR + 0.05) || (Math.abs(hT - BAR) < 0.1 && offY < 0));
+      !penOut && ((offY > -0.16 && offY < 0.12 && hT < BAR + 0.05) || (Math.abs(hT - BAR) < 0.1 && offY < 0)),
+    K = penOut ? null : keeperMeet(k, S.F, kind);
   let out = 'miss',
     tip = false;
   if (penOut) {
@@ -9637,29 +9731,22 @@ function shoot(m) {
     tip = out === 'save' && R() < 0.5;
   } else if (!wood && offY < 0 && hT < BAR) {
     M.ont[ti]++;
-    const mg =
-      kind === 'chip'
-        ? (kd - 4.5) * 0.6 - 0.3 + rnd(-0.5, 0.5)
-        : gkMargin(k, b, gx, ty, hT, v, kind) + rnd(-0.25, 0.25);
+    const mg = (K.mg += rnd(-0.25, 0.25));
     if (mg < 0) {
       out = 'save';
       tip = mg > -0.45;
     } else out = 'goal';
   }
   if (wood && offY < 0 && hT < BAR) M.ont[ti]++;
-  if (wood && Math.abs(hT - BAR) >= 0.1) ty = PH / 2 + Math.sign(ty - PH / 2 || 1) * GW;
-  else if (wood) hT = BAR;
-  /* a curler starts outside the far post and bends back in, towards the side he struck it from */
-  let spin = kind === 'curl' ? -(b.y < PH / 2 ? 1 : -1) * dir(ti) * rnd(6, 8.5) : 0;
-  const h0 = m.head ? 1.9 : 0.15,
-    tx = gx + dir(ti) * 0.5,
-    t = Math.max(0.15, (D / v) * 1.08);
-  let vh = Math.max(m.head ? -3 : 0, (hT - h0 + 4.9 * t * t) / t);
-  if (kind === 'chip') {
-    const tk = Math.max(0.2, (D - kd) / v);
-    vh = Math.max(vh, (3.2 - h0 + 4.9 * tk * tk) / tk);
+  if (wood) {
+    if (Math.abs(hT - BAR) >= 0.1) ty = PH / 2 + Math.sign(ty - PH / 2 || 1) * GW;
+    else hT = BAR;
+    S = strikeFor(b, gx, ty, hT, hyp(S.vx, S.vy), S.spin, h0, skid);
   }
-  launch(b, b.x, b.y, tx, ty, v, vh, spin);
+  b.vx = S.vx;
+  b.vy = S.vy;
+  b.vh = S.vh;
+  b.spin = S.spin;
   b.h = h0;
   const ast = M.pass && M.pass.m.ti === ti && M.pass.m !== m && M.t - M.pass.t < 15 ? M.pass.m : null;
   M.pass = null;
@@ -9669,10 +9756,18 @@ function shoot(m) {
   b.kid++;
   b.recv = null;
   forgetPass(b);
-  /* where the keeper ends up: all the way on a save, short of it when beaten */
-  const gy = PH / 2 + clamp(ty - PH / 2, -3.6, 3.6),
-    reachF = out === 'save' ? 1 : out === 'goal' ? rnd(0.45, 0.85) : rnd(0.2, 0.6),
-    ky = penKy ?? k.y + (gy - k.y) * reachF;
+  /* where the keeper ends up: at the ball on a save, short of it when beaten, half-hearted when it's going wide */
+  let kx = null,
+    ky = penKy;
+  if (K) {
+    const dx = K.x - k.x,
+      dy = clamp(K.y, PH / 2 - 3.8, PH / 2 + 3.8) - k.y,
+      n = hyp(dx, dy) || 1,
+      go = out === 'save' ? n - 0.5 : out === 'goal' ? n - 0.6 - Math.max(0, K.mg) : n * rnd(0.3, 0.7),
+      f = clamp(go / n, 0, 1);
+    kx = k.x + dx * f;
+    ky = k.y + dy * f;
+  }
   b.shot = {
     m,
     ti,
@@ -9683,6 +9778,11 @@ function shoot(m) {
     kind,
     tip,
     ky,
+    /* the keeper's plan: when he moves, when he gets there, and how far the ball has come by then */
+    kx,
+    go: K ? M.t + K.react : null,
+    at: K ? M.t + K.t : null,
+    sx: K ? K.x : null,
     D,
     spark: spk,
     fk: wasFk,
@@ -9698,7 +9798,7 @@ function shoot(m) {
   m.kickT = M.t;
   /* he goes when the ball is nearly on him, not the moment it's struck: a long shot gives him time to set */
   if (Math.abs(ky - k.y) > 1.1 && k.stun <= 0) {
-    k.diveIn = Math.max(0.001, Math.max(0, D - Math.abs(k.x - gx)) / (v * 0.93) - 0.45);
+    k.diveIn = Math.max(0.001, (K ? K.t : Math.max(0, D - kd) / (v * 0.93)) - 0.45);
     k.diveDir = Math.sign(ky - k.y);
   }
   if (m.head) say(`${m.p.name} rises to meet it with a header!`);
@@ -11754,7 +11854,10 @@ function ballStep() {
           return;
         }
       }
-    if (s.out === 'save' && (s.ti === 0 ? b.x >= k.x - 0.7 : b.x <= k.x + 0.7)) {
+    if (
+      s.out === 'save' &&
+      (s.at != null ? M.t >= s.at - DT / 2 : s.ti === 0 ? b.x >= k.x - 0.7 : b.x <= k.x + 0.7)
+    ) {
       b.shot = null;
       b.last = k;
       b.defl = { m: s.m, by: k, D: s.D, ast: s.ast };
@@ -17772,6 +17875,9 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 /* ===== 50-render-match.js ===== */
 /* ---------- match render: camera follows the ball ---------- */
 const pc = $('#pitch');
+/* the trail behind a hard-struck ball: how many dots, and metres between them */
+const TRAIL_N = 16,
+  TRAIL_GAP = 0.6;
 function draw() {
   if (!M) return;
   const { W, H, d } = fitCanvas(pc);
@@ -17853,9 +17959,14 @@ function draw() {
     c.fillRect(bx - 1, byg, 3, 1);
   }
   /* how the ball moves on screen: a squash as it lands, a streak behind a rocket */
-  const bv = M._bp && dt > 0 ? hyp(bX - M._bp[0], bY - M._bp[1]) / dt : 0,
-    bsx = M._bp ? bX - M._bp[0] : 0,
-    bsy = M._bp ? bY - M._bp[1] : 0;
+  const bv = M._bp && dt > 0 ? hyp(bX - M._bp[0], bY - M._bp[1]) / dt : 0;
+  const trail = (M._tr = M._tr || []),
+    hop1 = M._bp ? hyp(bX - M._bp[0], bY - M._bp[1]) : 0;
+  if (hop1 > 5) trail.length = 0;
+  else if (bv > 13 && !(M.pause > 0 && !M.replay)) {
+    if (!trail.length || hyp(bX - trail[0][0], bY - trail[0][1]) > TRAIL_GAP) trail.unshift([bX, bY, bH]);
+    if (trail.length > TRAIL_N) trail.pop();
+  } else if (dt > 0) trail.pop();
   if (M._bp && M._bp[2] > 0.35 && bH < 0.15) M._sq = 2;
   M._bp = [bX, bY, bH];
   /* in a keeper's hands: his pose draws it */
@@ -17863,13 +17974,11 @@ function draw() {
   const drawBall = () => {
     if (inHands) return;
     const y = byg - bh - 2;
-    if (bv > 16 && bv < 80 && !(M.pause > 0 && !M.replay)) {
-      const n = hyp(bsx, bsy) || 1;
-      for (let i = 1; i <= 3; i++) {
-        const [qx, qy] = PJ(bX - (bsx / n) * i * 0.7, bY - (bsy / n) * i * 0.7);
-        c.fillStyle = `rgba(255,255,255,${0.5 - i * 0.13})`;
-        c.fillRect(Math.round(qx), Math.round(qy) - bh - 1, 2, 1);
-      }
+    /* a hard-struck ball leaves a trail along the path it really took, so a curler shows its bend */
+    for (let i = 1; i < trail.length; i++) {
+      const [qx, qy, qs] = PJ(trail[i][0], trail[i][1]);
+      c.fillStyle = `rgba(255,255,255,${0.55 * (1 - i / TRAIL_N)})`;
+      c.fillRect(sp(qx) - 1, sp(qy) - Math.round(trail[i][2] * CAM_UP * ppm * qs) - 1, 2, 2);
     }
     if (M._sq > 0) {
       M._sq--;

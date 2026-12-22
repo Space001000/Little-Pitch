@@ -520,7 +520,7 @@ function think() {
         continue;
       }
       if (m.gk && b.shot && b.shot.k === m) {
-        m.tx = m.x;
+        m.tx = b.shot.kx ?? m.x;
         m.ty = b.shot.ky;
         m.spd = 2;
         m.rt = 0;
@@ -638,6 +638,13 @@ function move(m) {
     want = d < 0.3 ? 0 : Math.min(sMax * Math.min(1, m.spd), d * 2.2);
   let wx = d ? (dx / d) * want : 0,
     wy = d ? (dy / d) * want : 0;
+  /* facing a shot: he sees it, then goes, and gets there as the ball does */
+  const st = m.gk && M.ball.shot && M.ball.shot.k === m && M.ball.shot.at != null ? M.ball.shot : null;
+  if (st) {
+    const w = M.t < st.go ? 0 : Math.min(10, d / Math.max(DT, st.at - M.t));
+    wx = d ? (dx / d) * w : 0;
+    wy = d ? (dy / d) * w : 0;
+  }
   if (!own)
     for (const q of M.ms) {
       if (q === m || q.ti !== m.ti) continue;
