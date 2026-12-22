@@ -45,6 +45,11 @@ const SKID_VH = 1.1,
    closest to the ball; mg is how far he falls short there (negative = he gets to it) */
 function keeperMeet(k, F, kind) {
   const p = k.p,
+    X = PREF.keeper,
+    b = M.ball,
+    /* out quickly and big in front of the shooter, he blocks more than standing on his line */
+    near = k.stun > 0 ? 0 : clamp((X.blockAt - hyp(b.x - k.x, b.y - k.y)) / (X.blockAt - 2), 0, 1),
+    body = GK_BODY + X.cover * Math.max(0, p.rch - 20) + X.block * near * (0.5 + (0.5 * p.ref) / 100),
     cat = has(p, 'cat'),
     react = 0.33 - p.ref / 600 - (cat ? 0.07 : 0) + (kind === 'curl' ? 0.04 : 0) + Math.max(0, k.stun),
     legs = 3 + (p.pac / 100) * 2.4;
@@ -56,7 +61,7 @@ function keeperMeet(k, F, kind) {
     const reach =
         /* before he can react, only his body is in the way */
         Math.min(
-          GK_BODY + Math.max(0, ta) * (3.4 + (p.ref / 100) * 3.4),
+          body + Math.max(0, ta) * (3.4 + (p.ref / 100) * 3.4),
           2.6 + (p.rch / 100) * 1.1 + (cat ? 0.3 : 0)
         ) +
         Math.max(0, ta - 0.5) * legs,
@@ -272,6 +277,17 @@ function shoot(m) {
     ty = best.ty + rnd(-1, 1) * offOf(kind),
     hT = Math.max(0.1, best.h + rnd(-1, 1) * spread * 0.3);
   if (kind === 'chip') hT = Math.max(0.5, hT);
+  /* up close a poor finisher often hits it too near the keeper */
+  if (!m.pen && kind !== 'chip' && D < PREF.keeper.atHimD && k.stun <= 0) {
+    const u = R(),
+      w = R(),
+      close = clamp((PREF.keeper.atHimD - D) / 8, 0, 1);
+    if (u < PREF.keeper.atHim * (1.15 - sho) * close * (has(m.p, 'poacher') ? 0.5 : 1)) {
+      const run = gx - b.x,
+        kl = Math.abs(k.x - b.x) > 0.5 ? b.y + ((k.y - b.y) * run) / (k.x - b.x) : k.y;
+      ty += (clamp(kl, PH / 2 - GW, PH / 2 + GW) - ty) * (0.4 + 0.5 * w);
+    }
+  }
   let penOut = null,
     penKy = null;
   if (m.pen) {

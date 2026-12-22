@@ -39,8 +39,53 @@ function takeBall(m) {
   b.vx = b.vy = 0;
   m.cd = m.gk ? 0.9 : rnd(0.15, 0.35);
 }
+/* one against one with the keeper: close control and pace against his reflexes and reach. From 0 (never) to 1 */
+const roundsKeeper = (q, k) =>
+  clamp(
+    1 -
+      PREF.keeper.duel +
+      (0.45 * q.drb + 0.3 * tecOf(q) + 0.25 * q.pac - 0.6 * k.ref - 0.4 * k.rch) / PREF.keeper.duelStep -
+      (has(k, 'cat') ? 0.08 : 0),
+    0.12,
+    0.85
+  );
+function gkDuel(m, own) {
+  const p = m.p,
+    q = own.p,
+    ang = duelAngle(m, own);
+  m.tcd = rnd(0.5, 0.9);
+  emit('tackle', { m, own, result: 'try' });
+  if (R() < 1 - roundsKeeper(q, p) + PREF.legs.duel * (tiredOf(own) - tiredOf(m))) {
+    emit('tackle', { m, own, result: 'win', kind: 'stand' });
+    knock(own, rnd(0.25, 0.45), false);
+    /* down at his feet: he keeps hold of it, or it squirts loose when his hands aren't good */
+    if (R() < 0.12 + Math.max(0, 70 - p.hnd) / 160) looseBall(m, 3, 6);
+    else {
+      takeBall(m);
+      if (inBox(m, m.ti)) {
+        M.hands = m;
+        m.cd = rnd(1.3, 2.5);
+        emit('hands', { m });
+      }
+    }
+    say(
+      pick([`${p.name} smothers it at ${q.name}'s feet!`, `Brave from ${p.name}, down at ${q.name}'s feet!`]),
+      '🧤'
+    );
+    return true;
+  }
+  evid(own, 'show', 0.7);
+  emit('tackle', { m, own, result: 'miss', kind: 'stand' });
+  if (fouled(m, own, 'stand', ang, -0.5)) return true;
+  knock(m, rnd(0.6, 0.9), true);
+  own.cd = Math.min(own.cd, 0.15);
+  own.beat = (own.beat || 0) + 1;
+  say(pick([`${q.name} goes round the keeper!`, `${q.name} takes it past ${p.name}!`]), '🔥');
+  return true;
+}
 /* returns true when the duel ended the carrier's possession or the defender committed */
 function duel(m, own) {
+  if (m.gk) return gkDuel(m, own);
   const p = m.p,
     q = own.p,
     ang = duelAngle(m, own),
@@ -103,14 +148,14 @@ function duel(m, own) {
     return true;
   }
   /* a standing tackle */
-  const pw = clamp(0.34 + skill + wall + tired + (ang > 0.3 ? 0.05 : -0.08) + (m.gk ? 0.25 : 0), 0.15, 0.8);
+  const pw = clamp(0.34 + skill + wall + tired + (ang > 0.3 ? 0.05 : -0.08), 0.15, 0.8);
   if (R() < pw) {
     evid(m, 'wall', 0.5);
     emit('tackle', { m, own, result: 'win', kind: 'stand' });
     m.tw = (m.tw || 0) + 1;
     const hard = R() < 0.08 + 0.2 * p.agg;
     knock(own, hard ? rnd(0.5, 0.9) : rnd(0.25, 0.45), hard);
-    if (R() < 0.55 || m.gk) takeBall(m);
+    if (R() < 0.55) takeBall(m);
     else looseBall(m, 2.5, 5);
     if (chat() && R() < 0.5)
       say(

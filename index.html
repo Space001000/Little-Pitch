@@ -9429,7 +9429,9 @@ function think() {
           if (m.eng || m.gk) {
             const gxo = ownGX(ti),
               gd = hyp(gxo - b.x, PH / 2 - b.y) || 1,
-              hold = m.gk ? 0.5 : m.tcd > 0 ? 1 : 1.8;
+              /* close by, a keeper sets himself between ball and goal and goes down when the touch is loose */
+              set = m.gk && d < 6 && d2(own, b) < 0.9,
+              hold = set ? 1.5 : m.gk ? 0.5 : m.tcd > 0 ? 1 : 1.8;
             m.tx = b.x + ((gxo - b.x) / gd) * hold;
             m.ty = b.y + ((PH / 2 - b.y) / gd) * hold;
             m.spd = d > 6 ? 1 : 0.8;
@@ -9896,6 +9898,11 @@ const SKID_VH = 1.1,
    closest to the ball; mg is how far he falls short there (negative = he gets to it) */
 function keeperMeet(k, F, kind) {
   const p = k.p,
+    X = PREF.keeper,
+    b = M.ball,
+    /* out quickly and big in front of the shooter, he blocks more than standing on his line */
+    near = k.stun > 0 ? 0 : clamp((X.blockAt - hyp(b.x - k.x, b.y - k.y)) / (X.blockAt - 2), 0, 1),
+    body = GK_BODY + X.cover * Math.max(0, p.rch - 20) + X.block * near * (0.5 + (0.5 * p.ref) / 100),
     cat = has(p, 'cat'),
     react = 0.33 - p.ref / 600 - (cat ? 0.07 : 0) + (kind === 'curl' ? 0.04 : 0) + Math.max(0, k.stun),
     legs = 3 + (p.pac / 100) * 2.4;
@@ -9907,7 +9914,7 @@ function keeperMeet(k, F, kind) {
     const reach =
         /* before he can react, only his body is in the way */
         Math.min(
-          GK_BODY + Math.max(0, ta) * (3.4 + (p.ref / 100) * 3.4),
+          body + Math.max(0, ta) * (3.4 + (p.ref / 100) * 3.4),
           2.6 + (p.rch / 100) * 1.1 + (cat ? 0.3 : 0)
         ) +
         Math.max(0, ta - 0.5) * legs,
@@ -10123,6 +10130,17 @@ function shoot(m) {
     ty = best.ty + rnd(-1, 1) * offOf(kind),
     hT = Math.max(0.1, best.h + rnd(-1, 1) * spread * 0.3);
   if (kind === 'chip') hT = Math.max(0.5, hT);
+  /* up close a poor finisher often hits it too near the keeper */
+  if (!m.pen && kind !== 'chip' && D < PREF.keeper.atHimD && k.stun <= 0) {
+    const u = R(),
+      w = R(),
+      close = clamp((PREF.keeper.atHimD - D) / 8, 0, 1);
+    if (u < PREF.keeper.atHim * (1.15 - sho) * close * (has(m.p, 'poacher') ? 0.5 : 1)) {
+      const run = gx - b.x,
+        kl = Math.abs(k.x - b.x) > 0.5 ? b.y + ((k.y - b.y) * run) / (k.x - b.x) : k.y;
+      ty += (clamp(kl, PH / 2 - GW, PH / 2 + GW) - ty) * (0.4 + 0.5 * w);
+    }
+  }
   let penOut = null,
     penKy = null;
   if (m.pen) {
@@ -10422,6 +10440,17 @@ const PREF = {
     manCushion: 16, // + this times how much quicker his man is (0 to 0.6)
     dblBack: 8, // metres deeper a doubling midfielder stays when we have the ball
     pressMan: 5 // metres further (or less far) a second man goes to help press
+  },
+  /* keepers and one-on-ones (33-shooting.js, gkDuel in 35a-duels.js) */
+  keeper: {
+    cover: 0.012, // metres of goal he fills per point of reach over 20, before he has moved
+    block: 0.35, // extra metres when he's right on top of the shooter, half of it from reflexes
+    blockAt: 7, // metres from the shooter where that starts
+    atHim: 0.5, // how often a hopeless finisher hits it towards the keeper up close (less with shooting)
+    atHimD: 18, // only inside this distance
+    duel: 0.5, // even chance when the dribbler and the keeper are equally good
+    duelStep: 90, // rating points between them for the whole way from even to certain
+    shootOut: 0.8 // how much sooner a man who can't dribble shoots with only the keeper to beat
   },
   /* a save that isn't enough: he gets a hand to it and it goes in anyway (squirms, 33-shooting.js) */
   squirm: {
@@ -11225,10 +11254,19 @@ function shotOption(m, c, opts) {
       (0.55 + m.p.sho / 200) *
       (1 - Math.min(0.7, ang * 0.6)) *
       (press < 2 ? 0.75 : 1);
+    /* only the keeper to beat: a good dribbler fancies going round him, anyone else gets his shot away */
+    const k = M.gks[1 - ti],
+      alone =
+        D < 20 &&
+        k.stun <= 0 &&
+        d2(k, m) < 8 &&
+        !M.ms.some(o => o.ti !== ti && !o.gk && segDist(o.x, o.y, m.x, m.y, gx, PH / 2) < 2),
+      hurry = alone ? 1 + PREF.keeper.shootOut * clamp(0.6 - roundsKeeper(m.p, k.p), 0, 0.5) : 1;
     opts.push({
       k: 'shoot',
       v:
         pg *
+        hurry *
         PREF.shotValue.scale *
         (D < 17
           ? PREF.shotValue.close
@@ -12842,8 +12880,53 @@ function takeBall(m) {
   b.vx = b.vy = 0;
   m.cd = m.gk ? 0.9 : rnd(0.15, 0.35);
 }
+/* one against one with the keeper: close control and pace against his reflexes and reach. From 0 (never) to 1 */
+const roundsKeeper = (q, k) =>
+  clamp(
+    1 -
+      PREF.keeper.duel +
+      (0.45 * q.drb + 0.3 * tecOf(q) + 0.25 * q.pac - 0.6 * k.ref - 0.4 * k.rch) / PREF.keeper.duelStep -
+      (has(k, 'cat') ? 0.08 : 0),
+    0.12,
+    0.85
+  );
+function gkDuel(m, own) {
+  const p = m.p,
+    q = own.p,
+    ang = duelAngle(m, own);
+  m.tcd = rnd(0.5, 0.9);
+  emit('tackle', { m, own, result: 'try' });
+  if (R() < 1 - roundsKeeper(q, p) + PREF.legs.duel * (tiredOf(own) - tiredOf(m))) {
+    emit('tackle', { m, own, result: 'win', kind: 'stand' });
+    knock(own, rnd(0.25, 0.45), false);
+    /* down at his feet: he keeps hold of it, or it squirts loose when his hands aren't good */
+    if (R() < 0.12 + Math.max(0, 70 - p.hnd) / 160) looseBall(m, 3, 6);
+    else {
+      takeBall(m);
+      if (inBox(m, m.ti)) {
+        M.hands = m;
+        m.cd = rnd(1.3, 2.5);
+        emit('hands', { m });
+      }
+    }
+    say(
+      pick([`${p.name} smothers it at ${q.name}'s feet!`, `Brave from ${p.name}, down at ${q.name}'s feet!`]),
+      '🧤'
+    );
+    return true;
+  }
+  evid(own, 'show', 0.7);
+  emit('tackle', { m, own, result: 'miss', kind: 'stand' });
+  if (fouled(m, own, 'stand', ang, -0.5)) return true;
+  knock(m, rnd(0.6, 0.9), true);
+  own.cd = Math.min(own.cd, 0.15);
+  own.beat = (own.beat || 0) + 1;
+  say(pick([`${q.name} goes round the keeper!`, `${q.name} takes it past ${p.name}!`]), '🔥');
+  return true;
+}
 /* returns true when the duel ended the carrier's possession or the defender committed */
 function duel(m, own) {
+  if (m.gk) return gkDuel(m, own);
   const p = m.p,
     q = own.p,
     ang = duelAngle(m, own),
@@ -12906,14 +12989,14 @@ function duel(m, own) {
     return true;
   }
   /* a standing tackle */
-  const pw = clamp(0.34 + skill + wall + tired + (ang > 0.3 ? 0.05 : -0.08) + (m.gk ? 0.25 : 0), 0.15, 0.8);
+  const pw = clamp(0.34 + skill + wall + tired + (ang > 0.3 ? 0.05 : -0.08), 0.15, 0.8);
   if (R() < pw) {
     evid(m, 'wall', 0.5);
     emit('tackle', { m, own, result: 'win', kind: 'stand' });
     m.tw = (m.tw || 0) + 1;
     const hard = R() < 0.08 + 0.2 * p.agg;
     knock(own, hard ? rnd(0.5, 0.9) : rnd(0.25, 0.45), hard);
-    if (R() < 0.55 || m.gk) takeBall(m);
+    if (R() < 0.55) takeBall(m);
     else looseBall(m, 2.5, 5);
     if (chat() && R() < 0.5)
       say(

@@ -561,7 +561,9 @@ function think() {
           if (m.eng || m.gk) {
             const gxo = ownGX(ti),
               gd = hyp(gxo - b.x, PH / 2 - b.y) || 1,
-              hold = m.gk ? 0.5 : m.tcd > 0 ? 1 : 1.8;
+              /* close by, a keeper sets himself between ball and goal and goes down when the touch is loose */
+              set = m.gk && d < 6 && d2(own, b) < 0.9,
+              hold = set ? 1.5 : m.gk ? 0.5 : m.tcd > 0 ? 1 : 1.8;
             m.tx = b.x + ((gxo - b.x) / gd) * hold;
             m.ty = b.y + ((PH / 2 - b.y) / gd) * hold;
             m.spd = d > 6 ? 1 : 0.8;

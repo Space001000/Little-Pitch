@@ -179,4 +179,5 @@ shots are few (5–6 a match) and go in often (about 40%).
 - ✅ Throw-ins are thrown: from both hands over the head, in an arc to a team-mate's knees (kind 'throw' in 32-ball.js).
 - ✅ Tilted poses stay on the ground (drawGuy in 10-sprites.js): small leans turn around the feet, big ones come down until the body touches the grass.
 - ✅ Parries go away from goal (pushAway in 33-shooting.js). Now and then a hard shot or poor handling still lets one squirm in (squirms, PREF.squirm).
-- 💬 Finishing and saving: about 6 in 10 shots on target go in, and the keeper's rating barely shows. Proposal waiting for a go.
+- ✅ Finishing and saving (PREF.keeper): keepers fill more of the goal the better their reach, block more when they are close to the shooter, and poor finishers hit it at them more often up close. Goals 2.05 → 1.88 a match.
+- ✅ One-on-ones with the keeper (`gkDuel`, `roundsKeeper` in 35a-duels.js): dribbling, technique and pace against reflexes and reach. He smothers it, spills it, or is left on the ground. Men who can't dribble shoot sooner.

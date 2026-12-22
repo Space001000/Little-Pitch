@@ -131,6 +131,17 @@ const PREF = {
     dblBack: 8, // metres deeper a doubling midfielder stays when we have the ball
     pressMan: 5 // metres further (or less far) a second man goes to help press
   },
+  /* keepers and one-on-ones (33-shooting.js, gkDuel in 35a-duels.js) */
+  keeper: {
+    cover: 0.012, // metres of goal he fills per point of reach over 20, before he has moved
+    block: 0.35, // extra metres when he's right on top of the shooter, half of it from reflexes
+    blockAt: 7, // metres from the shooter where that starts
+    atHim: 0.5, // how often a hopeless finisher hits it towards the keeper up close (less with shooting)
+    atHimD: 18, // only inside this distance
+    duel: 0.5, // even chance when the dribbler and the keeper are equally good
+    duelStep: 90, // rating points between them for the whole way from even to certain
+    shootOut: 0.8 // how much sooner a man who can't dribble shoots with only the keeper to beat
+  },
   /* a save that isn't enough: he gets a hand to it and it goes in anyway (squirms, 33-shooting.js) */
   squirm: {
     base: 0.03,

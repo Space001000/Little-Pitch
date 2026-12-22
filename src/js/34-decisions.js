@@ -446,10 +446,19 @@ function shotOption(m, c, opts) {
       (0.55 + m.p.sho / 200) *
       (1 - Math.min(0.7, ang * 0.6)) *
       (press < 2 ? 0.75 : 1);
+    /* only the keeper to beat: a good dribbler fancies going round him, anyone else gets his shot away */
+    const k = M.gks[1 - ti],
+      alone =
+        D < 20 &&
+        k.stun <= 0 &&
+        d2(k, m) < 8 &&
+        !M.ms.some(o => o.ti !== ti && !o.gk && segDist(o.x, o.y, m.x, m.y, gx, PH / 2) < 2),
+      hurry = alone ? 1 + PREF.keeper.shootOut * clamp(0.6 - roundsKeeper(m.p, k.p), 0, 0.5) : 1;
     opts.push({
       k: 'shoot',
       v:
         pg *
+        hurry *
         PREF.shotValue.scale *
         (D < 17
           ? PREF.shotValue.close
