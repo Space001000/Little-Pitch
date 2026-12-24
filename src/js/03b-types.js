@@ -25,13 +25,14 @@ const PT_KEY = {
   FB: ['pac', 'tac', 'sta'],
   DM: ['tac', 'pas', 'sta'],
   CM: ['pas', 'tec', 'sta'],
+  AM: ['pas', 'drb', 'tec'],
   W: ['pac', 'drb', 'tec'],
   ST: ['sho', 'pac', 'drb']
 };
 /* the specialist's one thing: the stat, the trait that goes with it, and who it suits */
 const PT_SPEC = {
-  rocket: { k: 'sho', tr: 'rocket', np: ['ST', 'CM', 'W', 'DM'] },
-  dead: { k: 'sho', tr: 'dead', np: ['CM', 'DM', 'W', 'FB', 'CB', 'ST'] },
+  rocket: { k: 'sho', tr: 'rocket', np: ['ST', 'CM', 'AM', 'W', 'DM'] },
+  dead: { k: 'sho', tr: 'dead', np: ['CM', 'AM', 'DM', 'W', 'FB', 'CB', 'ST'] },
   aerial: { k: 'str', tr: 'aerial', np: ['CB', 'ST'] },
   crosser: { k: 'pas', tr: 'crosser', np: ['W', 'FB'] }
 };

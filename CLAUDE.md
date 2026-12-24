@@ -4,6 +4,7 @@ An original football-manager-lite game (inspired by the feel of handheld pocket 
 
 ## Way of working
 - **Talk first.** When the owner describes a problem or an idea, discuss it and propose options. Only build once they say go ("do it", "go", "lets do X").
+- **Push back.** The owner shares every idea and not all are good, by their own words. Judge an idea first: what it adds, what it costs, and whether a smaller version or nothing is better. Say it plainly, and don't invent objections to good ones.
 - **Small steps.** One topic per round. Ask about real design choices; pick sensible defaults for the rest and say so.
 - After a change: build, run the checks below, publish the artifact, commit and push to `main`.
 - **Keep `tools/ui/smoke.cjs` in step with the UI.** Whenever a screen, id or `data-` attribute changes, update the smoke test in the same commit, and run `npm run ui` before shipping. Throwaway test scripts that click through the UI go stale the moment the layout changes; the one in the repo must not.
@@ -64,6 +65,7 @@ before the player. New signings for other clubs go through `wantNP` and `shapeTo
 What a club likes to play depends on its strength (`TIER`), and `twoDeep` keeps two of the top three from both sitting deep.
 
 ## Positions
+Eight natural positions: GK, CB, FB, DM, CM, AM, W, ST. Lists filter and count by `GROUPS` (`inGroup`), never by `p.pos`, which is only the line a player was made for.
 A player's own position is `p.np`, the one he had before it `p.np2`. Ask `fitAt(p, slot)` or `comfAt(p, slot)`, never `npFit`
 on `p.np` alone. `showAt` is the rating to show in a spot (it includes the cost of being out of position); `rateAt` is the
 plain one. He learns a position by playing there (`37d-positions.js`).

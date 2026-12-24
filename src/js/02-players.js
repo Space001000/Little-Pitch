@@ -28,7 +28,7 @@ const ovrNP = (p, np) => {
   return Math.round(s);
 };
 /* rating in a formation slot (a number 10 counts as AM) */
-const rateAt = (p, s) => ovrNP(p, s[3] === 'AM' ? 'AM' : slotNP(s));
+const rateAt = (p, s) => ovrNP(p, slotNP(s));
 /* strong foot: R, L or B (both) */
 const footOf = k => (x => (x < 0.72 ? 'R' : x < 0.94 ? 'L' : 'B'))(hashN(k + 'ft'));
 const FOOT_NAME = { R: 'Right foot', L: 'Left foot', B: 'Both feet' };
@@ -46,6 +46,7 @@ const NP_NAME = {
   FB: 'Full-back',
   DM: 'Defensive mid',
   CM: 'Central mid',
+  AM: 'Attacking mid',
   W: 'Winger',
   ST: 'Striker'
 };
@@ -56,7 +57,7 @@ function slotNP(s) {
   if (r === 'GK') return 'GK';
   if (r === 'DF') return w > 0.25 ? 'FB' : 'CB';
   if (s[3] === 'DM') return 'DM';
-  if (s[3] === 'AM') return 'CM';
+  if (s[3] === 'AM') return 'AM';
   if (r === 'MF') return w > 0.3 ? 'W' : s[0] < 0.39 ? 'DM' : 'CM';
   return w > 0.25 ? 'W' : 'ST';
 }
@@ -64,11 +65,37 @@ const NP_NEAR = {
   CB: ['FB', 'DM'],
   FB: ['CB', 'W'],
   DM: ['CB', 'CM'],
-  CM: ['DM', 'W', 'ST'],
-  W: ['FB', 'CM', 'ST'],
-  ST: ['W', 'CM'],
+  CM: ['DM', 'AM', 'W'],
+  AM: ['CM', 'W', 'ST'],
+  W: ['FB', 'CM', 'AM', 'ST'],
+  ST: ['W', 'AM'],
   GK: []
 };
+/* the groups the lists filter and count by, from the natural position. p.pos is only the line he was made for */
+const GROUPS = { GK: ['GK'], DF: ['CB', 'FB'], MF: ['DM', 'CM', 'AM'], W: ['W'], ST: ['ST'] };
+const GROUP_N = {
+  GK: ['keeper', 'keepers'],
+  DF: ['defender', 'defenders'],
+  MF: ['midfielder', 'midfielders'],
+  W: ['winger', 'wingers'],
+  ST: ['striker', 'strikers']
+};
+const inGroup = (p, g) => g === 'all' || (GROUPS[g] || []).includes(p.np);
+const groupBtns = (attr, on) =>
+  ['all', ...Object.keys(GROUPS)]
+    .map(f => `<button data-${attr}="${f}" aria-pressed="${on === f}">${f === 'all' ? 'All' : f}</button>`)
+    .join('');
+/* 'a winger', 'an attacking mid' */
+const aNP = np => (np === 'AM' ? 'an ' : 'a ') + NP_NAME[np].toLowerCase();
+/* saves from before attacking mids: central mids who are clearly better there become one, and stay a central mid too */
+function findAMs(l) {
+  for (const p of l)
+    if (p.np === 'CM' && !p.np2 && ovrNP(p, 'AM') >= ovrNP(p, 'CM') + 3) {
+      p.np = 'AM';
+      p.np2 = 'CM';
+      if (p.lrn) delete p.lrn.AM;
+    }
+}
 /* 1 natural, 0.5 a neighbouring position, 0 out of position */
 const npFit = (np, s) => {
   const want = slotNP(s);
@@ -103,7 +130,7 @@ function npFromStats(p) {
 const GK_STATS = ['ref', 'rch', 'hnd', 'dis'];
 const STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'tec', 'str', 'sta', ...GK_STATS];
 /* technique: touch, tricks, bend. From the ball-playing stats plus a personal bit of its own (no random draw) */
-const TEC_NP = { GK: -15, CB: -8, FB: -2, DM: 0, CM: 4, W: 7, ST: 3 };
+const TEC_NP = { GK: -15, CB: -8, FB: -2, DM: 0, CM: 4, AM: 8, W: 7, ST: 3 };
 const tecFrom = (p, k) =>
   clamp(
     Math.round(
@@ -243,7 +270,7 @@ function mkPlayer(pos, lvl, used, np) {
           ? 'CB'
           : 'FB'
         : pos === 'MF'
-          ? (x => (x < 0.25 ? 'DM' : x < 0.7 ? 'CM' : 'W'))(R())
+          ? (x => (x < 0.23 ? 'DM' : x < 0.58 ? 'CM' : x < 0.74 ? 'AM' : 'W'))(R())
           : R() < 0.7
             ? 'ST'
             : 'W';
@@ -253,6 +280,7 @@ function mkPlayer(pos, lvl, used, np) {
     FB: { tac: 6, pac: 8, sta: 6, sho: -10, drb: -2 },
     DM: { tac: 8, pas: 6, sta: 4, str: 3, sho: -4 },
     CM: { pas: 10, sta: 6, drb: 3 },
+    AM: { pas: 7, drb: 7, sho: 5, tac: -12, str: -5 },
     W: { pac: 12, drb: 10, tac: -10, str: -8, sho: pos === 'FW' ? 6 : 0 },
     ST: { sho: 13, str: 4, pac: 2, tac: -14 }
   };

@@ -124,6 +124,10 @@ const URL = 'file://' + path.resolve(__dirname, '../../index.html');
     await tab('squad');
     await p.click('.lpitch .dot[data-i="3"]');
     await p.click('.bench [data-i="11"]');
+    /* wingers have a group of their own, and midfield means DM, CM and AM */
+    await p.click('[data-sqf="W"]');
+    if (await p.evaluate(() => __lp.G.teams[0].squad.filter(q => q.np === 'W').length !== document.querySelectorAll('.pc').length))
+      errs.push('the W filter should list exactly the wingers');
     await p.click('[data-sqf="MF"]');
     await shot('squad');
     await overflow('squad');

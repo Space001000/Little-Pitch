@@ -124,7 +124,8 @@ function clubPageHTML() {
       ['GK', 'Keepers'],
       ['DF', 'Defenders'],
       ['MF', 'Midfielders'],
-      ['FW', 'Forwards']
+      ['W', 'Wingers'],
+      ['ST', 'Strikers']
     ],
     top = [...T.squad].sort((a, b) => (b.goals || 0) - (a.goals || 0))[0];
   return `${clubHead(i, T)}
@@ -133,7 +134,7 @@ function clubPageHTML() {
    .map(
      ([k, n]) =>
        `<section><h3>${n}</h3><div class="cplist">${T.squad
-         .filter(p => p.pos === k)
+         .filter(p => inGroup(p, k))
          .sort((a, b) => rk(b)[1] - rk(a)[1])
          .map(p => {
            const e = mktEntry(p.id),

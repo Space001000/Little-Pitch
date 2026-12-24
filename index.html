@@ -3878,7 +3878,7 @@ const ovrNP = (p, np) => {
   return Math.round(s);
 };
 /* rating in a formation slot (a number 10 counts as AM) */
-const rateAt = (p, s) => ovrNP(p, s[3] === 'AM' ? 'AM' : slotNP(s));
+const rateAt = (p, s) => ovrNP(p, slotNP(s));
 /* strong foot: R, L or B (both) */
 const footOf = k => (x => (x < 0.72 ? 'R' : x < 0.94 ? 'L' : 'B'))(hashN(k + 'ft'));
 const FOOT_NAME = { R: 'Right foot', L: 'Left foot', B: 'Both feet' };
@@ -3896,6 +3896,7 @@ const NP_NAME = {
   FB: 'Full-back',
   DM: 'Defensive mid',
   CM: 'Central mid',
+  AM: 'Attacking mid',
   W: 'Winger',
   ST: 'Striker'
 };
@@ -3906,7 +3907,7 @@ function slotNP(s) {
   if (r === 'GK') return 'GK';
   if (r === 'DF') return w > 0.25 ? 'FB' : 'CB';
   if (s[3] === 'DM') return 'DM';
-  if (s[3] === 'AM') return 'CM';
+  if (s[3] === 'AM') return 'AM';
   if (r === 'MF') return w > 0.3 ? 'W' : s[0] < 0.39 ? 'DM' : 'CM';
   return w > 0.25 ? 'W' : 'ST';
 }
@@ -3914,11 +3915,37 @@ const NP_NEAR = {
   CB: ['FB', 'DM'],
   FB: ['CB', 'W'],
   DM: ['CB', 'CM'],
-  CM: ['DM', 'W', 'ST'],
-  W: ['FB', 'CM', 'ST'],
-  ST: ['W', 'CM'],
+  CM: ['DM', 'AM', 'W'],
+  AM: ['CM', 'W', 'ST'],
+  W: ['FB', 'CM', 'AM', 'ST'],
+  ST: ['W', 'AM'],
   GK: []
 };
+/* the groups the lists filter and count by, from the natural position. p.pos is only the line he was made for */
+const GROUPS = { GK: ['GK'], DF: ['CB', 'FB'], MF: ['DM', 'CM', 'AM'], W: ['W'], ST: ['ST'] };
+const GROUP_N = {
+  GK: ['keeper', 'keepers'],
+  DF: ['defender', 'defenders'],
+  MF: ['midfielder', 'midfielders'],
+  W: ['winger', 'wingers'],
+  ST: ['striker', 'strikers']
+};
+const inGroup = (p, g) => g === 'all' || (GROUPS[g] || []).includes(p.np);
+const groupBtns = (attr, on) =>
+  ['all', ...Object.keys(GROUPS)]
+    .map(f => `<button data-${attr}="${f}" aria-pressed="${on === f}">${f === 'all' ? 'All' : f}</button>`)
+    .join('');
+/* 'a winger', 'an attacking mid' */
+const aNP = np => (np === 'AM' ? 'an ' : 'a ') + NP_NAME[np].toLowerCase();
+/* saves from before attacking mids: central mids who are clearly better there become one, and stay a central mid too */
+function findAMs(l) {
+  for (const p of l)
+    if (p.np === 'CM' && !p.np2 && ovrNP(p, 'AM') >= ovrNP(p, 'CM') + 3) {
+      p.np = 'AM';
+      p.np2 = 'CM';
+      if (p.lrn) delete p.lrn.AM;
+    }
+}
 /* 1 natural, 0.5 a neighbouring position, 0 out of position */
 const npFit = (np, s) => {
   const want = slotNP(s);
@@ -3953,7 +3980,7 @@ function npFromStats(p) {
 const GK_STATS = ['ref', 'rch', 'hnd', 'dis'];
 const STATS = ['pac', 'sho', 'pas', 'tac', 'drb', 'tec', 'str', 'sta', ...GK_STATS];
 /* technique: touch, tricks, bend. From the ball-playing stats plus a personal bit of its own (no random draw) */
-const TEC_NP = { GK: -15, CB: -8, FB: -2, DM: 0, CM: 4, W: 7, ST: 3 };
+const TEC_NP = { GK: -15, CB: -8, FB: -2, DM: 0, CM: 4, AM: 8, W: 7, ST: 3 };
 const tecFrom = (p, k) =>
   clamp(
     Math.round(
@@ -4093,7 +4120,7 @@ function mkPlayer(pos, lvl, used, np) {
           ? 'CB'
           : 'FB'
         : pos === 'MF'
-          ? (x => (x < 0.25 ? 'DM' : x < 0.7 ? 'CM' : 'W'))(R())
+          ? (x => (x < 0.23 ? 'DM' : x < 0.58 ? 'CM' : x < 0.74 ? 'AM' : 'W'))(R())
           : R() < 0.7
             ? 'ST'
             : 'W';
@@ -4103,6 +4130,7 @@ function mkPlayer(pos, lvl, used, np) {
     FB: { tac: 6, pac: 8, sta: 6, sho: -10, drb: -2 },
     DM: { tac: 8, pas: 6, sta: 4, str: 3, sho: -4 },
     CM: { pas: 10, sta: 6, drb: 3 },
+    AM: { pas: 7, drb: 7, sho: 5, tac: -12, str: -5 },
     W: { pac: 12, drb: 10, tac: -10, str: -8, sho: pos === 'FW' ? 6 : 0 },
     ST: { sho: 13, str: 4, pac: 2, tac: -14 }
   };
@@ -4502,13 +4530,14 @@ const PT_KEY = {
   FB: ['pac', 'tac', 'sta'],
   DM: ['tac', 'pas', 'sta'],
   CM: ['pas', 'tec', 'sta'],
+  AM: ['pas', 'drb', 'tec'],
   W: ['pac', 'drb', 'tec'],
   ST: ['sho', 'pac', 'drb']
 };
 /* the specialist's one thing: the stat, the trait that goes with it, and who it suits */
 const PT_SPEC = {
-  rocket: { k: 'sho', tr: 'rocket', np: ['ST', 'CM', 'W', 'DM'] },
-  dead: { k: 'sho', tr: 'dead', np: ['CM', 'DM', 'W', 'FB', 'CB', 'ST'] },
+  rocket: { k: 'sho', tr: 'rocket', np: ['ST', 'CM', 'AM', 'W', 'DM'] },
+  dead: { k: 'sho', tr: 'dead', np: ['CM', 'AM', 'DM', 'W', 'FB', 'CB', 'ST'] },
   aerial: { k: 'str', tr: 'aerial', np: ['CB', 'ST'] },
   crosser: { k: 'pas', tr: 'crosser', np: ['W', 'FB'] }
 };
@@ -4686,7 +4715,13 @@ const KINDS = {
   shoot: {
     f: { '4-2-3-1': 5, '4-4-2 ◆': 3, '4-3-3': 2 },
     st: 'shoot',
-    sh: { CM: { sho: 16, tac: -10 }, W: { sho: 12, pas: -6 }, DM: { sho: 8 }, CB: { tac: -6, pac: 6 } }
+    sh: {
+      CM: { sho: 16, tac: -10 },
+      AM: { sho: 14, pas: -4 },
+      W: { sho: 12, pas: -6 },
+      DM: { sho: 8 },
+      CB: { tac: -6, pac: 6 }
+    }
   },
   attack: {
     f: { '3-4-3': 7, '4-3-3': 3 },
@@ -4857,7 +4892,7 @@ function inherit(T, story) {
     const at = slotNP(sl[xi.indexOf(fav)]);
     fav.age = Math.max(fav.age, 29);
     fav.note = off.includes(fav)
-      ? `${who} always played him as a ${NP_NAME[at].toLowerCase()}.`
+      ? `${who} always played him as ${aNP(at)}.`
       : `${who} picked him every week.`;
     g.fav = fav.id;
   }
@@ -4880,7 +4915,7 @@ function inherit(T, story) {
     T.squad = order;
     un.note = need.has(un.np)
       ? `${who} hardly ever picked him.`
-      : `${who} had no place for a ${NP_NAME[un.np].toLowerCase()} in his ${g.form}.`;
+      : `${who} had no place for ${aNP(un.np)} in his ${g.form}.`;
     g.un = un.id;
   }
   return g;
@@ -5124,6 +5159,7 @@ function newGame(story = 'mid') {
   }
   return {
     v: 1,
+    am: 1,
     season: 1,
     week: 0,
     day: 0,
@@ -5153,6 +5189,14 @@ for (const T of G.teams) {
   if (had) autoPick(T);
 }
 for (const T of G.teams) for (const p of T.squad) persona(p);
+if (!G.am) {
+  G.am = 1;
+  for (const T of [...G.teams, ...(G.ext || [])]) findAMs(T.squad);
+  if (G.mkt) {
+    findAMs(G.mkt.list.filter(e => e.p).map(e => e.p));
+    if (G.mkt.tip && G.mkt.tip.need === 'FW') G.mkt.tip.need = 'ST';
+  }
+}
 namesInUse();
 /* older saves: the Counter style didn't exist yet */
 for (const T of G.teams) if (T.fam && T.fam.counter == null) T.fam.counter = 25;
@@ -6774,6 +6818,7 @@ const KEY_STATS = {
   FB: ['pac', 'tac', 'sta'],
   DM: ['tac', 'pas', 'sta'],
   CM: ['pas', 'sta', 'drb'],
+  AM: ['pas', 'drb', 'tec'],
   W: ['pac', 'drb', 'tec'],
   ST: ['sho', 'pac', 'str']
 };
@@ -6812,8 +6857,7 @@ function renderSquad() {
       .map((p, i) => {
         const top = clamp(91 - ((sl[i][0] - 0.04) / 0.7) * 80, 10, 91),
           left = clamp(sl[i][1] * 100, 10, 90),
-          want = slotNP(sl[i]),
-          role = sl[i][3] === 'AM' ? 'AM' : want,
+          role = slotNP(sl[i]),
           f = fitC(i),
           pos = p.np === role || p.np2 === role ? role : `${p.np}<i>→</i>${role}`;
         return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${showAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}${insOn(p) ? INS_MARK : ''}</span><span class="ps"><b>${showAt(p, sl[i])}</b>${pos}</span></button>`;
@@ -6832,17 +6876,7 @@ function renderSquad() {
         : `<b>${esc(T.squad[sel].name)}</b> picked: tap another player to swap, or tap him again to cancel.${sel < 11 ? ' <button id="insGo" class="sm">Instructions</button>' : ''}`;
   const list = T.squad
     .map((p, i) => ({ p, i }))
-    .filter(
-      ({ p }) =>
-        sqF === 'all' ||
-        (sqF === 'GK'
-          ? p.np === 'GK'
-          : sqF === 'DF'
-            ? ['CB', 'FB'].includes(p.np)
-            : sqF === 'MF'
-              ? ['DM', 'CM', 'W'].includes(p.np)
-              : p.np === 'ST')
-    )
+    .filter(({ p }) => inGroup(p, sqF))
     .sort((a, b) =>
       sqS === 'ovr'
         ? best(b.p) - best(a.p)
@@ -6857,7 +6891,7 @@ function renderSquad() {
  <div class="bwrap"><p class="note hintl">${hint}</p><h3 class="sm">Bench</h3><div class="bench">${bench}</div>
  <p class="note">Under each name: his rating in that spot, then his natural position, with an arrow to the spot he plays when it differs. Green fits, amber is close, red is out of position. Playing away from his position costs him a little, and the rating includes that. He learns a position by playing there.</p></div></div>
  <div class="phead" style="margin-top:16px"><h3>Squad · ${T.squad.length}</h3><span class="sp"></span>
- <div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-sqf="${f}" aria-pressed="${sqF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
+ <div class="segs">${groupBtns('sqf', sqF)}</div>
  <select id="sqS" aria-label="Sort by">${[
    ['ovr', 'Best first'],
    ['num', 'Line-up order'],
@@ -6948,7 +6982,7 @@ function renderTrain() {
  ).join('')}</div>
  ${learners.length ? `<div class="res">⭐ Best learners here: ${learners.map(x => `<b>${esc(x.p.name)}</b> ${SN[x.k].toLowerCase()} ${potBadge(x.p, x.k)}`).join(' · ')}</div>` : ''}
  <div class="phead" style="margin-top:12px"><h3 class="sm">Players</h3><span class="note" style="margin:0">Extra work: ${plan.pf.length} of ${pfSlots()} used</span></div>
- <div class="mfil"><div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-trf="${f}" aria-pressed="${trF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
+ <div class="mfil"><div class="segs">${groupBtns('trf', trF)}</div>
  <select id="trS" aria-label="Sort by">${[
    ['pos', 'By position'],
    ...(ks.length
@@ -6971,9 +7005,7 @@ function renderTrain() {
          grow: p => -Math.max(...ks.map(k => score(p, k))) * 1000 - p[ks[0]] / 1000,
          age: p => p.age * 1000 + T.squad.indexOf(p)
        }[by],
-       rows = T.squad
-         .filter(p => (trF === 'all' || p.pos === trF) && (!trX || pf(p.id)))
-         .sort((a, b) => key(a) - key(b));
+       rows = T.squad.filter(p => inGroup(p, trF) && (!trX || pf(p.id))).sort((a, b) => key(a) - key(b));
      return rows.length ? rows : null;
    })()
      ?.map(p => {
@@ -8491,7 +8523,7 @@ const POINTERS = [
     when: () => G.npDone && G.npDone.s === G.season && US().squad.some(p => p.id === G.npDone.id),
     t: () => {
       const p = US().squad.find(q => q.id === G.npDone.id);
-      return `${esc(p.name)} looks at home ${SPOT_AT[p.np]} now. I'd call him a ${NP_NAME[p.np].toLowerCase()} these days.`;
+      return `${esc(p.name)} looks at home ${SPOT_AT[p.np]} now. I'd call him ${aNP(p.np)} these days.`;
     },
     go: 'squad'
   },
@@ -14545,6 +14577,7 @@ const PLAY_STATS = {
   FB: ['pac', 'tac'],
   DM: ['tac', 'pas'],
   CM: ['pas', 'sta'],
+  AM: ['pas', 'drb'],
   W: ['pac', 'drb'],
   ST: ['sho', 'str']
 };
@@ -14669,6 +14702,7 @@ const SPOT_AT = {
   FB: 'at full-back',
   DM: 'in front of the back four',
   CM: 'in central midfield',
+  AM: 'behind the strikers',
   W: 'on the wing',
   ST: 'up front'
 };
@@ -14697,7 +14731,7 @@ function becomes(p, np) {
   p.np2 = p.np;
   p.np = np;
   if (np === 'CB' || np === 'FB') p.pos = 'DF';
-  else if (np === 'DM' || np === 'CM') p.pos = 'MF';
+  else if (np === 'DM' || np === 'CM' || np === 'AM') p.pos = 'MF';
   else if (np === 'ST') p.pos = 'FW';
   else if (p.pos === 'DF') p.pos = 'MF';
   delete p.lrn;
@@ -14724,7 +14758,7 @@ const SPOT_TR = {
   crosser: ['W', 'FB'],
   show: ['W'],
   poacher: ['ST'],
-  play: ['CM'],
+  play: ['CM', 'AM'],
   wall: ['CB', 'DM'],
   aerial: ['CB', 'ST']
 };
@@ -14761,6 +14795,7 @@ function spotHint(p, h) {
     FB: `${n} is always overlapping down the ${side} in training. He might make a full-back.`,
     ST: `${n} keeps turning up in front of goal in training. Might be worth trying him up front.`,
     CM: `${n} sees passes in training that the others don't. I'd like to see him in central midfield.`,
+    AM: `${n} always finds a gap between the lines in training. I'd like to see him behind the strikers.`,
     DM: `${n} wins the ball back all session long. He might do well in front of the back four.`,
     CB: `Nobody gets past ${n} in training. Might be worth trying him at centre-back.`
   }[h.np];
@@ -17701,27 +17736,25 @@ function genMarket() {
   /* the scout points out one player for the thinnest line in your squad */
   /* a line is short when it has fewer players than a full squad wants there; two keepers is enough.
      With no line short, he looks where the starters are weakest */
-  const WANT = { GK: 2, DF: 5, MF: 5, FW: 3 },
-    cnt = k => T.squad.filter(p => p.pos === k).length,
+  const slots = k => FORM[T.tactic.form].filter(s => GROUPS[k].includes(slotNP(s))).length,
+    /* a full squad has one more than he plays with in every group his formation uses */
+    USED = Object.keys(GROUPS).filter(slots),
+    WANT = Object.fromEntries(USED.map(k => [k, slots(k) + 1])),
+    cnt = k => T.squad.filter(p => inGroup(p, k)).length,
     top = (k, n) =>
       T.squad
-        .filter(p => p.pos === k)
+        .filter(p => inGroup(p, k))
         .map(best)
         .sort((a, b) => b - a)
         .slice(0, n),
     avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0),
-    short = ['GK', 'DF', 'MF', 'FW']
-      .filter(k => cnt(k) < WANT[k])
-      .sort((a, b) => cnt(a) / WANT[a] - cnt(b) / WANT[b]),
+    short = USED.filter(k => cnt(k) < WANT[k]).sort((a, b) => cnt(a) / WANT[a] - cnt(b) / WANT[b]),
     need = short.length
       ? short[0]
-      : ['DF', 'MF', 'FW', 'GK'].sort(
-          (a, b) =>
-            avg(top(a, { GK: 1, DF: 4, MF: 4, FW: 2 }[a])) - avg(top(b, { GK: 1, DF: 4, MF: 4, FW: 2 }[b]))
-        )[0];
+      : [...USED].sort((a, b) => avg(top(a, slots(a))) - avg(top(b, slots(b))))[0];
   const tip = list
     .map(e => ({ e, p: mktPlayer(e) }))
-    .filter(x => x.p && x.p.pos === need)
+    .filter(x => x.p && inGroup(x.p, need))
     .sort((a, b) => best(b.p) / (1 + b.e.ask / 3000) - best(a.p) / (1 + a.e.ask / 3000))[0];
   if (tip) {
     G.mkt.tip = { id: tip.e.id, need, short: short.length > 0 };
@@ -17986,7 +18019,7 @@ function renderTransfers() {
     list = all
       .filter(
         x =>
-          (mktF === 'all' || x.p.pos === mktF) &&
+          inGroup(x.p, mktF) &&
           (!mktAff || affordable(x.e, x.p)) &&
           (!mktWat || (G.watch || []).includes(x.p.id))
       )
@@ -18011,11 +18044,11 @@ function renderTransfers() {
  }
  <h3>Scouting</h3><p class="note">Your scout watches up to ${watchMax()} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
  ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${pName(p)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
- ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: ${G.mkt.tip.short ? `we're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}` : `we could do with a better ${{ GK: 'keeper', DF: 'defender', MF: 'midfielder', FW: 'forward' }[G.mkt.tip.need]}`}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>. <button class="lnk" data-mshow="1">Show me</button></div>` : ''}
+ ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: ${G.mkt.tip.short ? `we're light on ${GROUP_N[G.mkt.tip.need][1]}` : `we could do with a better ${GROUP_N[G.mkt.tip.need][0]}`}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>. <button class="lnk" data-mshow="1">Show me</button></div>` : ''}
  <h3>${G.mkt && G.mkt.preview ? "Players we've heard about" : 'On the market'}</h3>${G.mkt && G.mkt.preview ? `<p class="note">The window opens ${G.week === 5 ? 'next week' : 'in pre-season'}. These are the players likely to be available, so you can start scouting them now.</p>` : ''}${
    !G.mkt
      ? `<p class="note">The market fills up when the window opens (${nextWin}). You can still scout players at other clubs: tap a club in the League table to see its squad.</p>`
-     : `<div class="mfil"><div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-mf="${f}" aria-pressed="${mktF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
+     : `<div class="mfil"><div class="segs">${groupBtns('mf', mktF)}</div>
  <select id="mkS" aria-label="Sort by">${MKT_SORTS.map(([k, n]) => `<option value="${k}"${mktS === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
  <div class="segs"><button data-mt="aff" aria-pressed="${mktAff}">Can afford</button><button data-mt="wat" aria-pressed="${mktWat}">Watching</button></div></div>
  <p class="note">${list.length} of ${all.length} players</p>
@@ -19170,7 +19203,8 @@ function clubPageHTML() {
       ['GK', 'Keepers'],
       ['DF', 'Defenders'],
       ['MF', 'Midfielders'],
-      ['FW', 'Forwards']
+      ['W', 'Wingers'],
+      ['ST', 'Strikers']
     ],
     top = [...T.squad].sort((a, b) => (b.goals || 0) - (a.goals || 0))[0];
   return `${clubHead(i, T)}
@@ -19179,7 +19213,7 @@ function clubPageHTML() {
    .map(
      ([k, n]) =>
        `<section><h3>${n}</h3><div class="cplist">${T.squad
-         .filter(p => p.pos === k)
+         .filter(p => inGroup(p, k))
          .sort((a, b) => rk(b)[1] - rk(a)[1])
          .map(p => {
            const e = mktEntry(p.id),

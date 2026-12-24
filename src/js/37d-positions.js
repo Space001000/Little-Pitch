@@ -6,6 +6,7 @@ const SPOT_AT = {
   FB: 'at full-back',
   DM: 'in front of the back four',
   CM: 'in central midfield',
+  AM: 'behind the strikers',
   W: 'on the wing',
   ST: 'up front'
 };
@@ -34,7 +35,7 @@ function becomes(p, np) {
   p.np2 = p.np;
   p.np = np;
   if (np === 'CB' || np === 'FB') p.pos = 'DF';
-  else if (np === 'DM' || np === 'CM') p.pos = 'MF';
+  else if (np === 'DM' || np === 'CM' || np === 'AM') p.pos = 'MF';
   else if (np === 'ST') p.pos = 'FW';
   else if (p.pos === 'DF') p.pos = 'MF';
   delete p.lrn;
@@ -61,7 +62,7 @@ const SPOT_TR = {
   crosser: ['W', 'FB'],
   show: ['W'],
   poacher: ['ST'],
-  play: ['CM'],
+  play: ['CM', 'AM'],
   wall: ['CB', 'DM'],
   aerial: ['CB', 'ST']
 };
@@ -98,6 +99,7 @@ function spotHint(p, h) {
     FB: `${n} is always overlapping down the ${side} in training. He might make a full-back.`,
     ST: `${n} keeps turning up in front of goal in training. Might be worth trying him up front.`,
     CM: `${n} sees passes in training that the others don't. I'd like to see him in central midfield.`,
+    AM: `${n} always finds a gap between the lines in training. I'd like to see him behind the strikers.`,
     DM: `${n} wins the ball back all session long. He might do well in front of the back four.`,
     CB: `Nobody gets past ${n} in training. Might be worth trying him at centre-back.`
   }[h.np];

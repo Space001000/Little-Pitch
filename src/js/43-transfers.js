@@ -84,27 +84,25 @@ function genMarket() {
   /* the scout points out one player for the thinnest line in your squad */
   /* a line is short when it has fewer players than a full squad wants there; two keepers is enough.
      With no line short, he looks where the starters are weakest */
-  const WANT = { GK: 2, DF: 5, MF: 5, FW: 3 },
-    cnt = k => T.squad.filter(p => p.pos === k).length,
+  const slots = k => FORM[T.tactic.form].filter(s => GROUPS[k].includes(slotNP(s))).length,
+    /* a full squad has one more than he plays with in every group his formation uses */
+    USED = Object.keys(GROUPS).filter(slots),
+    WANT = Object.fromEntries(USED.map(k => [k, slots(k) + 1])),
+    cnt = k => T.squad.filter(p => inGroup(p, k)).length,
     top = (k, n) =>
       T.squad
-        .filter(p => p.pos === k)
+        .filter(p => inGroup(p, k))
         .map(best)
         .sort((a, b) => b - a)
         .slice(0, n),
     avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0),
-    short = ['GK', 'DF', 'MF', 'FW']
-      .filter(k => cnt(k) < WANT[k])
-      .sort((a, b) => cnt(a) / WANT[a] - cnt(b) / WANT[b]),
+    short = USED.filter(k => cnt(k) < WANT[k]).sort((a, b) => cnt(a) / WANT[a] - cnt(b) / WANT[b]),
     need = short.length
       ? short[0]
-      : ['DF', 'MF', 'FW', 'GK'].sort(
-          (a, b) =>
-            avg(top(a, { GK: 1, DF: 4, MF: 4, FW: 2 }[a])) - avg(top(b, { GK: 1, DF: 4, MF: 4, FW: 2 }[b]))
-        )[0];
+      : [...USED].sort((a, b) => avg(top(a, slots(a))) - avg(top(b, slots(b))))[0];
   const tip = list
     .map(e => ({ e, p: mktPlayer(e) }))
-    .filter(x => x.p && x.p.pos === need)
+    .filter(x => x.p && inGroup(x.p, need))
     .sort((a, b) => best(b.p) / (1 + b.e.ask / 3000) - best(a.p) / (1 + a.e.ask / 3000))[0];
   if (tip) {
     G.mkt.tip = { id: tip.e.id, need, short: short.length > 0 };
@@ -369,7 +367,7 @@ function renderTransfers() {
     list = all
       .filter(
         x =>
-          (mktF === 'all' || x.p.pos === mktF) &&
+          inGroup(x.p, mktF) &&
           (!mktAff || affordable(x.e, x.p)) &&
           (!mktWat || (G.watch || []).includes(x.p.id))
       )
@@ -394,11 +392,11 @@ function renderTransfers() {
  }
  <h3>Scouting</h3><p class="note">Your scout watches up to ${watchMax()} players at a time. Every day he learns more: stat ranges get narrower, then traits and growth grades show. What he learns is never lost. You also learn a little about every opponent you play.</p>
  ${watch.length ? watch.map(p => `<div class="ctr"><span>🔭 <b>${pName(p)}</b> ${p.np} · age ${p.age}</span><span class="fit" style="width:120px"><i style="width:${Math.round(seen(p) * 100)}%;background:#5b8def"></i></span><button class="lnk" data-unw="${p.id}">stop</button></div>`).join('') : '<p class="note">Nobody on the watch list yet. Tap "Scout" next to a player below.</p>'}
- ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: ${G.mkt.tip.short ? `we're light on ${{ GK: 'keepers', DF: 'defenders', MF: 'midfielders', FW: 'forwards' }[G.mkt.tip.need]}` : `we could do with a better ${{ GK: 'keeper', DF: 'defender', MF: 'midfielder', FW: 'forward' }[G.mkt.tip.need]}`}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>. <button class="lnk" data-mshow="1">Show me</button></div>` : ''}
+ ${G.mkt && G.mkt.tip ? `<div class="res">💡 Scout's tip: ${G.mkt.tip.short ? `we're light on ${GROUP_N[G.mkt.tip.need][1]}` : `we could do with a better ${GROUP_N[G.mkt.tip.need][0]}`}. Have a look at <b>${esc((findAny(G.mkt.tip.id) || { name: '?' }).name)}</b>. <button class="lnk" data-mshow="1">Show me</button></div>` : ''}
  <h3>${G.mkt && G.mkt.preview ? "Players we've heard about" : 'On the market'}</h3>${G.mkt && G.mkt.preview ? `<p class="note">The window opens ${G.week === 5 ? 'next week' : 'in pre-season'}. These are the players likely to be available, so you can start scouting them now.</p>` : ''}${
    !G.mkt
      ? `<p class="note">The market fills up when the window opens (${nextWin}). You can still scout players at other clubs: tap a club in the League table to see its squad.</p>`
-     : `<div class="mfil"><div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-mf="${f}" aria-pressed="${mktF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
+     : `<div class="mfil"><div class="segs">${groupBtns('mf', mktF)}</div>
  <select id="mkS" aria-label="Sort by">${MKT_SORTS.map(([k, n]) => `<option value="${k}"${mktS === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
  <div class="segs"><button data-mt="aff" aria-pressed="${mktAff}">Can afford</button><button data-mt="wat" aria-pressed="${mktWat}">Watching</button></div></div>
  <p class="note">${list.length} of ${all.length} players</p>

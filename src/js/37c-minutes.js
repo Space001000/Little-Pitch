@@ -23,6 +23,7 @@ const PLAY_STATS = {
   FB: ['pac', 'tac'],
   DM: ['tac', 'pas'],
   CM: ['pas', 'sta'],
+  AM: ['pas', 'drb'],
   W: ['pac', 'drb'],
   ST: ['sho', 'str']
 };

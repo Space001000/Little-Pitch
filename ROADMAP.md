@@ -181,3 +181,5 @@ shots are few (5–6 a match) and go in often (about 40%).
 - ✅ Parries go away from goal (pushAway in 33-shooting.js). Now and then a hard shot or poor handling still lets one squirm in (squirms, PREF.squirm).
 - ✅ Finishing and saving (PREF.keeper): keepers fill more of the goal the better their reach, block more when they are close to the shooter, and poor finishers hit it at them more often up close. Goals 2.05 → 1.88 a match.
 - ✅ One-on-ones with the keeper (`gkDuel`, `roundsKeeper` in 35a-duels.js): dribbling, technique and pace against reflexes and reach. He smothers it, spills it, or is left on the ground. Men who can't dribble shoot sooner.
+- ✅ Attacking mid is a natural position (AM). Central mids fill in at DM, AM and W, no longer up front. Lists filter by GK, DF, MF, W, ST, and the scout's tip counts that way for your formation. Older saves: `findAMs`.
+- 💬 Ratings: shift weight per position towards what wins matches (a winger's stamina and passing weigh a lot now). Waits until the new keepers have been played with.

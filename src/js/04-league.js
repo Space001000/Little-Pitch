@@ -154,6 +154,7 @@ function newGame(story = 'mid') {
   }
   return {
     v: 1,
+    am: 1,
     season: 1,
     week: 0,
     day: 0,
@@ -183,6 +184,14 @@ for (const T of G.teams) {
   if (had) autoPick(T);
 }
 for (const T of G.teams) for (const p of T.squad) persona(p);
+if (!G.am) {
+  G.am = 1;
+  for (const T of [...G.teams, ...(G.ext || [])]) findAMs(T.squad);
+  if (G.mkt) {
+    findAMs(G.mkt.list.filter(e => e.p).map(e => e.p));
+    if (G.mkt.tip && G.mkt.tip.need === 'FW') G.mkt.tip.need = 'ST';
+  }
+}
 namesInUse();
 /* older saves: the Counter style didn't exist yet */
 for (const T of G.teams) if (T.fam && T.fam.counter == null) T.fam.counter = 25;

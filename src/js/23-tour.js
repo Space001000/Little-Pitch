@@ -362,7 +362,7 @@ const POINTERS = [
     when: () => G.npDone && G.npDone.s === G.season && US().squad.some(p => p.id === G.npDone.id),
     t: () => {
       const p = US().squad.find(q => q.id === G.npDone.id);
-      return `${esc(p.name)} looks at home ${SPOT_AT[p.np]} now. I'd call him a ${NP_NAME[p.np].toLowerCase()} these days.`;
+      return `${esc(p.name)} looks at home ${SPOT_AT[p.np]} now. I'd call him ${aNP(p.np)} these days.`;
     },
     go: 'squad'
   },

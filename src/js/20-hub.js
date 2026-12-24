@@ -134,6 +134,7 @@ const KEY_STATS = {
   FB: ['pac', 'tac', 'sta'],
   DM: ['tac', 'pas', 'sta'],
   CM: ['pas', 'sta', 'drb'],
+  AM: ['pas', 'drb', 'tec'],
   W: ['pac', 'drb', 'tec'],
   ST: ['sho', 'pac', 'str']
 };
@@ -172,8 +173,7 @@ function renderSquad() {
       .map((p, i) => {
         const top = clamp(91 - ((sl[i][0] - 0.04) / 0.7) * 80, 10, 91),
           left = clamp(sl[i][1] * 100, 10, 90),
-          want = slotNP(sl[i]),
-          role = sl[i][3] === 'AM' ? 'AM' : want,
+          role = slotNP(sl[i]),
           f = fitC(i),
           pos = p.np === role || p.np2 === role ? role : `${p.np}<i>→</i>${role}`;
         return `<button class="dot ${f}${sel === i ? ' sel' : ''}" data-i="${i}" style="top:${top}%;left:${left}%" aria-label="${esc(p.name)}, ${NP_NAME[p.np]} playing ${role}, rating ${showAt(p, sl[i])}"><img src="${sprURL(T, p)}" alt=""><span class="nm">${esc(p.name)}${p.inj > 0 ? ' 🩹' : ''}${insOn(p) ? INS_MARK : ''}</span><span class="ps"><b>${showAt(p, sl[i])}</b>${pos}</span></button>`;
@@ -192,17 +192,7 @@ function renderSquad() {
         : `<b>${esc(T.squad[sel].name)}</b> picked: tap another player to swap, or tap him again to cancel.${sel < 11 ? ' <button id="insGo" class="sm">Instructions</button>' : ''}`;
   const list = T.squad
     .map((p, i) => ({ p, i }))
-    .filter(
-      ({ p }) =>
-        sqF === 'all' ||
-        (sqF === 'GK'
-          ? p.np === 'GK'
-          : sqF === 'DF'
-            ? ['CB', 'FB'].includes(p.np)
-            : sqF === 'MF'
-              ? ['DM', 'CM', 'W'].includes(p.np)
-              : p.np === 'ST')
-    )
+    .filter(({ p }) => inGroup(p, sqF))
     .sort((a, b) =>
       sqS === 'ovr'
         ? best(b.p) - best(a.p)
@@ -217,7 +207,7 @@ function renderSquad() {
  <div class="bwrap"><p class="note hintl">${hint}</p><h3 class="sm">Bench</h3><div class="bench">${bench}</div>
  <p class="note">Under each name: his rating in that spot, then his natural position, with an arrow to the spot he plays when it differs. Green fits, amber is close, red is out of position. Playing away from his position costs him a little, and the rating includes that. He learns a position by playing there.</p></div></div>
  <div class="phead" style="margin-top:16px"><h3>Squad · ${T.squad.length}</h3><span class="sp"></span>
- <div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-sqf="${f}" aria-pressed="${sqF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
+ <div class="segs">${groupBtns('sqf', sqF)}</div>
  <select id="sqS" aria-label="Sort by">${[
    ['ovr', 'Best first'],
    ['num', 'Line-up order'],
@@ -308,7 +298,7 @@ function renderTrain() {
  ).join('')}</div>
  ${learners.length ? `<div class="res">⭐ Best learners here: ${learners.map(x => `<b>${esc(x.p.name)}</b> ${SN[x.k].toLowerCase()} ${potBadge(x.p, x.k)}`).join(' · ')}</div>` : ''}
  <div class="phead" style="margin-top:12px"><h3 class="sm">Players</h3><span class="note" style="margin:0">Extra work: ${plan.pf.length} of ${pfSlots()} used</span></div>
- <div class="mfil"><div class="segs">${['all', 'GK', 'DF', 'MF', 'FW'].map(f => `<button data-trf="${f}" aria-pressed="${trF === f}">${f === 'all' ? 'All' : f}</button>`).join('')}</div>
+ <div class="mfil"><div class="segs">${groupBtns('trf', trF)}</div>
  <select id="trS" aria-label="Sort by">${[
    ['pos', 'By position'],
    ...(ks.length
@@ -331,9 +321,7 @@ function renderTrain() {
          grow: p => -Math.max(...ks.map(k => score(p, k))) * 1000 - p[ks[0]] / 1000,
          age: p => p.age * 1000 + T.squad.indexOf(p)
        }[by],
-       rows = T.squad
-         .filter(p => (trF === 'all' || p.pos === trF) && (!trX || pf(p.id)))
-         .sort((a, b) => key(a) - key(b));
+       rows = T.squad.filter(p => inGroup(p, trF) && (!trX || pf(p.id))).sort((a, b) => key(a) - key(b));
      return rows.length ? rows : null;
    })()
      ?.map(p => {

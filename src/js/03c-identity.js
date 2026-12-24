@@ -37,7 +37,13 @@ const KINDS = {
   shoot: {
     f: { '4-2-3-1': 5, '4-4-2 ◆': 3, '4-3-3': 2 },
     st: 'shoot',
-    sh: { CM: { sho: 16, tac: -10 }, W: { sho: 12, pas: -6 }, DM: { sho: 8 }, CB: { tac: -6, pac: 6 } }
+    sh: {
+      CM: { sho: 16, tac: -10 },
+      AM: { sho: 14, pas: -4 },
+      W: { sho: 12, pas: -6 },
+      DM: { sho: 8 },
+      CB: { tac: -6, pac: 6 }
+    }
   },
   attack: {
     f: { '3-4-3': 7, '4-3-3': 3 },
@@ -208,7 +214,7 @@ function inherit(T, story) {
     const at = slotNP(sl[xi.indexOf(fav)]);
     fav.age = Math.max(fav.age, 29);
     fav.note = off.includes(fav)
-      ? `${who} always played him as a ${NP_NAME[at].toLowerCase()}.`
+      ? `${who} always played him as ${aNP(at)}.`
       : `${who} picked him every week.`;
     g.fav = fav.id;
   }
@@ -231,7 +237,7 @@ function inherit(T, story) {
     T.squad = order;
     un.note = need.has(un.np)
       ? `${who} hardly ever picked him.`
-      : `${who} had no place for a ${NP_NAME[un.np].toLowerCase()} in his ${g.form}.`;
+      : `${who} had no place for ${aNP(un.np)} in his ${g.form}.`;
     g.un = un.id;
   }
   return g;
